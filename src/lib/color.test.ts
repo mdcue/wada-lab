@@ -4,6 +4,7 @@ import {
   contrast,
   hexToRgb,
   luminance,
+  ratioText,
   rgbToHex,
   tier,
   toneTags,
@@ -23,6 +24,14 @@ describe('hex conversion', () => {
   it('round-trips hex and rgb', () => {
     expect(hexToRgb('#f9c1ce')).toEqual([249, 193, 206]);
     expect(rgbToHex([249, 193, 206])).toBe('#f9c1ce');
+  });
+});
+
+describe('ratioText', () => {
+  it('truncates rather than rounds to one decimal', () => {
+    expect(ratioText(4.49)).toBe('4.4');
+    expect(ratioText(2.23)).toBe('2.2');
+    expect(ratioText(7)).toBe('7.0');
   });
 });
 

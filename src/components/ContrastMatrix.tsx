@@ -1,4 +1,4 @@
-import { contrast, tier, type WadaColor } from '../lib/color';
+import { contrast, ratioText, tier, type WadaColor } from '../lib/color';
 
 const label = (t: string) => (t === 'AAA' ? 'AAA' : t === 'AA' ? 'AA' : t === 'large' ? 'Large' : 'None');
 
@@ -21,7 +21,7 @@ export default function ContrastMatrix({ colors }: { colors: WadaColor[] }) {
         {pairs.map(({ a, b, ratio }) => (
           <tr key={`${a.name}-${b.name}`}>
             <th scope="row">{a.name} / {b.name}</th>
-            <td className="ratio">{ratio.toFixed(2)} : 1</td>
+            <td className="ratio">{ratioText(ratio)} : 1</td>
             <td><span className={`badge tier-${tier(ratio)}`}>{label(tier(ratio))}</span></td>
           </tr>
         ))}
