@@ -1,0 +1,2230 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wada Lab — Explorer &amp; Color Wheel</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#005157',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0F6B72',
+        'light-on-primary-container': '#9DE9F0',
+        'light-secondary': '#904D00',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FE932C',
+        'light-on-secondary-container': '#663500',
+        'light-tertiary': '#6F3B16',
+        'light-on-tertiary': '#FFFFFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-background': '#FAF7F2',
+        'light-on-background': '#181C1E',
+        'light-surface': '#FAF7F2',
+        'light-surface-container-lowest': '#FFFDF9',
+        'light-surface-container-low': '#F4EFE7',
+        'light-surface-container': '#EDE7DD',
+        'light-surface-container-high': '#E5DDD1',
+        'light-on-surface': '#181C1E',
+        'light-on-surface-variant': '#3F494A',
+        'light-outline': '#6F797A',
+        'light-outline-variant': '#CFC8BC',
+        'dark-primary': '#87D3DA',
+        'dark-on-primary': '#00363B',
+        'dark-primary-container': '#0F6B72',
+        'dark-on-primary-container': '#9DE9F0',
+        'dark-secondary': '#FFB77D',
+        'dark-on-secondary': '#4D2600',
+        'dark-secondary-container': '#D97707',
+        'dark-on-secondary-container': '#3C1C00',
+        'dark-tertiary': '#FFB68A',
+        'dark-on-tertiary': '#512401',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-background': '#101416',
+        'dark-on-background': '#E0E3E5',
+        'dark-surface': '#101416',
+        'dark-surface-container-lowest': '#0B0F10',
+        'dark-surface-container-low': '#181C1E',
+        'dark-surface-container': '#1C2022',
+        'dark-surface-container-high': '#262B2C',
+        'dark-on-surface': '#E0E3E5',
+        'dark-on-surface-variant': '#BEC8C9',
+        'dark-outline': '#889394',
+        'dark-outline-variant': '#3F494A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Edu VIC WA NT Hand"', 'cursive'],
+        'headline': ['"Syne"', 'sans-serif'],
+        'title': ['"Spline Sans"', 'sans-serif'],
+        'body': ['"Spline Sans"', 'sans-serif'],
+        'label': ['"Spline Sans"', 'sans-serif'],
+        'mono': ['"Space Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Edu+VIC+WA+NT+Hand:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .wada-card-flair {
+      transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 180ms ease, border-color 150ms ease;
+    }
+    .wada-swatch-tile {
+      transition: flex-grow 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .wada-card-flair:hover .wada-swatch-tile:hover {
+      flex-grow: 1.45;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+      .wada-card-flair:hover {
+        transform: none !important;
+      }
+    }
+    .wada-brand-title {
+      letter-spacing: 0;
+      word-spacing: 0.08em;
+    }
+    .wada-desk-bg {
+      background-image: radial-gradient(rgba(24, 28, 30, 0.085) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .dark .wada-desk-bg {
+      background-image: radial-gradient(rgba(224, 227, 229, 0.075) 1px, transparent 1px);
+    }
+    /* Custom range slider for lightness */
+    input[type="range"].wada-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 10px;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"].wada-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #FFFFFF;
+      border: 2px solid #181C1E;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="wada-desk-bg bg-light-background dark:bg-dark-background text-light-on-background dark:text-dark-on-background font-body min-h-[1024px] antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Studio Header -->
+    <header class="sticky top-0 z-30 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-b border-light-outline-variant dark:border-dark-outline-variant">
+      <div class="max-w-[1440px] mx-auto px-gutter-md sm:px-page-margin py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+        <!-- Brand & Primary Tabs -->
+        <div class="flex items-center gap-gutter-md lg:gap-gutter-lg flex-wrap">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="flex items-center -space-x-1" aria-hidden="true">
+              <span class="w-4 h-5 rounded-sm border border-light-on-surface bg-light-primary inline-block -rotate-6"></span>
+              <span class="w-4 h-5 rounded-sm border border-light-on-surface bg-light-secondary-container inline-block rotate-3"></span>
+              <span class="w-4 h-5 rounded-sm border border-light-on-surface bg-light-tertiary inline-block rotate-12"></span>
+            </div>
+            <div class="flex items-center gap-gutter-sm">
+              <h1 data-design-text-token="display-lg" class="wada-brand-title font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-dark-on-surface">wada Lab</h1>
+              <span data-design-text-token="mono-sm" class="hidden sm:inline-block font-mono text-mono-sm px-gutter-sm py-0.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant -rotate-1">1933 · 348 plates</span>
+            </div>
+          </div>
+
+          <!-- COMPONENT: tabs-horizontal -->
+          <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal">
+            <div role="tablist" aria-label="Primary views" class="inline-flex flex-wrap items-center p-gutter-xs rounded-lg sm:rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant gap-gutter-xs">
+              <button role="tab" id="tab-combinations" aria-selected="true" aria-controls="panel-combinations" tabindex="0" class="px-gutter-sm sm:px-gutter-md py-gutter-xs rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Combinations</span>
+              </button>
+              <button role="tab" id="tab-colours" aria-selected="false" aria-controls="panel-colours" tabindex="-1" class="px-gutter-sm sm:px-gutter-md py-gutter-xs rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-lowest dark:hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Colours</span>
+              </button>
+              <button role="tab" id="tab-saved" aria-selected="false" aria-controls="panel-saved" tabindex="-1" class="px-gutter-sm sm:px-gutter-md py-gutter-xs rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-lowest dark:hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Saved &amp; Export</span>
+              </button>
+              <button role="tab" id="tab-custom" aria-selected="false" aria-controls="panel-custom" tabindex="-1" class="px-gutter-sm sm:px-gutter-md py-gutter-xs rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-lowest dark:hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Custom Builder</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Search + Actions -->
+        <div class="flex items-center gap-gutter-sm flex-wrap w-full xl:w-auto">
+          <!-- COMPONENT: searchbar-standard -->
+          <form id="search-form" data-component-id="searchbar-standard" data-component-type="searchbar" data-component-variant="standard" role="search" class="relative flex items-center w-full sm:w-64 rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant focus-within:border-light-primary dark:focus-within:border-dark-primary focus-within:ring-2 focus-within:ring-light-primary/20 transition-colors duration-state-change ease-state-change">
+            <input id="search-input" type="search" aria-label="Search hex, plate number, or colour name" placeholder="Search hex, #014, or name..." class="w-full bg-transparent border-0 pl-gutter-md pr-10 py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus:ring-0">
+            <button type="submit" aria-label="Submit search" class="absolute right-gutter-sm inline-flex items-center justify-center w-8 h-8 rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">search</span>
+            </button>
+          </form>
+
+          <!-- COMPONENT: button-secondary -->
+          <button id="open-custom-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-on-surface dark:border-dark-outline shadow-[2px_2px_0px_0px_#181C1E] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_#181C1E] active:translate-x-0 active:translate-y-0 active:shadow-none transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_circle</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Create palette</span>
+          </button>
+
+          <!-- COMPONENT: button-with-icon -->
+          <button id="surprise-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border border-light-on-surface dark:border-dark-outline shadow-[2px_2px_0px_0px_#181C1E] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_#181C1E] active:translate-x-0 active:translate-y-0 active:shadow-none transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">shuffle</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Surprise me</span>
+          </button>
+
+          <!-- COMPONENT: button-icon -->
+          <button id="theme-toggle" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Switch between Paper and Ink theme" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface dark:hover:border-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">contrast</span>
+            <span id="theme-label" data-design-text-token="label-lg" class="font-label text-label-lg">Paper</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Studio Body -->
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-gutter-md sm:px-page-margin py-gutter-lg">
+
+      <!-- Tab Panel: Combinations -->
+      <div id="panel-combinations" role="tabpanel" aria-labelledby="tab-combinations" class="grid grid-cols-1 lg:grid-cols-[272px_1fr] gap-gutter-lg items-start">
+
+        <!-- Left Filter Rail -->
+        <aside class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-lg">
+          <div class="flex items-center justify-between">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Filters</h2>
+            <button id="clear-filters-btn" type="button" class="font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary">
+              <span data-design-text-token="label-sm">Clear all</span>
+            </button>
+          </div>
+
+          <!-- Group: Colours Count -->
+          <section class="flex flex-col gap-gutter-sm">
+            <h3 data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">Colours in plate</h3>
+            <div class="flex flex-wrap gap-gutter-xs" data-filter-group="count">
+              <button type="button" data-filter-type="count" data-filter-value="2" aria-pressed="false" class="filter-chip px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">2 colours</span>
+              </button>
+              <button type="button" data-filter-type="count" data-filter-value="3" aria-pressed="false" class="filter-chip px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">3 colours</span>
+              </button>
+              <button type="button" data-filter-type="count" data-filter-value="4" aria-pressed="false" class="filter-chip px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">4 colours</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Group: Best-Pair Contrast -->
+          <section class="flex flex-col gap-gutter-sm">
+            <h3 data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">Best-pair contrast</h3>
+            <div class="flex flex-wrap gap-gutter-xs" data-filter-group="tier">
+              <button type="button" data-filter-type="tier" data-filter-value="AAA" aria-pressed="false" class="filter-chip px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">AAA · 7:1+</span>
+              </button>
+              <button type="button" data-filter-type="tier" data-filter-value="AA" aria-pressed="false" class="filter-chip px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">AA · 4.5:1+</span>
+              </button>
+              <button type="button" data-filter-type="tier" data-filter-value="Large" aria-pressed="false" class="filter-chip px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Large · 3:1+</span>
+              </button>
+              <button type="button" data-filter-type="tier" data-filter-value="None" aria-pressed="false" class="filter-chip px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">None · &lt;3</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Group: Tone -->
+          <section class="flex flex-col gap-gutter-sm">
+            <h3 data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">Tone</h3>
+            <div class="flex flex-wrap gap-gutter-xs" data-filter-group="tone">
+              <button type="button" data-filter-type="tone" data-filter-value="warm" aria-pressed="false" class="filter-chip px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Warm</span>
+              </button>
+              <button type="button" data-filter-type="tone" data-filter-value="cool" aria-pressed="false" class="filter-chip px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Cool</span>
+              </button>
+              <button type="button" data-filter-type="tone" data-filter-value="light" aria-pressed="false" class="filter-chip px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Light</span>
+              </button>
+              <button type="button" data-filter-type="tone" data-filter-value="dark" aria-pressed="false" class="filter-chip px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Dark</span>
+              </button>
+              <button type="button" data-filter-type="tone" data-filter-value="vivid" aria-pressed="false" class="filter-chip px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Vivid</span>
+              </button>
+              <button type="button" data-filter-type="tone" data-filter-value="muted" aria-pressed="false" class="filter-chip px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Muted</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Group: Collections -->
+          <section class="flex flex-col gap-gutter-sm">
+            <h3 data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">Collections</h3>
+            <div class="flex flex-wrap gap-gutter-xs" data-filter-group="collection">
+              <button type="button" data-filter-type="collection" data-filter-value="0" aria-pressed="false" class="filter-chip px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Reds &amp; pinks</span>
+              </button>
+              <button type="button" data-filter-type="collection" data-filter-value="1" aria-pressed="false" class="filter-chip px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Yellows &amp; browns</span>
+              </button>
+              <button type="button" data-filter-type="collection" data-filter-value="2" aria-pressed="false" class="filter-chip px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Greens</span>
+              </button>
+              <button type="button" data-filter-type="collection" data-filter-value="3" aria-pressed="false" class="filter-chip px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Blues</span>
+              </button>
+              <button type="button" data-filter-type="collection" data-filter-value="4" aria-pressed="false" class="filter-chip px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Violets &amp; purples</span>
+              </button>
+              <button type="button" data-filter-type="collection" data-filter-value="5" aria-pressed="false" class="filter-chip px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Neutrals</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Saved Only -->
+          <div class="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+            <!-- COMPONENT: chip-with-icon -->
+            <button id="saved-only-btn" data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" aria-pressed="false" type="button" class="w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">bookmark</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Saved only</span>
+            </button>
+          </div>
+        </aside>
+
+        <!-- Main Stage: Color Wheel Studio + Grid -->
+        <div class="flex flex-col gap-gutter-lg min-w-0">
+
+          <!-- Color Wheel Studio Card -->
+          <!-- COMPONENT: card-elevated -->
+          <section id="wheel-studio-card" aria-label="Color Wheel Studio" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md sm:p-gutter-lg shadow-[3px_3px_0px_0px_rgba(24,28,30,0.08)] flex flex-col gap-gutter-md">
+            <!-- Compact Pinned Bar (shown when collapsed) -->
+            <div id="wheel-compact-bar" hidden class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm min-w-0">
+                <span id="wheel-compact-swatch" class="w-7 h-7 rounded-full border border-light-on-surface shrink-0" style="background-color: #009B8A;"></span>
+                <div class="min-w-0">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mr-1">Wheel pick:</span>
+                  <span id="wheel-compact-name" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Benzol Green</span>
+                  <span id="wheel-compact-hex" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant ml-1">#009B8A</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-gutter-xs flex-wrap">
+                <button id="wheel-compact-filter-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm border border-light-on-surface dark:border-dark-outline">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">filter_alt</span>
+                  <span id="wheel-compact-filter-label" data-design-text-token="label-sm">Filter plates</span>
+                </button>
+                <button id="wheel-expand-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface font-label text-label-sm">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">expand_more</span>
+                  <span data-design-text-token="label-sm">Expand wheel</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Full Wheel Studio Body -->
+            <div id="wheel-studio-body" class="grid grid-cols-1 md:grid-cols-[auto_1fr_auto] gap-gutter-lg items-center">
+              <!-- Interactive Color Wheel + Lightness -->
+              <div class="flex flex-col items-center gap-gutter-sm">
+                <div class="relative w-40 h-40 select-none">
+                  <div class="w-40 h-40 rounded-full overflow-hidden border-2 border-light-on-surface dark:border-dark-outline">
+                    <canvas id="color-wheel-canvas" width="320" height="320" class="w-40 h-40 block cursor-crosshair" aria-label="Interactive colour wheel"></canvas>
+                  </div>
+                  <div id="wheel-cursor" class="pointer-events-none absolute w-5 h-5 -ml-2.5 -mt-2.5 rounded-full border-2 border-light-on-surface bg-light-surface-container-lowest shadow-[1px_1px_0px_0px_#181C1E]" style="left: 112px; top: 52px;"></div>
+                </div>
+                <div class="w-40 flex items-center gap-gutter-sm">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Tone</span>
+                  <input id="lightness-slider" type="range" min="18" max="85" value="48" aria-label="Adjust colour lightness" class="wada-slider w-full border border-light-outline-variant" style="background: linear-gradient(to right, #111314, #009B8A, #FBF6EA);">
+                </div>
+              </div>
+
+              <!-- Live Match Readout -->
+              <div class="flex flex-col gap-gutter-md min-w-0">
+                <div class="flex items-start justify-between gap-gutter-sm">
+                  <div>
+                    <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Pick any colour on the wheel</h2>
+                    <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">No hex codes needed—tap the wheel to find the closest Sanzo Wada ink and every plate it appears in.</p>
+                  </div>
+                </div>
+
+                <!-- Picked vs Closest Wada Swatch -->
+                <div class="flex flex-wrap items-center gap-gutter-md p-gutter-md rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
+                  <div class="flex items-center gap-gutter-sm">
+                    <div id="picked-swatch" class="w-10 h-10 rounded-sm border border-light-on-surface shrink-0" style="background-color: #1DA192;"></div>
+                    <div>
+                      <span data-design-text-token="label-sm" class="block font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Your pick</span>
+                      <span id="picked-hex" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">#1DA192</span>
+                    </div>
+                  </div>
+
+                  <span class="material-symbols-outlined text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">arrow_forward</span>
+
+                  <div class="flex items-center gap-gutter-sm">
+                    <div id="matched-swatch" class="w-10 h-10 rounded-sm border border-light-on-surface shrink-0" style="background-color: #009B8A;"></div>
+                    <div>
+                      <div class="flex items-center gap-gutter-xs flex-wrap">
+                        <span id="matched-name" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Benzol Green</span>
+                        <span id="matched-badge" data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container">Very close</span>
+                      </div>
+                      <span id="matched-meta" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">#009B8A · Greens · 4 plates</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Quick Hue Presets -->
+                <div class="flex flex-wrap items-center gap-gutter-sm">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Quick try:</span>
+                  <button type="button" data-preset-hue="16" data-preset-sat="75" data-preset-light="50" class="preset-dot w-6 h-6 rounded-full border border-light-on-surface hover:scale-110 transition-transform" style="background-color: #D96629;" aria-label="Try English Red orange"></button>
+                  <button type="button" data-preset-hue="188" data-preset-sat="78" data-preset-light="40" class="preset-dot w-6 h-6 rounded-full border border-light-on-surface hover:scale-110 transition-transform" style="background-color: #008A9B;" aria-label="Try Cerulean Blue"></button>
+                  <button type="button" data-preset-hue="45" data-preset-sat="88" data-preset-light="54" class="preset-dot w-6 h-6 rounded-full border border-light-on-surface hover:scale-110 transition-transform" style="background-color: #F99D1B;" aria-label="Try Yellow Orange"></button>
+                  <button type="button" data-preset-hue="340" data-preset-sat="70" data-preset-light="52" class="preset-dot w-6 h-6 rounded-full border border-light-on-surface hover:scale-110 transition-transform" style="background-color: #E2625E;" aria-label="Try Eugenia Red"></button>
+                  <button type="button" data-preset-hue="285" data-preset-sat="45" data-preset-light="35" class="preset-dot w-6 h-6 rounded-full border border-light-on-surface hover:scale-110 transition-transform" style="background-color: #642D5E;" aria-label="Try Violet Red"></button>
+                </div>
+              </div>
+
+              <!-- Wheel Filter CTA -->
+              <div class="flex flex-col gap-gutter-sm shrink-0">
+                <button id="apply-wheel-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" aria-pressed="false" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border border-light-on-surface dark:border-dark-outline shadow-[2px_2px_0px_0px_#181C1E] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_#181C1E] active:translate-x-0 active:translate-y-0 active:shadow-none transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">filter_alt</span>
+                  <span id="apply-wheel-label" data-design-text-token="label-lg" class="font-label text-label-lg">Show matching combos</span>
+                </button>
+                <button id="wheel-custom-btn" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-secondary-container text-light-on-secondary-container border border-light-on-surface shadow-[2px_2px_0px_0px_#181C1E] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_#181C1E] transition-transform duration-state-change">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">auto_awesome</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Make custom from pick</span>
+                </button>
+                <div class="flex items-center gap-gutter-xs">
+                  <button id="reset-wheel-btn" type="button" class="flex-1 inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface hover:text-light-on-surface transition-colors duration-state-change">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm">Reset</span>
+                  </button>
+                  <button id="wheel-collapse-btn" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface hover:text-light-on-surface transition-colors duration-state-change" aria-label="Collapse colour wheel">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">expand_less</span>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm">Collapse</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Results Summary & Active Pills -->
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <p id="results-count" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface tabular-nums">Showing 12 of 348 combinations</p>
+              <div id="active-pills" class="flex flex-wrap items-center gap-gutter-xs"></div>
+            </div>
+            <span id="copy-toast" role="status" aria-live="polite" data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary dark:text-dark-primary opacity-0 transition-opacity duration-state-change">Copied hex to clipboard</span>
+          </div>
+
+          <!-- Combinations Grid -->
+          <div id="combos-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-md items-stretch">
+            <!-- Populated by inline script -->
+          </div>
+
+          <!-- Empty State -->
+          <div id="empty-state" hidden class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl text-center flex flex-col items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-[40px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">palette</span>
+            <div>
+              <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">No Wada plates match all those filters</h3>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-gutter-xs">Wada&#39;s 1933 book doesn&#39;t have every hue—build your own custom palette from your wheel pick, or clear filters.</p>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-gutter-sm">
+              <button id="empty-custom-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-secondary-container text-light-on-secondary-container border border-light-on-surface shadow-[2px_2px_0px_0px_#181C1E] font-label text-label-lg">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">auto_awesome</span>
+                <span data-design-text-token="label-lg">Create custom palette</span>
+              </button>
+              <button id="empty-clear-btn" type="button" class="px-gutter-md py-gutter-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg">
+                <span data-design-text-token="label-lg">Clear all filters</span>
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Tab Panel: Colours Index -->
+      <div id="panel-colours" role="tabpanel" aria-labelledby="tab-colours" hidden class="flex flex-col gap-gutter-lg">
+        <div class="flex flex-wrap items-baseline justify-between gap-gutter-md">
+          <div>
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Colours index</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">All 159 Sanzo Wada colours, grouped by swatch collection. Click any colour to see its combinations.</p>
+          </div>
+        </div>
+        <div id="colours-index-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-gutter-md">
+          <!-- Populated by inline script -->
+        </div>
+      </div>
+
+      <!-- Tab Panel: Saved & Export -->
+      <div id="panel-saved" role="tabpanel" aria-labelledby="tab-saved" hidden class="flex flex-col gap-gutter-lg">
+        <div class="flex flex-wrap items-end justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs max-w-prose">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface text-balance">Saved Palettes &amp; Export Desk</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">Your bookmarked 1933 plates and custom mixes—swap ink roles, preview readability, and copy CSS, Tailwind, or JSON tokens.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-xs" role="group" aria-label="Filter saved palettes">
+            <button type="button" data-saved-filter="all" aria-pressed="true" class="saved-source-chip px-gutter-md py-gutter-xs rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border border-light-on-surface transition-colors">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">All (<span id="saved-count-all" class="tabular-nums">0</span>)</span>
+            </button>
+            <button type="button" data-saved-filter="wada" aria-pressed="false" class="saved-source-chip px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant hover:border-light-on-surface transition-colors">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">1933 plates</span>
+            </button>
+            <button type="button" data-saved-filter="custom" aria-pressed="false" class="saved-source-chip px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant hover:border-light-on-surface transition-colors">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Custom mixes</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-[1fr_420px] gap-gutter-lg items-start">
+          <div id="saved-panel-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md items-stretch"></div>
+
+          <aside aria-label="Export inspector" class="lg:sticky lg:top-24 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-2 border-light-on-surface dark:border-dark-outline p-gutter-lg shadow-[3px_3px_0px_0px_#181C1E] flex flex-col gap-gutter-md">
+            <div class="flex items-start justify-between gap-gutter-sm">
+              <div class="min-w-0">
+                <div class="flex items-center gap-gutter-xs flex-wrap">
+                  <span id="saved-inspector-kind" data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container">1933 Plate</span>
+                  <span id="saved-inspector-tier" data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-0.5 rounded-full bg-light-primary/10 text-light-primary border border-light-primary/30 tabular-nums">AAA · 8.4:1</span>
+                </div>
+                <h3 id="saved-inspector-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface mt-gutter-xs">#142</h3>
+                <p id="saved-inspector-subtitle" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant text-balance">Benzol Green · Pale Lemon Yellow · Dark Tyrian Blue</p>
+              </div>
+              <button id="saved-swap-roles-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant hover:border-light-on-surface text-light-on-surface dark:text-dark-on-surface shrink-0">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">swap_horiz</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Swap roles</span>
+              </button>
+            </div>
+
+            <div id="saved-inspector-swatches" class="flex flex-col gap-gutter-xs"></div>
+
+            <div id="saved-live-specimen" class="rounded p-gutter-md border border-light-on-surface/20 flex flex-col gap-gutter-sm transition-colors">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span id="saved-specimen-badge" data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-0.5 rounded-full">Specimen Preview</span>
+                <span id="saved-specimen-ratio" data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">8.4:1</span>
+              </div>
+              <h4 data-design-text-token="title-lg" class="font-title text-title-lg">Printshop Specimen Card</h4>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm">Test how your background, ink, and accent sit together before exporting tokens.</p>
+              <div class="flex items-center gap-gutter-sm pt-gutter-xs">
+                <span id="saved-specimen-btn" data-design-text-token="label-lg" class="inline-block px-gutter-md py-gutter-xs rounded font-label text-label-lg">Primary Action</span>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">Export tokens</span>
+                <div class="inline-flex items-center p-gutter-xs rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant gap-gutter-xs" role="tablist" aria-label="Export format">
+                  <button type="button" role="tab" data-export-fmt="css" aria-selected="true" class="saved-fmt-tab px-gutter-sm py-0.5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm">CSS</button>
+                  <button type="button" role="tab" data-export-fmt="tailwind" aria-selected="false" class="saved-fmt-tab px-gutter-sm py-0.5 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">Tailwind</button>
+                  <button type="button" role="tab" data-export-fmt="json" aria-selected="false" class="saved-fmt-tab px-gutter-sm py-0.5 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">JSON</button>
+                </div>
+              </div>
+              <pre id="saved-export-code" class="rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant p-gutter-md font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface overflow-x-auto leading-relaxed"></pre>
+              <button id="saved-copy-code-btn" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border border-light-on-surface shadow-[2px_2px_0px_0px_#181C1E] font-label text-label-lg">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">content_copy</span>
+                <span id="saved-copy-code-label" data-design-text-token="label-lg">Copy code</span>
+              </button>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <!-- Tab Panel: Custom Palette Builder (Full Page) -->
+      <div id="panel-custom" role="tabpanel" aria-labelledby="tab-custom" hidden class="flex flex-col gap-gutter-lg">
+        <div class="flex flex-wrap items-end justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs max-w-prose">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface text-balance">Custom Palette Builder</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">Spin the colour wheel, pick a harmony rule, or tap 1933 Sanzo Wada inks to compose your own 2-to-4 colour plate.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-xs" role="group" aria-label="Harmony mode">
+            <button type="button" data-harmony="free" aria-pressed="true" class="builder-harmony-chip px-gutter-md py-gutter-xs rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border border-light-on-surface transition-colors">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Free mix</span>
+            </button>
+            <button type="button" data-harmony="complementary" aria-pressed="false" class="builder-harmony-chip px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant hover:border-light-on-surface transition-colors">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Complementary</span>
+            </button>
+            <button type="button" data-harmony="triadic" aria-pressed="false" class="builder-harmony-chip px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant hover:border-light-on-surface transition-colors">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Triadic</span>
+            </button>
+            <button type="button" data-harmony="analogous" aria-pressed="false" class="builder-harmony-chip px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant hover:border-light-on-surface transition-colors">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Analogous</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-gutter-lg items-start">
+          <!-- Left Column: Builder Wheel + 1933 Wada Inks -->
+          <section aria-label="Colour wheel and Wada inks" class="flex flex-col gap-gutter-md">
+            <div class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col items-center gap-gutter-md">
+              <div class="w-full flex items-center justify-between gap-gutter-sm">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Wheel picker</span>
+                <span id="builder-active-slot-pill" data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container">Editing Slot 1</span>
+              </div>
+
+              <div class="relative w-48 h-48 rounded-full overflow-hidden border-2 border-light-on-surface dark:border-dark-outline select-none">
+                <canvas id="builder-wheel" width="320" height="320" class="w-full h-full block cursor-crosshair"></canvas>
+                <div id="builder-wheel-cursor" class="pointer-events-none absolute w-5 h-5 rounded-full border-2 border-light-on-surface bg-light-surface-container-lowest shadow-[1px_1px_0px_0px_#181C1E] -translate-x-1/2 -translate-y-1/2" style="left: 140px; top: 70px;"></div>
+              </div>
+
+              <div class="w-full flex items-center gap-gutter-sm">
+                <label for="builder-lightness-slider" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Tone</label>
+                <input id="builder-lightness-slider" type="range" min="15" max="88" value="48" class="wada-slider flex-1 bg-gradient-to-r from-light-on-surface via-light-primary to-light-surface-container-low">
+                <span id="builder-lightness-val" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">48%</span>
+              </div>
+
+              <div class="w-full rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant p-gutter-sm flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm min-w-0">
+                  <span id="builder-nearest-swatch" class="w-8 h-8 rounded-sm border border-light-on-surface/20 shrink-0" style="background-color: #009B8A;"></span>
+                  <div class="min-w-0">
+                    <div id="builder-nearest-name" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">Benzol Green</div>
+                    <div data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Closest 1933 Wada ink</div>
+                  </div>
+                </div>
+                <button id="builder-snap-wada-btn" type="button" class="px-gutter-sm py-gutter-xs rounded border border-light-outline-variant hover:border-light-on-surface bg-light-surface-container-lowest dark:bg-dark-surface-container-low font-label text-label-sm text-light-on-surface dark:text-dark-on-surface shrink-0">
+                  <span data-design-text-token="label-sm">Snap</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">1933 Wada Inks</h3>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Tap to fill active slot</span>
+              </div>
+              <div id="builder-ink-tray" class="grid grid-cols-2 gap-gutter-xs"></div>
+            </div>
+          </section>
+
+          <!-- Right Column: Mixing Bench + Contrast Matrix + Live Specimen -->
+          <section aria-label="Palette mixing bench" class="flex flex-col gap-gutter-lg">
+            <div class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-2 border-light-on-surface dark:border-dark-outline p-gutter-lg shadow-[3px_3px_0px_0px_#181C1E] flex flex-col gap-gutter-md">
+              <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+                <div class="flex-1 min-w-[220px] flex flex-col gap-gutter-xs">
+                  <label for="builder-title-input" data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">Palette name</label>
+                  <input id="builder-title-input" type="text" value="Kyoto Printshop Mix" class="w-full rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant px-gutter-md py-gutter-sm font-title text-title-lg text-light-on-surface dark:text-dark-on-surface focus:border-light-primary focus:ring-0">
+                </div>
+
+                <div class="flex items-center gap-gutter-xs flex-wrap">
+                  <button id="builder-swap-unlocked-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded border border-light-on-surface dark:border-dark-outline bg-light-surface-container-lowest dark:bg-dark-surface-container font-label text-label-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container-low transition-colors">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">shuffle</span>
+                    <span data-design-text-token="label-lg">Swap unlocked</span>
+                  </button>
+                  <button id="builder-add-slot-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded border border-light-outline-variant hover:border-light-on-surface bg-light-surface-container-low dark:bg-dark-surface-container font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+                    <span data-design-text-token="label-lg">Add ink</span>
+                  </button>
+                  <button id="builder-remove-slot-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded border border-light-outline-variant hover:border-light-on-surface bg-light-surface-container-low dark:bg-dark-surface-container font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">remove</span>
+                    <span data-design-text-token="label-lg">Remove</span>
+                  </button>
+                </div>
+              </div>
+
+              <div id="builder-slots" class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md"></div>
+
+              <div class="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-sm border-t border-light-outline-variant">
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <span id="builder-overall-contrast" data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-0.5 rounded-full bg-light-primary/10 text-light-primary border border-light-primary/30 tabular-nums">Best pair · AAA 10.1:1</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Lock favourites, then swap unlocked inks</span>
+                </div>
+
+                <div class="flex items-center gap-gutter-sm flex-wrap">
+                  <button id="builder-open-saved-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded border border-light-on-surface dark:border-dark-outline bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface font-label text-label-lg hover:bg-light-surface-container-low transition-colors">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">bookmarks</span>
+                    <span data-design-text-token="label-lg">Open Saved</span>
+                  </button>
+                  <button id="builder-save-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-secondary-container text-light-on-secondary-container border border-light-on-surface shadow-[2px_2px_0px_0px_#181C1E] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0 active:translate-y-0 transition-transform font-label text-label-lg">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">bookmark_add</span>
+                    <span id="builder-save-label" data-design-text-token="label-lg">Save custom plate</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg items-stretch">
+              <div class="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Pairwise Contrast</h3>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">WCAG 2.1 ratios</span>
+                </div>
+                <div id="builder-contrast-matrix" class="flex flex-col gap-gutter-xs"></div>
+              </div>
+
+              <div class="flex flex-col gap-gutter-sm">
+                <div class="flex flex-wrap items-center justify-between gap-gutter-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">Vision check</span>
+                  <div class="inline-flex items-center p-0.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant gap-0.5" role="group" aria-label="Builder colour vision simulation">
+                    <button type="button" data-builder-vision="normal" aria-pressed="true" class="builder-vision-chip px-gutter-sm py-0.5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm">Normal</button>
+                    <button type="button" data-builder-vision="protanopia" aria-pressed="false" class="builder-vision-chip px-gutter-sm py-0.5 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">Protan</button>
+                    <button type="button" data-builder-vision="deuteranopia" aria-pressed="false" class="builder-vision-chip px-gutter-sm py-0.5 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">Deutan</button>
+                    <button type="button" data-builder-vision="grayscale" aria-pressed="false" class="builder-vision-chip px-gutter-sm py-0.5 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">Mono</button>
+                  </div>
+                </div>
+                <div id="builder-live-specimen" class="flex-1 rounded-md p-gutter-lg border-2 border-light-on-surface flex flex-col justify-between gap-gutter-md transition-colors duration-state-change">
+                  <div class="flex flex-col gap-gutter-sm">
+                    <div class="flex items-center justify-between gap-gutter-sm">
+                      <span id="builder-specimen-badge" data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-0.5 rounded-full">Live Poster Specimen</span>
+                      <span id="builder-specimen-ratio" data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">10.1:1</span>
+                    </div>
+                    <h3 id="builder-specimen-title" data-design-text-token="headline-md" class="font-headline text-headline-md">Kyoto Printshop Mix</h3>
+                    <p data-design-text-token="body-md" class="font-body text-body-md">See how your custom inks balance warmth, legibility, and punch in real interface components.</p>
+                  </div>
+                  <div class="flex items-center gap-gutter-sm flex-wrap">
+                    <span id="builder-specimen-btn" data-design-text-token="label-lg" class="inline-block px-gutter-md py-gutter-sm rounded font-label text-label-lg border border-light-on-surface/30">Primary Action</span>
+                    <span id="builder-specimen-tag" data-design-text-token="label-sm" class="inline-block px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm border">Accent Tag</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Combination Detail Modal -->
+  <div id="detail-modal" hidden class="fixed inset-0 z-50 flex items-center justify-center p-gutter-md bg-light-on-surface/50">
+    <div role="dialog" aria-modal="true" aria-labelledby="modal-title" class="w-full max-w-2xl rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-2 border-light-on-surface dark:border-dark-outline p-gutter-lg shadow-[4px_4px_0px_0px_#181C1E] flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm flex-wrap">
+          <h2 id="modal-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Plate #001</h2>
+          <span id="modal-tier" data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-0.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant">None</span>
+        </div>
+        <button id="modal-close" type="button" aria-label="Close detail" class="w-9 h-9 rounded flex items-center justify-center border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface dark:hover:border-dark-on-surface text-light-on-surface dark:text-dark-on-surface">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <div id="modal-swatches" class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm"></div>
+
+      <!-- Proportion & Vision Controls -->
+      <div class="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant dark:border-dark-outline-variant">
+        <div class="inline-flex items-center p-0.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant gap-0.5" role="group" aria-label="Preview proportion">
+          <button type="button" data-modal-prop="60-30-10" aria-pressed="true" class="modal-prop-chip px-gutter-sm py-0.5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm">60 / 30 / 10 UI</button>
+          <button type="button" data-modal-prop="equal" aria-pressed="false" class="modal-prop-chip px-gutter-sm py-0.5 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">Equal bands</button>
+        </div>
+
+        <div class="inline-flex items-center p-0.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant gap-0.5" role="group" aria-label="Colour vision simulation">
+          <button type="button" data-modal-vision="normal" aria-pressed="true" class="modal-vision-chip px-gutter-sm py-0.5 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-sm">Normal</button>
+          <button type="button" data-modal-vision="protanopia" aria-pressed="false" class="modal-vision-chip px-gutter-sm py-0.5 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">Protan</button>
+          <button type="button" data-modal-vision="deuteranopia" aria-pressed="false" class="modal-vision-chip px-gutter-sm py-0.5 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">Deutan</button>
+          <button type="button" data-modal-vision="grayscale" aria-pressed="false" class="modal-vision-chip px-gutter-sm py-0.5 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-sm">Mono</button>
+        </div>
+      </div>
+
+      <!-- 60 / 30 / 10 UI Preview -->
+      <div id="modal-preview" class="rounded p-gutter-md border border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase opacity-80">60 / 30 / 10 UI Specimen</span>
+          <span id="modal-preview-ratio" data-design-text-token="mono-sm" class="font-mono text-mono-sm opacity-80 tabular-nums">60% ground · 30% surface · 10% accent</span>
+        </div>
+        <div id="modal-preview-surface" class="rounded p-gutter-md border border-current/15 flex flex-col gap-gutter-xs">
+          <h3 data-design-text-token="title-lg" class="font-title text-title-lg">Sample Card Headline</h3>
+          <p data-design-text-token="body-md" class="font-body text-body-md">See how Wada&#39;s colours feel together in balanced UI proportions.</p>
+          <div class="pt-gutter-xs">
+            <span id="modal-preview-btn" data-design-text-token="label-lg" class="inline-block px-gutter-md py-gutter-xs rounded font-label text-label-lg">Primary Button</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Equal Bands Preview -->
+      <div id="modal-equal-bands" hidden class="h-28 w-full rounded overflow-hidden flex border border-light-outline-variant dark:border-dark-outline-variant"></div>
+
+      <!-- Modal Actions -->
+      <div class="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant dark:border-dark-outline-variant">
+        <button id="modal-share-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface text-light-on-surface dark:text-dark-on-surface font-label text-label-sm">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">link</span>
+          <span id="modal-share-label" data-design-text-token="label-sm">Copy share link</span>
+        </button>
+        <button id="modal-tweak-btn" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-secondary-container text-light-on-secondary-container border border-light-on-surface shadow-[2px_2px_0px_0px_#181C1E] font-label text-label-sm">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">tune</span>
+          <span data-design-text-token="label-sm">Lock &amp; tweak in Builder</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Printshop Copy Toast -->
+  <div id="wada-toast" hidden role="status" aria-live="polite" class="fixed bottom-gutter-lg right-gutter-lg z-50 inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full bg-light-on-surface dark:bg-dark-surface-container-high text-light-surface-container-lowest dark:text-dark-on-surface border border-light-on-surface dark:border-dark-outline shadow-[2px_2px_0px_0px_#181C1E]">
+    <span id="wada-toast-dot" class="w-4 h-4 rounded-full border border-light-surface-container-lowest/40 shrink-0"></span>
+    <span id="wada-toast-text" data-design-text-token="mono-sm" class="font-mono text-mono-sm">Copied #000000</span>
+  </div>
+
+  <script>
+    (function () {
+      // Authentic Sanzo Wada colours & combinations (from colors.json / color_combos.json)
+      const WADA_COLORS = [
+        { name: "English Red", hex: "#D96629", swatch: 1, cmyk: "0, 62, 85, 0" },
+        { name: "Cerulean Blue", hex: "#008A9B", swatch: 3, cmyk: "88, 12, 24, 0" },
+        { name: "Yellow Orange", hex: "#F99D1B", swatch: 1, cmyk: "0, 42, 95, 0" },
+        { name: "Dark Tyrian Blue", hex: "#143A52", swatch: 3, cmyk: "95, 62, 32, 35" },
+        { name: "Raw Sienna", hex: "#BB7125", swatch: 0, cmyk: "18, 56, 92, 5" },
+        { name: "Pale Lemon Yellow", hex: "#FFEFAE", swatch: 1, cmyk: "0, 4, 38, 0" },
+        { name: "Isabella Color", hex: "#C5A56E", swatch: 1, cmyk: "18, 28, 56, 4" },
+        { name: "Red Violet", hex: "#642D5E", swatch: 0, cmyk: "55, 88, 24, 22" },
+        { name: "Cossack Green", hex: "#4D8247", swatch: 2, cmyk: "68, 22, 84, 12" },
+        { name: "Vander Poel's Blue", hex: "#0B4F6C", swatch: 3, cmyk: "96, 52, 26, 20" },
+        { name: "Grenadine Pink", hex: "#F48067", swatch: 0, cmyk: "0, 58, 58, 0" },
+        { name: "Deep Indigo", hex: "#0C1838", swatch: 3, cmyk: "100, 88, 35, 58" },
+        { name: "Orange", hex: "#F37420", swatch: 1, cmyk: "0, 62, 94, 0" },
+        { name: "Glaucous Green", hex: "#B5CCC2", swatch: 2, cmyk: "28, 8, 22, 0" },
+        { name: "Cinnamon Rufous", hex: "#C27544", swatch: 1, cmyk: "16, 56, 72, 4" },
+        { name: "Grayish Lavender - A", hex: "#B8B4DB", swatch: 4, cmyk: "26, 26, 0, 0" },
+        { name: "Dull Blue Violet", hex: "#7E6BA8", swatch: 4, cmyk: "52, 58, 0, 0" },
+        { name: "Ivory Buff", hex: "#EBD3A2", swatch: 1, cmyk: "6, 14, 42, 0" },
+        { name: "Mineral Gray", hex: "#95A3A1", swatch: 5, cmyk: "38, 22, 28, 4" },
+        { name: "Green Blue", hex: "#009999", swatch: 3, cmyk: "84, 6, 36, 0" },
+        { name: "Spinel Red", hex: "#F27291", swatch: 0, cmyk: "0, 68, 22, 0" },
+        { name: "Naples Yellow", hex: "#FBE6A0", swatch: 1, cmyk: "0, 8, 44, 0" },
+        { name: "Benzol Green", hex: "#009B8A", swatch: 2, cmyk: "86, 4, 48, 0" },
+        { name: "Vandyke Red", hex: "#82241F", swatch: 0, cmyk: "26, 92, 88, 24" },
+        { name: "Pale King's Blue", hex: "#B8DCEB", swatch: 3, cmyk: "28, 2, 4, 0" },
+        { name: "Eugenia Red | B", hex: "#DA525D", swatch: 0, cmyk: "4, 78, 52, 0" },
+        { name: "Sea Green", hex: "#00A887", swatch: 2, cmyk: "82, 0, 52, 0" },
+        { name: "Mars Brown Tobacco", hex: "#653514", swatch: 1, cmyk: "32, 74, 92, 38" },
+        { name: "Night Green", hex: "#80C038", swatch: 2, cmyk: "52, 0, 92, 0" }
+      ];
+
+      const COMBOS = [
+        { id: 1, count: 2, tier: "None", ratio: 1.4, tones: ["warm", "vivid"], collections: [1, 3], colors: [WADA_COLORS[0], WADA_COLORS[1]] },
+        { id: 2, count: 2, tier: "AA", ratio: 5.4, tones: ["warm", "dark", "vivid"], collections: [1, 3], colors: [WADA_COLORS[2], WADA_COLORS[3]] },
+        { id: 3, count: 2, tier: "Large", ratio: 3.4, tones: ["warm", "light"], collections: [0, 1], colors: [WADA_COLORS[4], WADA_COLORS[5]] },
+        { id: 4, count: 2, tier: "AA", ratio: 4.8, tones: ["warm", "muted"], collections: [0, 1], colors: [WADA_COLORS[6], WADA_COLORS[7]] },
+        { id: 5, count: 2, tier: "None", ratio: 1.9, tones: ["cool", "muted"], collections: [2, 3], colors: [WADA_COLORS[8], WADA_COLORS[9]] },
+        { id: 6, count: 2, tier: "AAA", ratio: 7.8, tones: ["warm", "vivid"], collections: [0, 3], colors: [WADA_COLORS[10], WADA_COLORS[11]] },
+        { id: 7, count: 2, tier: "None", ratio: 2.1, tones: ["warm", "light"], collections: [1, 2], colors: [WADA_COLORS[12], WADA_COLORS[13]] },
+        { id: 8, count: 2, tier: "None", ratio: 1.8, tones: ["warm", "muted"], collections: [1, 4], colors: [WADA_COLORS[14], WADA_COLORS[15]] },
+        { id: 11, count: 2, tier: "None", ratio: 1.6, tones: ["cool", "light", "muted"], collections: [1, 5], colors: [WADA_COLORS[17], WADA_COLORS[18]] },
+        { id: 14, count: 2, tier: "None", ratio: 2.4, tones: ["warm", "light", "vivid"], collections: [0, 1], colors: [WADA_COLORS[20], WADA_COLORS[21]] },
+        { id: 15, count: 2, tier: "None", ratio: 1.7, tones: ["cool", "vivid"], collections: [2, 4], colors: [WADA_COLORS[22], WADA_COLORS[15]] },
+        { id: 16, count: 2, tier: "AA", ratio: 6.2, tones: ["warm", "light"], collections: [0, 3], colors: [WADA_COLORS[23], WADA_COLORS[24]] },
+        { id: 17, count: 2, tier: "None", ratio: 1.3, tones: ["warm", "vivid"], collections: [0, 2], colors: [WADA_COLORS[25], WADA_COLORS[26]] },
+        { id: 19, count: 2, tier: "AA", ratio: 5.1, tones: ["warm", "dark", "vivid"], collections: [1, 2], colors: [WADA_COLORS[27], WADA_COLORS[28]] },
+        { id: 142, count: 3, tier: "AAA", ratio: 8.4, tones: ["cool", "light"], collections: [2, 3, 1], colors: [WADA_COLORS[22], WADA_COLORS[5], WADA_COLORS[3]] },
+        { id: 214, count: 4, tier: "AA", ratio: 5.6, tones: ["warm", "vivid"], collections: [0, 1, 2, 3], colors: [WADA_COLORS[25], WADA_COLORS[21], WADA_COLORS[22], WADA_COLORS[11]] }
+      ];
+
+      const COLLECTION_NAMES = ["Reds & pinks", "Yellows & browns", "Greens", "Blues", "Violets & purples", "Neutrals"];
+
+      // State
+      const state = {
+        counts: new Set(),
+        tiers: new Set(),
+        tones: {}, // warm/cool, light/dark, vivid/muted
+        collections: new Set(),
+        savedOnly: false,
+        savedIds: new Set([6, 15, 142]),
+        search: "",
+        wheelActive: false,
+        wheelMatchName: "Benzol Green",
+        pickedHue: 173,
+        pickedSat: 70,
+        pickedLight: 48
+      };
+
+      try {
+        const storedTheme = localStorage.getItem("wada_theme");
+        if (storedTheme === "dark") {
+          document.documentElement.classList.add("dark");
+          document.getElementById("theme-label").textContent = "Ink";
+        }
+      } catch (e) {}
+
+      // Color helpers
+      function hslToRgb(h, s, l) {
+        s /= 100; l /= 100;
+        const k = n => (n + h / 30) % 12;
+        const a = s * Math.min(l, 1 - l);
+        const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+        return [Math.round(255 * f(0)), Math.round(255 * f(8)), Math.round(255 * f(4))];
+      }
+
+      function rgbToHex(r, g, b) {
+        return "#" + [r, g, b].map(x => x.toString(16).padStart(2, "0")).join("").toUpperCase();
+      }
+
+      function hexToRgb(hex) {
+        const clean = hex.replace("#", "");
+        return [
+          parseInt(clean.slice(0, 2), 16),
+          parseInt(clean.slice(2, 4), 16),
+          parseInt(clean.slice(4, 6), 16)
+        ];
+      }
+
+      function colorDistance(rgb1, rgb2) {
+        const rmean = (rgb1[0] + rgb2[0]) / 2;
+        const dr = rgb1[0] - rgb2[0];
+        const dg = rgb1[1] - rgb2[1];
+        const db = rgb1[2] - rgb2[2];
+        return Math.sqrt((((512 + rmean) * dr * dr) >> 8) + 4 * dg * dg + (((767 - rmean) * db * db) >> 8));
+      }
+
+      // Draw Color Wheel on Canvas
+      const canvas = document.getElementById("color-wheel-canvas");
+      const ctx = canvas.getContext("2d");
+      const radius = canvas.width / 2;
+
+      function drawWheel() {
+        const img = ctx.createImageData(canvas.width, canvas.height);
+        const data = img.data;
+        for (let y = 0; y < canvas.height; y++) {
+          for (let x = 0; x < canvas.width; x++) {
+            const dx = x - radius;
+            const dy = y - radius;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            const idx = (y * canvas.width + x) * 4;
+            const angle = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
+            const sat = Math.min(100, (dist / (radius - 2)) * 100);
+            const [r, g, b] = hslToRgb(angle, sat, state.pickedLight);
+            data[idx] = r;
+            data[idx + 1] = g;
+            data[idx + 2] = b;
+            data[idx + 3] = 255;
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+      }
+
+      function updateWheelMatch() {
+        const rgb = hslToRgb(state.pickedHue, state.pickedSat, state.pickedLight);
+        const hex = rgbToHex(rgb[0], rgb[1], rgb[2]);
+        document.getElementById("picked-swatch").style.backgroundColor = hex;
+        document.getElementById("picked-hex").textContent = hex;
+
+        let best = WADA_COLORS[0];
+        let bestDist = Infinity;
+        for (const c of WADA_COLORS) {
+          const d = colorDistance(rgb, hexToRgb(c.hex));
+          if (d < bestDist) {
+            bestDist = d;
+            best = c;
+          }
+        }
+
+        state.wheelMatchName = best.name;
+        const matchCount = COMBOS.filter(cb => cb.colors.some(c => c.name === best.name)).length;
+        document.getElementById("matched-swatch").style.backgroundColor = best.hex;
+        document.getElementById("matched-name").textContent = best.name;
+        document.getElementById("matched-meta").textContent = `${best.hex} · ${COLLECTION_NAMES[best.swatch]} · ${matchCount} ${matchCount === 1 ? "plate" : "plates"}`;
+
+        document.getElementById("wheel-compact-swatch").style.backgroundColor = best.hex;
+        document.getElementById("wheel-compact-name").textContent = best.name;
+        document.getElementById("wheel-compact-hex").textContent = best.hex;
+
+        const badge = document.getElementById("matched-badge");
+        if (bestDist < 45) badge.textContent = "Exact / Very close";
+        else if (bestDist < 95) badge.textContent = "Close match";
+        else badge.textContent = "Nearest ink";
+
+        // Update cursor position
+        const rad = (state.pickedHue * Math.PI) / 180;
+        const rPx = (state.pickedSat / 100) * 80;
+        const cx = 80 + Math.cos(rad) * rPx;
+        const cy = 80 + Math.sin(rad) * rPx;
+        const cursor = document.getElementById("wheel-cursor");
+        cursor.style.left = `${cx}px`;
+        cursor.style.top = `${cy}px`;
+
+        if (state.wheelActive) {
+          renderCombos();
+        }
+      }
+
+      function simulateVision(hex, mode) {
+        if (!mode || mode === "normal") return hex;
+        const [r, g, b] = hexToRgb(hex);
+        let nr = r, ng = g, nb = b;
+        if (mode === "grayscale") {
+          const y = Math.round(0.2126 * r + 0.7152 * g + 0.0722 * b);
+          nr = ng = nb = y;
+        } else if (mode === "protanopia") {
+          nr = Math.round(0.567 * r + 0.433 * g);
+          ng = Math.round(0.558 * r + 0.442 * g);
+          nb = Math.round(0.242 * g + 0.758 * b);
+        } else if (mode === "deuteranopia") {
+          nr = Math.round(0.625 * r + 0.375 * g);
+          ng = Math.round(0.700 * r + 0.300 * g);
+          nb = Math.round(0.300 * g + 0.700 * b);
+        }
+        return rgbToHex(Math.min(255, Math.max(0, nr)), Math.min(255, Math.max(0, ng)), Math.min(255, Math.max(0, nb)));
+      }
+
+      function setWheelCollapsed(collapsed) {
+        document.getElementById("wheel-studio-body").hidden = collapsed;
+        document.getElementById("wheel-compact-bar").hidden = !collapsed;
+      }
+
+      document.getElementById("wheel-collapse-btn").addEventListener("click", () => setWheelCollapsed(true));
+      document.getElementById("wheel-expand-btn").addEventListener("click", () => setWheelCollapsed(false));
+
+      function handleWheelPointer(e) {
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left - rect.width / 2;
+        const y = e.clientY - rect.top - rect.height / 2;
+        const dist = Math.min(rect.width / 2, Math.sqrt(x * x + y * y));
+        state.pickedHue = Math.round((Math.atan2(y, x) * 180 / Math.PI + 360) % 360);
+        state.pickedSat = Math.round((dist / (rect.width / 2)) * 100);
+        state.wheelActive = true;
+        updateApplyWheelBtn();
+        updateWheelMatch();
+        renderCombos();
+      }
+
+      let dragging = false;
+      canvas.addEventListener("pointerdown", e => {
+        dragging = true;
+        canvas.setPointerCapture(e.pointerId);
+        handleWheelPointer(e);
+      });
+      canvas.addEventListener("pointermove", e => {
+        if (dragging) handleWheelPointer(e);
+      });
+      canvas.addEventListener("pointerup", () => { dragging = false; });
+
+      document.getElementById("lightness-slider").addEventListener("input", e => {
+        state.pickedLight = parseInt(e.target.value, 10);
+        drawWheel();
+        updateWheelMatch();
+      });
+
+      document.querySelectorAll(".preset-dot").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.pickedHue = parseInt(btn.dataset.presetHue, 10);
+          state.pickedSat = parseInt(btn.dataset.presetSat, 10);
+          state.pickedLight = parseInt(btn.dataset.presetLight, 10);
+          document.getElementById("lightness-slider").value = state.pickedLight;
+          state.wheelActive = true;
+          drawWheel();
+          updateApplyWheelBtn();
+          updateWheelMatch();
+          renderCombos();
+        });
+      });
+
+      function updateApplyWheelBtn() {
+        const btn = document.getElementById("apply-wheel-btn");
+        const label = document.getElementById("apply-wheel-label");
+        btn.setAttribute("aria-pressed", state.wheelActive ? "true" : "false");
+        label.textContent = state.wheelActive ? `Showing ${state.wheelMatchName}` : "Show matching combos";
+        const compactLbl = document.getElementById("wheel-compact-filter-label");
+        if (compactLbl) compactLbl.textContent = state.wheelActive ? "Showing match" : "Filter plates";
+      }
+
+      document.getElementById("apply-wheel-btn").addEventListener("click", () => {
+        state.wheelActive = !state.wheelActive;
+        updateApplyWheelBtn();
+        renderCombos();
+      });
+
+      document.getElementById("wheel-compact-filter-btn").addEventListener("click", () => {
+        state.wheelActive = !state.wheelActive;
+        updateApplyWheelBtn();
+        renderCombos();
+      });
+
+      document.getElementById("reset-wheel-btn").addEventListener("click", () => {
+        state.wheelActive = false;
+        updateApplyWheelBtn();
+        renderCombos();
+      });
+
+      // Filter logic
+      function getFilteredCombos() {
+        return COMBOS.filter(c => {
+          if (state.counts.size > 0 && !state.counts.has(String(c.count))) return false;
+          if (state.tiers.size > 0 && !state.tiers.has(c.tier)) return false;
+          for (const key of Object.keys(state.tones)) {
+            if (state.tones[key] && !c.tones.includes(state.tones[key])) return false;
+          }
+          for (const col of state.collections) {
+            if (!c.collections.includes(Number(col))) return false;
+          }
+          if (state.savedOnly && !state.savedIds.has(c.id)) return false;
+          if (state.wheelActive && !c.colors.some(col => col.name === state.wheelMatchName)) return false;
+          if (state.search.trim()) {
+            const q = state.search.trim().toLowerCase();
+            const idStr = "#" + String(c.id).padStart(3, "0");
+            const matchesId = idStr.includes(q) || String(c.id) === q;
+            const matchesColor = c.colors.some(col => col.name.toLowerCase().includes(q) || col.hex.toLowerCase().includes(q));
+            if (!matchesId && !matchesColor) return false;
+          }
+          return true;
+        });
+      }
+
+      function renderActivePills() {
+        const container = document.getElementById("active-pills");
+        container.innerHTML = "";
+        const pills = [];
+        if (state.wheelActive) {
+          pills.push({ label: `Near ${state.wheelMatchName}`, clear: () => { state.wheelActive = false; updateApplyWheelBtn(); } });
+        }
+        state.counts.forEach(v => pills.push({ label: `${v} colours`, clear: () => state.counts.delete(v) }));
+        state.tiers.forEach(v => pills.push({ label: `Tier: ${v}`, clear: () => state.tiers.delete(v) }));
+        Object.entries(state.tones).forEach(([k, v]) => {
+          if (v) pills.push({ label: v, clear: () => { delete state.tones[k]; } });
+        });
+        state.collections.forEach(v => pills.push({ label: COLLECTION_NAMES[Number(v)], clear: () => state.collections.delete(v) }));
+        if (state.savedOnly) pills.push({ label: "Saved only", clear: () => { state.savedOnly = false; } });
+
+        pills.forEach(p => {
+          const span = document.createElement("span");
+          span.setAttribute("data-component-id", "chip-input");
+          span.setAttribute("data-component-type", "chip");
+          span.setAttribute("data-component-variant", "input");
+          span.className = "inline-flex items-center gap-gutter-xs pl-gutter-sm pr-gutter-xs py-0.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant";
+          span.innerHTML = `<span data-design-text-token="label-sm" class="font-label text-label-sm">${p.label}</span>`;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.setAttribute("aria-label", `Remove ${p.label}`);
+          btn.className = "inline-flex items-center justify-center w-5 h-5 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-high";
+          btn.innerHTML = `<span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>`;
+          btn.addEventListener("click", () => {
+            p.clear();
+            syncFilterChips();
+            renderCombos();
+          });
+          span.appendChild(btn);
+          container.appendChild(span);
+        });
+      }
+
+      function syncFilterChips() {
+        document.querySelectorAll(".filter-chip").forEach(chip => {
+          const type = chip.dataset.filterType;
+          const val = chip.dataset.filterValue;
+          let active = false;
+          if (type === "count") active = state.counts.has(val);
+          if (type === "tier") active = state.tiers.has(val);
+          if (type === "collection") active = state.collections.has(val);
+          if (type === "tone") {
+            const pair = (val === "warm" || val === "cool") ? "temp" : (val === "light" || val === "dark") ? "lum" : "sat";
+            active = state.tones[pair] === val;
+          }
+          chip.setAttribute("aria-pressed", active ? "true" : "false");
+          if (active) {
+            chip.classList.add("bg-light-primary", "dark:bg-dark-primary", "text-light-on-primary", "dark:text-dark-on-primary", "border-light-primary");
+            chip.classList.remove("bg-light-surface-container-low", "dark:bg-dark-surface-container", "text-light-on-surface", "dark:text-dark-on-surface");
+          } else {
+            chip.classList.remove("bg-light-primary", "dark:bg-dark-primary", "text-light-on-primary", "dark:text-dark-on-primary", "border-light-primary");
+            chip.classList.add("bg-light-surface-container-low", "dark:bg-dark-surface-container", "text-light-on-surface", "dark:text-dark-on-surface");
+          }
+        });
+
+        const savedBtn = document.getElementById("saved-only-btn");
+        savedBtn.setAttribute("aria-pressed", state.savedOnly ? "true" : "false");
+        if (state.savedOnly) {
+          savedBtn.classList.add("bg-light-primary", "dark:bg-dark-primary", "text-light-on-primary", "dark:text-dark-on-primary");
+          savedBtn.classList.remove("bg-light-surface-container-low", "dark:bg-dark-surface-container", "text-light-on-surface", "dark:text-dark-on-surface");
+        } else {
+          savedBtn.classList.remove("bg-light-primary", "dark:bg-dark-primary", "text-light-on-primary", "dark:text-dark-on-primary");
+          savedBtn.classList.add("bg-light-surface-container-low", "dark:bg-dark-surface-container", "text-light-on-surface", "dark:text-dark-on-surface");
+        }
+      }
+
+      let toastTimer = null;
+      function showToast(hex, name) {
+        if (navigator.clipboard) navigator.clipboard.writeText(hex).catch(() => {});
+        const toast = document.getElementById("wada-toast");
+        document.getElementById("wada-toast-dot").style.backgroundColor = hex;
+        document.getElementById("wada-toast-text").textContent = name ? `Copied ${hex} · ${name}` : `Copied ${hex}`;
+        toast.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { toast.hidden = true; }, 1400);
+      }
+
+      function renderCombos() {
+        const list = getFilteredCombos();
+        const grid = document.getElementById("combos-grid");
+        const empty = document.getElementById("empty-state");
+        const countEl = document.getElementById("results-count");
+        countEl.textContent = `Showing ${list.length} of ${COMBOS.length} curated plates (348 total)`;
+
+        renderActivePills();
+        grid.innerHTML = "";
+
+        if (list.length === 0) {
+          empty.hidden = false;
+          return;
+        }
+        empty.hidden = true;
+
+        list.forEach(c => {
+          const card = document.createElement("div");
+          card.setAttribute("role", "button");
+          card.setAttribute("tabindex", "0");
+          card.setAttribute("data-component-id", "card-interactive-2");
+          card.setAttribute("data-component-type", "card");
+          card.setAttribute("data-component-variant", "interactive");
+          const isSaved = state.savedIds.has(c.id);
+          card.className = "group wada-card-flair flex flex-col justify-between rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md hover:border-light-on-surface dark:hover:border-dark-on-surface hover:-translate-y-1 odd:hover:-rotate-1 even:hover:rotate-1 hover:shadow-[4px_4px_0px_0px_#181C1E] dark:hover:shadow-[4px_4px_0px_0px_#0B0F10] cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary";
+
+          const swatchesHtml = c.colors.map(col =>
+            `<button type="button" data-copy-hex="${col.hex}" data-copy-name="${col.name}" class="wada-swatch-tile flex-1 h-full relative cursor-copy focus-visible:outline-none" style="background-color: ${col.hex};" title="Copy ${col.name} (${col.hex})" aria-label="Copy ${col.name} ${col.hex}"></button>`
+          ).join("");
+
+          const tierClasses = (c.tier === "AAA" || c.tier === "AA")
+            ? "bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-light-primary dark:border-dark-primary"
+            : c.tier === "Large"
+              ? "bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border-light-on-surface dark:border-dark-outline"
+              : "bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant border-dashed border-light-outline dark:border-dark-outline-variant";
+
+          const plateNum = c.isCustom ? c.customLabel || "Custom" : "#" + String(c.id).padStart(3, "0");
+          const namesStr = c.colors.map(col => col.name).join(" · ");
+
+          card.innerHTML = `
+            <div>
+              <div class="h-24 w-full rounded-sm overflow-hidden flex border border-light-outline-variant dark:border-dark-outline-variant mb-gutter-md">
+                ${swatchesHtml}
+              </div>
+              <header class="flex items-center justify-between gap-gutter-sm mb-gutter-xs">
+                <div class="flex items-center gap-gutter-xs min-w-0">
+                  <span data-design-text-token="mono-md" class="font-mono text-mono-md px-1.5 py-0.5 rounded-sm bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/60 dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface tabular-nums truncate">${plateNum}</span>
+                  ${c.isCustom ? '<span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-xs py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container">Custom</span>' : ''}
+                  ${isSaved ? '<span class="material-symbols-outlined text-[16px] text-light-secondary dark:text-dark-secondary" style="font-variation-settings: \'FILL\' 1;" aria-label="Saved">bookmark</span>' : ''}
+                </div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-0.5 rounded-full border shrink-0 ${tierClasses}">${c.tier} · ${c.ratio}:1</span>
+              </header>
+            </div>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-balance text-light-on-surface-variant dark:text-dark-on-surface-variant">${namesStr}</p>
+          `;
+
+          card.querySelectorAll("[data-copy-hex]").forEach(btn => {
+            btn.addEventListener("click", e => {
+              e.stopPropagation();
+              showToast(btn.dataset.copyHex, btn.dataset.copyName);
+            });
+          });
+          card.addEventListener("click", () => openModal(c));
+          card.addEventListener("keydown", e => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              openModal(c);
+            }
+          });
+          grid.appendChild(card);
+        });
+      }
+
+      // Modal
+      const modal = document.getElementById("detail-modal");
+      const modalState = { combo: null, prop: "60-30-10", vision: "normal" };
+
+      function renderModalContent() {
+        const combo = modalState.combo;
+        if (!combo) return;
+
+        document.getElementById("modal-title").textContent = combo.isCustom ? (combo.customLabel || "Custom Mix") : `Plate #${String(combo.id).padStart(3, "0")}`;
+        document.getElementById("modal-tier").textContent = `${combo.tier} · ${combo.ratio}:1 best pair`;
+
+        const swatchesEl = document.getElementById("modal-swatches");
+        swatchesEl.innerHTML = combo.colors.map(col => {
+          const dispHex = simulateVision(col.hex, modalState.vision);
+          return `
+            <button type="button" data-modal-copy="${col.hex}" data-modal-name="${col.name}" class="text-left rounded border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xs hover:border-light-on-surface dark:hover:border-dark-on-surface transition-colors">
+              <div class="h-14 w-full rounded-sm mb-gutter-xs border border-light-outline-variant dark:border-dark-outline-variant" style="background-color: ${dispHex};"></div>
+              <div data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface truncate">${col.name}</div>
+              <div data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${col.hex}</div>
+            </button>
+          `;
+        }).join("");
+
+        swatchesEl.querySelectorAll("[data-modal-copy]").forEach(btn => {
+          btn.addEventListener("click", () => showToast(btn.dataset.modalCopy, btn.dataset.modalName));
+        });
+
+        const previewEl = document.getElementById("modal-preview");
+        const bandsEl = document.getElementById("modal-equal-bands");
+        if (modalState.prop === "equal") {
+          previewEl.hidden = true;
+          bandsEl.hidden = false;
+          bandsEl.innerHTML = combo.colors.map(col => {
+            const dispHex = simulateVision(col.hex, modalState.vision);
+            return `<div class="flex-1 h-full" style="background-color: ${dispHex};" title="${col.name} (${col.hex})"></div>`;
+          }).join("");
+        } else {
+          previewEl.hidden = false;
+          bandsEl.hidden = true;
+          const ground = simulateVision(combo.colors[0].hex, modalState.vision);
+          const surface = simulateVision((combo.colors[1] || combo.colors[0]).hex, modalState.vision);
+          const accent = simulateVision((combo.colors[2] || combo.colors[combo.colors.length - 1]).hex, modalState.vision);
+
+          const groundText = relLuminance(ground) > 0.179 ? "#181C1E" : "#FFFDF9";
+          const surfaceText = relLuminance(surface) > 0.179 ? "#181C1E" : "#FFFDF9";
+          const accentText = relLuminance(accent) > 0.179 ? "#181C1E" : "#FFFDF9";
+
+          previewEl.style.backgroundColor = ground;
+          previewEl.style.color = groundText;
+          const surfEl = document.getElementById("modal-preview-surface");
+          surfEl.style.backgroundColor = surface;
+          surfEl.style.color = surfaceText;
+          const pBtn = document.getElementById("modal-preview-btn");
+          pBtn.style.backgroundColor = accent;
+          pBtn.style.color = accentText;
+        }
+      }
+
+      function openModal(combo) {
+        modalState.combo = combo;
+        renderModalContent();
+        modal.hidden = false;
+        syncUrlHash("combinations", combo.id);
+      }
+
+      document.querySelectorAll(".modal-prop-chip").forEach(ch => {
+        ch.addEventListener("click", () => {
+          modalState.prop = ch.dataset.modalProp;
+          document.querySelectorAll(".modal-prop-chip").forEach(c => {
+            const act = c.dataset.modalProp === modalState.prop;
+            c.setAttribute("aria-pressed", act ? "true" : "false");
+            c.classList.toggle("bg-light-primary", act);
+            c.classList.toggle("dark:bg-dark-primary", act);
+            c.classList.toggle("text-light-on-primary", act);
+            c.classList.toggle("dark:text-dark-on-primary", act);
+            c.classList.toggle("text-light-on-surface-variant", !act);
+            c.classList.toggle("dark:text-dark-on-surface-variant", !act);
+          });
+          renderModalContent();
+        });
+      });
+
+      document.querySelectorAll(".modal-vision-chip").forEach(ch => {
+        ch.addEventListener("click", () => {
+          modalState.vision = ch.dataset.modalVision;
+          document.querySelectorAll(".modal-vision-chip").forEach(c => {
+            const act = c.dataset.modalVision === modalState.vision;
+            c.setAttribute("aria-pressed", act ? "true" : "false");
+            c.classList.toggle("bg-light-primary", act);
+            c.classList.toggle("dark:bg-dark-primary", act);
+            c.classList.toggle("text-light-on-primary", act);
+            c.classList.toggle("dark:text-dark-on-primary", act);
+            c.classList.toggle("text-light-on-surface-variant", !act);
+            c.classList.toggle("dark:text-dark-on-surface-variant", !act);
+          });
+          renderModalContent();
+        });
+      });
+
+      document.getElementById("modal-share-btn").addEventListener("click", () => {
+        if (!modalState.combo) return;
+        syncUrlHash("combinations", modalState.combo.id);
+        const shareUrl = window.location.href;
+        if (navigator.clipboard) navigator.clipboard.writeText(shareUrl).catch(() => {});
+        const lbl = document.getElementById("modal-share-label");
+        lbl.textContent = "Link copied!";
+        setTimeout(() => { lbl.textContent = "Copy share link"; }, 1200);
+      });
+
+      document.getElementById("modal-tweak-btn").addEventListener("click", () => {
+        if (!modalState.combo) return;
+        builderState.slots = modalState.combo.colors.map(c => ({ name: c.name, hex: c.hex, locked: false }));
+        builderState.activeSlot = 0;
+        builderTitleInput.value = modalState.combo.isCustom
+          ? (modalState.combo.customLabel || "Custom Mix")
+          : `Plate #${String(modalState.combo.id).padStart(3, "0")} Remix`;
+        modal.hidden = true;
+        switchTab("custom");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      document.getElementById("modal-close").addEventListener("click", () => {
+        modal.hidden = true;
+        syncUrlHash("combinations");
+      });
+      modal.addEventListener("click", e => {
+        if (e.target === modal) {
+          modal.hidden = true;
+          syncUrlHash("combinations");
+        }
+      });
+
+      // Filter chip listeners
+      document.querySelectorAll(".filter-chip").forEach(chip => {
+        chip.addEventListener("click", () => {
+          const type = chip.dataset.filterType;
+          const val = chip.dataset.filterValue;
+          if (type === "count") {
+            state.counts.has(val) ? state.counts.delete(val) : state.counts.add(val);
+          } else if (type === "tier") {
+            state.tiers.has(val) ? state.tiers.delete(val) : state.tiers.add(val);
+          } else if (type === "collection") {
+            state.collections.has(val) ? state.collections.delete(val) : state.collections.add(val);
+          } else if (type === "tone") {
+            const pair = (val === "warm" || val === "cool") ? "temp" : (val === "light" || val === "dark") ? "lum" : "sat";
+            state.tones[pair] = (state.tones[pair] === val) ? null : val;
+          }
+          syncFilterChips();
+          renderCombos();
+        });
+      });
+
+      document.getElementById("saved-only-btn").addEventListener("click", () => {
+        state.savedOnly = !state.savedOnly;
+        syncFilterChips();
+        renderCombos();
+      });
+
+      function clearAllFilters() {
+        state.counts.clear();
+        state.tiers.clear();
+        state.tones = {};
+        state.collections.clear();
+        state.savedOnly = false;
+        state.wheelActive = false;
+        state.search = "";
+        document.getElementById("search-input").value = "";
+        updateApplyWheelBtn();
+        syncFilterChips();
+        renderCombos();
+      }
+
+      document.getElementById("clear-filters-btn").addEventListener("click", clearAllFilters);
+      document.getElementById("empty-clear-btn").addEventListener("click", clearAllFilters);
+
+      document.getElementById("search-input").addEventListener("input", e => {
+        state.search = e.target.value;
+        renderCombos();
+      });
+      document.getElementById("search-form").addEventListener("submit", e => e.preventDefault());
+
+      document.getElementById("surprise-btn").addEventListener("click", () => {
+        const pick = COMBOS[Math.floor(Math.random() * COMBOS.length)];
+        openModal(pick);
+      });
+
+      // Theme toggle (Paper / Ink)
+      document.getElementById("theme-toggle").addEventListener("click", () => {
+        const isDark = document.documentElement.classList.toggle("dark");
+        document.getElementById("theme-label").textContent = isDark ? "Ink" : "Paper";
+        try { localStorage.setItem("wada_theme", isDark ? "dark" : "light"); } catch (e) {}
+      });
+
+      // Tabs switching (4-tab studio shell)
+      const tabCombos = document.getElementById("tab-combinations");
+      const tabColours = document.getElementById("tab-colours");
+      const tabSaved = document.getElementById("tab-saved");
+      const tabCustom = document.getElementById("tab-custom");
+      const panelCombos = document.getElementById("panel-combinations");
+      const panelColours = document.getElementById("panel-colours");
+      const panelSaved = document.getElementById("panel-saved");
+      const panelCustom = document.getElementById("panel-custom");
+
+      function switchTab(target) {
+        const mode = target === true ? "colours" : target === false ? "combinations" : target;
+        const map = [
+          { key: "combinations", tab: tabCombos, panel: panelCombos },
+          { key: "colours", tab: tabColours, panel: panelColours },
+          { key: "saved", tab: tabSaved, panel: panelSaved },
+          { key: "custom", tab: tabCustom, panel: panelCustom }
+        ];
+        map.forEach(item => {
+          const active = item.key === mode;
+          item.tab.setAttribute("aria-selected", active ? "true" : "false");
+          item.tab.setAttribute("tabindex", active ? "0" : "-1");
+          item.panel.hidden = !active;
+          item.tab.classList.toggle("bg-light-primary", active);
+          item.tab.classList.toggle("dark:bg-dark-primary", active);
+          item.tab.classList.toggle("text-light-on-primary", active);
+          item.tab.classList.toggle("dark:text-dark-on-primary", active);
+          item.tab.classList.toggle("text-light-on-surface-variant", !active);
+          item.tab.classList.toggle("dark:text-dark-on-surface-variant", !active);
+        });
+        if (mode === "saved") {
+          renderSavedPanel();
+        } else if (mode === "custom") {
+          renderBuilderAll();
+        }
+      }
+
+      tabCombos.addEventListener("click", () => switchTab("combinations"));
+      tabColours.addEventListener("click", () => switchTab("colours"));
+      tabSaved.addEventListener("click", () => switchTab("saved"));
+      tabCustom.addEventListener("click", () => switchTab("custom"));
+
+      // Populate Colours index
+      const coloursGrid = document.getElementById("colours-index-grid");
+      WADA_COLORS.forEach(c => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "flex items-center gap-gutter-sm p-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface text-left transition-colors";
+        btn.innerHTML = `
+          <span class="w-10 h-10 rounded-sm border border-light-outline-variant shrink-0" style="background-color: ${c.hex};"></span>
+          <div class="min-w-0">
+            <div data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">${c.name}</div>
+            <div data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${c.hex} · ${COLLECTION_NAMES[c.swatch]}</div>
+          </div>
+        `;
+        btn.addEventListener("click", () => {
+          state.wheelMatchName = c.name;
+          state.wheelActive = true;
+          updateApplyWheelBtn();
+          switchTab("combinations");
+          renderCombos();
+        });
+        coloursGrid.appendChild(btn);
+      });
+
+      // Saved & Export Desk Logic
+      const savedState = {
+        filter: "all",
+        selectedId: 142,
+        roleOffset: 0,
+        format: "css"
+      };
+
+      function getSavedItems() {
+        return COMBOS.filter(c => state.savedIds.has(c.id)).filter(c => {
+          const isCust = Boolean(c.isCustom || c.custom);
+          if (savedState.filter === "wada" && isCust) return false;
+          if (savedState.filter === "custom" && !isCust) return false;
+          return true;
+        });
+      }
+
+      function buildSavedExportCode(item, ordered, fmt) {
+        const label = (item.customLabel || item.customName || `plate-${String(item.id).padStart(3, "0")}`).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+        if (fmt === "css") {
+          return `:root {\n${ordered.map((c, i) => `  --${label}-${["bg", "ink", "accent", "highlight"][i] || `c${i + 1}`}: ${c.hex}; /* ${c.name} */`).join("\n")}\n}`;
+        }
+        if (fmt === "tailwind") {
+          return `colors: {\n${ordered.map((c, i) => `  "${["surface", "ink", "accent", "highlight"][i] || `tone${i + 1}`}": "${c.hex}"`).join(",\n")}\n}`;
+        }
+        return JSON.stringify({
+          name: item.customLabel || item.customName || `#${String(item.id).padStart(3, "0")}`,
+          tier: item.tier,
+          colors: ordered.map((c, i) => ({
+            role: ["background", "ink", "accent", "highlight"][i] || `slot-${i + 1}`,
+            name: c.name,
+            hex: c.hex
+          }))
+        }, null, 2);
+      }
+
+      function renderSavedInspector() {
+        const allSaved = COMBOS.filter(c => state.savedIds.has(c.id));
+        const item = allSaved.find(c => c.id === savedState.selectedId) || allSaved[0];
+        if (!item) return;
+        savedState.selectedId = item.id;
+
+        const len = item.colors.length;
+        const ordered = item.colors.map((_, i) => item.colors[(i + savedState.roleOffset) % len]);
+        const roles = ["Background", "Primary Ink", "Accent", "Highlight"];
+        const isCust = Boolean(item.isCustom || item.custom);
+        const title = isCust ? (item.customLabel || item.customName || "Custom Mix") : `#${String(item.id).padStart(3, "0")}`;
+
+        document.getElementById("saved-inspector-kind").textContent = isCust ? "Custom Mix" : "1933 Plate";
+        document.getElementById("saved-inspector-tier").textContent = `${item.tier} · ${item.ratio}:1`;
+        document.getElementById("saved-inspector-title").textContent = title;
+        document.getElementById("saved-inspector-subtitle").textContent = item.colors.map(c => c.name).join(" · ");
+
+        const swatchesEl = document.getElementById("saved-inspector-swatches");
+        swatchesEl.innerHTML = ordered.map((c, idx) => `
+          <button type="button" data-saved-hex="${c.hex}" class="flex items-center justify-between gap-gutter-sm p-gutter-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant hover:border-light-on-surface text-left transition-colors">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="w-8 h-8 rounded-sm border border-light-on-surface/20 shrink-0" style="background-color: ${c.hex};"></span>
+              <div class="min-w-0">
+                <div data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">${c.name}</div>
+                <div data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${roles[idx] || "Tone"}</div>
+              </div>
+            </div>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface shrink-0">${c.hex}</span>
+          </button>
+        `).join("");
+
+        swatchesEl.querySelectorAll("[data-saved-hex]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const hx = btn.dataset.savedHex;
+            if (navigator.clipboard) navigator.clipboard.writeText(hx).catch(() => {});
+            const m = btn.querySelector("[data-design-text-token='mono-sm']");
+            if (m) { m.textContent = "Copied!"; setTimeout(() => { m.textContent = hx; }, 900); }
+          });
+        });
+
+        const bg = ordered[0].hex;
+        const rawInk = ordered[1].hex;
+        const l1 = relLuminance(bg);
+        const l2 = relLuminance(rawInk);
+        const rawRatio = Math.round(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)) * 10) / 10;
+        const ink = rawRatio >= 4.5 ? rawInk : (l1 > 0.179 ? "#181C1E" : "#FFFFFF");
+        const accent = (ordered[2] || ordered[1]).hex;
+
+        const spec = document.getElementById("saved-live-specimen");
+        spec.style.backgroundColor = bg;
+        spec.style.color = ink;
+        const badge = document.getElementById("saved-specimen-badge");
+        badge.style.backgroundColor = ink;
+        badge.style.color = bg;
+        const sBtn = document.getElementById("saved-specimen-btn");
+        sBtn.style.backgroundColor = accent;
+        sBtn.style.color = relLuminance(accent) > 0.179 ? "#181C1E" : "#FFFFFF";
+
+        const li = relLuminance(ink);
+        const finalRatio = Math.round(((Math.max(l1, li) + 0.05) / (Math.min(l1, li) + 0.05)) * 10) / 10;
+        document.getElementById("saved-specimen-ratio").textContent = `${finalRatio}:1 pair`;
+        document.getElementById("saved-export-code").textContent = buildSavedExportCode(item, ordered, savedState.format);
+      }
+
+      function renderSavedPanel() {
+        const totalSaved = COMBOS.filter(c => state.savedIds.has(c.id)).length;
+        document.getElementById("saved-count-all").textContent = totalSaved;
+        const list = getSavedItems();
+        const grid = document.getElementById("saved-panel-grid");
+
+        if (list.length === 0) {
+          grid.innerHTML = `<div class="sm:col-span-2 rounded-md border border-dashed border-light-outline p-gutter-xl text-center font-body text-body-md text-light-on-surface-variant">No saved plates in this view yet. Bookmark any plate or create a custom mix!</div>`;
+        } else {
+          grid.innerHTML = list.map(c => {
+            const isCust = Boolean(c.isCustom || c.custom);
+            const title = isCust ? (c.customLabel || c.customName || "Custom Mix") : `#${String(c.id).padStart(3, "0")}`;
+            const selected = c.id === savedState.selectedId;
+            const borderCls = selected
+              ? "border-2 border-light-on-surface dark:border-dark-primary shadow-[3px_3px_0px_0px_#181C1E]"
+              : "border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface";
+            const swatches = c.colors.map(col => `<div class="wada-swatch-tile flex-1 h-20" style="background-color: ${col.hex};"></div>`).join("");
+            return `
+              <article class="wada-card-flair rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low ${borderCls} p-gutter-md flex flex-col justify-between gap-gutter-sm odd:hover:-rotate-1 even:hover:rotate-1">
+                <button type="button" data-saved-select="${c.id}" class="text-left flex flex-col gap-gutter-sm">
+                  <div class="flex w-full rounded-sm overflow-hidden border border-light-on-surface/15">${swatches}</div>
+                  <div class="flex items-center justify-between gap-gutter-xs">
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface dark:text-dark-on-surface truncate">${title}</span>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-0.5 rounded-full bg-light-primary/10 text-light-primary border border-light-primary/30 tabular-nums shrink-0">${c.tier} · ${c.ratio}:1</span>
+                  </div>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${c.colors.map(x => x.name).join(" · ")}</p>
+                </button>
+                <div class="flex items-center justify-between pt-gutter-xs border-t border-light-outline-variant/50">
+                  <button type="button" data-saved-select="${c.id}" class="font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline">
+                    <span data-design-text-token="label-sm">${selected ? "Inspecting now" : "Inspect & export"}</span>
+                  </button>
+                  <button type="button" data-saved-remove="${c.id}" class="font-label text-label-sm text-light-on-surface-variant hover:text-light-error">
+                    <span data-design-text-token="label-sm">Remove</span>
+                  </button>
+                </div>
+              </article>
+            `;
+          }).join("");
+
+          grid.querySelectorAll("[data-saved-select]").forEach(b => {
+            b.addEventListener("click", () => {
+              savedState.selectedId = parseInt(b.dataset.savedSelect, 10);
+              savedState.roleOffset = 0;
+              renderSavedPanel();
+            });
+          });
+          grid.querySelectorAll("[data-saved-remove]").forEach(b => {
+            b.addEventListener("click", () => {
+              state.savedIds.delete(parseInt(b.dataset.savedRemove, 10));
+              renderSavedPanel();
+              renderCombos();
+            });
+          });
+        }
+        renderSavedInspector();
+      }
+
+      document.querySelectorAll(".saved-source-chip").forEach(ch => {
+        ch.addEventListener("click", () => {
+          savedState.filter = ch.dataset.savedFilter;
+          document.querySelectorAll(".saved-source-chip").forEach(c => {
+            const act = c.dataset.savedFilter === savedState.filter;
+            c.setAttribute("aria-pressed", act ? "true" : "false");
+            c.classList.toggle("bg-light-primary", act);
+            c.classList.toggle("dark:bg-dark-primary", act);
+            c.classList.toggle("text-light-on-primary", act);
+            c.classList.toggle("dark:text-dark-on-primary", act);
+            c.classList.toggle("bg-light-surface-container-low", !act);
+            c.classList.toggle("dark:bg-dark-surface-container", !act);
+            c.classList.toggle("text-light-on-surface", !act);
+            c.classList.toggle("dark:text-dark-on-surface", !act);
+          });
+          renderSavedPanel();
+        });
+      });
+
+      document.getElementById("saved-swap-roles-btn").addEventListener("click", () => {
+        savedState.roleOffset += 1;
+        renderSavedInspector();
+      });
+
+      document.querySelectorAll(".saved-fmt-tab").forEach(tab => {
+        tab.addEventListener("click", () => {
+          savedState.format = tab.dataset.exportFmt;
+          document.querySelectorAll(".saved-fmt-tab").forEach(t => {
+            const act = t.dataset.exportFmt === savedState.format;
+            t.setAttribute("aria-selected", act ? "true" : "false");
+            t.classList.toggle("bg-light-primary", act);
+            t.classList.toggle("dark:bg-dark-primary", act);
+            t.classList.toggle("text-light-on-primary", act);
+            t.classList.toggle("dark:text-dark-on-primary", act);
+            t.classList.toggle("text-light-on-surface-variant", !act);
+            t.classList.toggle("dark:text-dark-on-surface-variant", !act);
+          });
+          renderSavedInspector();
+        });
+      });
+
+      document.getElementById("saved-copy-code-btn").addEventListener("click", () => {
+        const txt = document.getElementById("saved-export-code").textContent;
+        if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
+        const lbl = document.getElementById("saved-copy-code-label");
+        lbl.textContent = "Copied!";
+        setTimeout(() => { lbl.textContent = "Copy code"; }, 1000);
+      });
+
+      // Full-Page Custom Palette Builder
+      const builderState = {
+        activeSlot: 0,
+        harmony: "free",
+        vision: "normal",
+        hue: 173,
+        sat: 78,
+        light: 48,
+        slots: [
+          { name: "Pale Lemon Yellow", hex: "#FFEFAE", locked: false },
+          { name: "Dark Tyrian Blue", hex: "#143A52", locked: false },
+          { name: "Benzol Green", hex: "#009B8A", locked: false }
+        ]
+      };
+      let nextCustomId = 349;
+
+      const builderCanvas = document.getElementById("builder-wheel");
+      const builderCtx = builderCanvas.getContext("2d");
+      const builderCursor = document.getElementById("builder-wheel-cursor");
+      const builderLightSlider = document.getElementById("builder-lightness-slider");
+      const builderLightVal = document.getElementById("builder-lightness-val");
+      const builderNearestSwatch = document.getElementById("builder-nearest-swatch");
+      const builderNearestName = document.getElementById("builder-nearest-name");
+      const builderSlotsEl = document.getElementById("builder-slots");
+      const builderTitleInput = document.getElementById("builder-title-input");
+      const builderAddBtn = document.getElementById("builder-add-slot-btn");
+      const builderRemoveBtn = document.getElementById("builder-remove-slot-btn");
+
+      function relLuminance(hex) {
+        const [r, g, b] = hexToRgb(hex).map(v => {
+          const s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      }
+
+      function pairContrast(hexA, hexB) {
+        const l1 = relLuminance(hexA);
+        const l2 = relLuminance(hexB);
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      }
+
+      function bestPairContrast(colors) {
+        let best = 1;
+        for (let i = 0; i < colors.length; i++) {
+          for (let j = i + 1; j < colors.length; j++) {
+            const r = pairContrast(colors[i].hex, colors[j].hex);
+            if (r > best) best = r;
+          }
+        }
+        const ratio = Math.round(best * 10) / 10;
+        const tier = ratio >= 7 ? "AAA" : ratio >= 4.5 ? "AA" : ratio >= 3 ? "Large" : "None";
+        return { ratio, tier };
+      }
+
+      function drawBuilderWheel() {
+        const size = builderCanvas.width;
+        const half = size / 2;
+        const img = builderCtx.createImageData(size, size);
+        const d = img.data;
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const dx = x - half;
+            const dy = y - half;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            const idx = (y * size + x) * 4;
+            let angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+            if (angle < 0) angle += 360;
+            const sat = Math.min(100, (dist / half) * 100);
+            const [r, g, b] = hslToRgb(angle, sat, builderState.light);
+            d[idx] = r;
+            d[idx + 1] = g;
+            d[idx + 2] = b;
+            d[idx + 3] = 255;
+          }
+        }
+        builderCtx.putImageData(img, 0, 0);
+      }
+
+      function findNearestWadaColor(hex) {
+        const target = hexToRgb(hex);
+        let best = WADA_COLORS[0];
+        let bestDist = Infinity;
+        for (const c of WADA_COLORS) {
+          const rgb = hexToRgb(c.hex);
+          const dist = Math.pow(target[0] - rgb[0], 2) + Math.pow(target[1] - rgb[1], 2) + Math.pow(target[2] - rgb[2], 2);
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = c;
+          }
+        }
+        return best;
+      }
+
+      function applyBuilderHarmony() {
+        if (builderState.harmony === "free") return;
+        const baseH = builderState.hue;
+        const offsets =
+          builderState.harmony === "complementary" ? [0, 180, 30, 210] :
+          builderState.harmony === "triadic" ? [0, 120, 240, 60] :
+          [0, 30, 330, 60];
+        builderState.slots.forEach((slot, i) => {
+          if (slot.locked) return;
+          const h = (baseH + offsets[i % offsets.length]) % 360;
+          const l = i === 1 ? Math.max(18, Math.min(82, builderState.light < 50 ? 84 : 20)) : builderState.light;
+          const rgb = hslToRgb(h, builderState.sat, l);
+          const hex = rgbToHex(rgb[0], rgb[1], rgb[2]);
+          const nearest = findNearestWadaColor(hex);
+          slot.hex = hex;
+          slot.name = i === 0 ? nearest.name : `${nearest.name} Mix`;
+        });
+      }
+
+      function updateBuilderNearest() {
+        const rgb = hslToRgb(builderState.hue, builderState.sat, builderState.light);
+        const hex = rgbToHex(rgb[0], rgb[1], rgb[2]);
+        const nearest = findNearestWadaColor(hex);
+        builderNearestSwatch.style.backgroundColor = nearest.hex;
+        builderNearestName.textContent = nearest.name;
+        document.getElementById("builder-active-slot-pill").textContent = `Editing Slot ${builderState.activeSlot + 1}`;
+        return { hex, nearest };
+      }
+
+      function renderBuilderInkTray() {
+        const tray = document.getElementById("builder-ink-tray");
+        tray.innerHTML = WADA_COLORS.slice(0, 12).map((ink, idx) => `
+          <button type="button" data-builder-ink="${idx}" class="flex items-center gap-gutter-xs p-gutter-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant hover:border-light-on-surface text-left transition-colors">
+            <span class="w-5 h-5 rounded-sm border border-light-on-surface/20 shrink-0" style="background-color: ${ink.hex};"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface truncate">${ink.name}</span>
+          </button>
+        `).join("");
+        tray.querySelectorAll("[data-builder-ink]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const ink = WADA_COLORS[parseInt(btn.dataset.builderInk, 10)];
+            const wasLocked = Boolean(builderState.slots[builderState.activeSlot].locked);
+            builderState.slots[builderState.activeSlot] = { name: ink.name, hex: ink.hex, locked: wasLocked };
+            renderBuilderSlots();
+            renderBuilderAnalysis();
+          });
+        });
+      }
+
+      function renderBuilderSlots() {
+        builderSlotsEl.className = `grid grid-cols-1 sm:grid-cols-${Math.min(builderState.slots.length, 4)} gap-gutter-md`;
+        builderSlotsEl.innerHTML = builderState.slots.map((slot, idx) => {
+          const active = idx === builderState.activeSlot;
+          const ring = active
+            ? "border-2 border-light-on-surface dark:border-dark-primary shadow-[3px_3px_0px_0px_#181C1E]"
+            : "border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface";
+          const lockCls = slot.locked
+            ? "bg-light-on-surface dark:bg-dark-primary text-light-surface-container-lowest dark:text-dark-on-primary border-light-on-surface"
+            : "bg-light-surface-container-lowest dark:bg-dark-surface-container-low text-light-on-surface-variant dark:text-dark-on-surface-variant border-light-outline-variant hover:border-light-on-surface";
+          return `
+            <div data-builder-slot-card="${idx}" class="rounded bg-light-surface-container-low dark:bg-dark-surface-container ${ring} p-gutter-sm flex flex-col gap-gutter-xs cursor-pointer transition-colors">
+              <div class="flex items-center justify-between gap-gutter-xs">
+                <div class="flex items-center gap-gutter-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Slot ${idx + 1}</span>
+                  ${active ? `<span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-xs py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container">Active</span>` : ""}
+                </div>
+                <button type="button" data-builder-lock="${idx}" aria-pressed="${slot.locked ? "true" : "false"}" aria-label="${slot.locked ? "Unlock" : "Lock"} slot ${idx + 1}" class="w-6 h-6 rounded-full border flex items-center justify-center transition-colors ${lockCls}">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">${slot.locked ? "lock" : "lock_open"}</span>
+                </button>
+              </div>
+              <label class="block w-full h-24 rounded-sm border border-light-on-surface/20 cursor-pointer overflow-hidden relative" style="background-color: ${slot.hex};">
+                <input type="color" data-builder-color="${idx}" value="${slot.hex}" aria-label="Pick colour for slot ${idx + 1}" class="opacity-0 absolute inset-0 w-full h-full cursor-pointer" />
+              </label>
+              <input type="text" data-builder-name="${idx}" value="${slot.name}" aria-label="Slot ${idx + 1} name" class="w-full bg-transparent border-b border-light-outline-variant font-title text-title-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary" />
+              <span data-builder-hex="${idx}" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">${slot.hex}</span>
+            </div>
+          `;
+        }).join("");
+
+        builderSlotsEl.querySelectorAll("[data-builder-slot-card]").forEach(card => {
+          card.addEventListener("click", () => {
+            builderState.activeSlot = parseInt(card.dataset.builderSlotCard, 10);
+            updateBuilderNearest();
+            renderBuilderSlots();
+          });
+        });
+        builderSlotsEl.querySelectorAll("[data-builder-lock]").forEach(btn => {
+          btn.addEventListener("click", e => {
+            e.stopPropagation();
+            const idx = parseInt(btn.dataset.builderLock, 10);
+            builderState.slots[idx].locked = !builderState.slots[idx].locked;
+            renderBuilderSlots();
+          });
+        });
+        builderSlotsEl.querySelectorAll("[data-builder-color]").forEach(inp => {
+          inp.addEventListener("input", e => {
+            const idx = parseInt(e.target.dataset.builderColor, 10);
+            const hex = e.target.value.toUpperCase();
+            builderState.activeSlot = idx;
+            builderState.slots[idx].hex = hex;
+            e.target.parentElement.style.backgroundColor = hex;
+            const hexEl = builderSlotsEl.querySelector(`[data-builder-hex="${idx}"]`);
+            if (hexEl) hexEl.textContent = hex;
+            renderBuilderAnalysis();
+          });
+        });
+        builderSlotsEl.querySelectorAll("[data-builder-name]").forEach(inp => {
+          inp.addEventListener("input", e => {
+            const idx = parseInt(e.target.dataset.builderName, 10);
+            builderState.slots[idx].name = e.target.value;
+          });
+        });
+
+        builderAddBtn.disabled = builderState.slots.length >= 4;
+        builderRemoveBtn.disabled = builderState.slots.length <= 2;
+        builderAddBtn.classList.toggle("opacity-40", builderState.slots.length >= 4);
+        builderRemoveBtn.classList.toggle("opacity-40", builderState.slots.length <= 2);
+      }
+
+      function renderBuilderAnalysis() {
+        const { ratio, tier } = bestPairContrast(builderState.slots);
+        document.getElementById("builder-overall-contrast").textContent = `Best pair · ${tier} ${ratio.toFixed(1)}:1`;
+
+        const matrix = document.getElementById("builder-contrast-matrix");
+        const pairs = [];
+        for (let i = 0; i < builderState.slots.length; i++) {
+          for (let j = i + 1; j < builderState.slots.length; j++) {
+            const r = Math.round(pairContrast(builderState.slots[i].hex, builderState.slots[j].hex) * 10) / 10;
+            const t = r >= 7 ? "AAA" : r >= 4.5 ? "AA" : r >= 3 ? "Large" : "None";
+            pairs.push({ a: builderState.slots[i], b: builderState.slots[j], r, t });
+          }
+        }
+        matrix.innerHTML = pairs.map(p => `
+          <div class="flex items-center justify-between gap-gutter-sm p-gutter-xs rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant/60">
+            <div class="flex items-center gap-gutter-xs min-w-0">
+              <span class="w-4 h-4 rounded-sm border border-light-on-surface/20 shrink-0" style="background-color: ${p.a.hex};"></span>
+              <span class="w-4 h-4 rounded-sm border border-light-on-surface/20 shrink-0" style="background-color: ${p.b.hex};"></span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface dark:text-dark-on-surface truncate">${p.a.name} × ${p.b.name}</span>
+            </div>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface tabular-nums shrink-0">${p.t} · ${p.r.toFixed(1)}:1</span>
+          </div>
+        `).join("");
+
+        const bg = simulateVision(builderState.slots[0].hex, builderState.vision);
+        const ink = simulateVision(builderState.slots[1].hex, builderState.vision);
+        const accent = simulateVision((builderState.slots[2] || builderState.slots[1]).hex, builderState.vision);
+        const spec = document.getElementById("builder-live-specimen");
+        spec.style.backgroundColor = bg;
+        spec.style.color = ink;
+        const badge = document.getElementById("builder-specimen-badge");
+        badge.style.backgroundColor = ink;
+        badge.style.color = bg;
+        const sBtn = document.getElementById("builder-specimen-btn");
+        sBtn.style.backgroundColor = accent;
+        sBtn.style.color = relLuminance(accent) > 0.179 ? "#181C1E" : "#FFFDF9";
+        const sTag = document.getElementById("builder-specimen-tag");
+        sTag.style.borderColor = ink;
+        sTag.style.color = ink;
+        const specRatio = Math.round(pairContrast(bg, ink) * 10) / 10;
+        document.getElementById("builder-specimen-ratio").textContent = `${specRatio.toFixed(1)}:1`;
+        document.getElementById("builder-specimen-title").textContent = (builderTitleInput.value || "").trim() || "Kyoto Printshop Mix";
+      }
+
+      function renderBuilderAll() {
+        drawBuilderWheel();
+        updateBuilderNearest();
+        renderBuilderInkTray();
+        renderBuilderSlots();
+        renderBuilderAnalysis();
+      }
+
+      function handleBuilderWheelPointer(e) {
+        const rect = builderCanvas.getBoundingClientRect();
+        const x = (e.clientX - rect.left) * (builderCanvas.width / rect.width);
+        const y = (e.clientY - rect.top) * (builderCanvas.height / rect.height);
+        const half = builderCanvas.width / 2;
+        const dx = x - half;
+        const dy = y - half;
+        const dist = Math.min(half, Math.sqrt(dx * dx + dy * dy));
+        const angleRad = Math.atan2(dy, dx);
+        let hue = (angleRad * 180) / Math.PI;
+        if (hue < 0) hue += 360;
+        builderState.hue = hue;
+        builderState.sat = Math.round((dist / half) * 100);
+        builderCursor.style.left = `${(half + Math.cos(angleRad) * dist) * (rect.width / builderCanvas.width)}px`;
+        builderCursor.style.top = `${(half + Math.sin(angleRad) * dist) * (rect.height / builderCanvas.height)}px`;
+
+        const { hex, nearest } = updateBuilderNearest();
+        if (builderState.harmony === "free") {
+          const wasLocked = Boolean(builderState.slots[builderState.activeSlot].locked);
+          builderState.slots[builderState.activeSlot] = { name: `${nearest.name} Mix`, hex, locked: wasLocked };
+        } else {
+          applyBuilderHarmony();
+        }
+        renderBuilderSlots();
+        renderBuilderAnalysis();
+      }
+
+      let builderDragging = false;
+      builderCanvas.addEventListener("pointerdown", e => {
+        builderDragging = true;
+        builderCanvas.setPointerCapture(e.pointerId);
+        handleBuilderWheelPointer(e);
+      });
+      builderCanvas.addEventListener("pointermove", e => {
+        if (builderDragging) handleBuilderWheelPointer(e);
+      });
+      builderCanvas.addEventListener("pointerup", () => { builderDragging = false; });
+
+      builderLightSlider.addEventListener("input", e => {
+        builderState.light = parseInt(e.target.value, 10);
+        builderLightVal.textContent = `${builderState.light}%`;
+        drawBuilderWheel();
+        const { hex, nearest } = updateBuilderNearest();
+        if (builderState.harmony === "free") {
+          const wasLocked = Boolean(builderState.slots[builderState.activeSlot].locked);
+          builderState.slots[builderState.activeSlot] = { name: `${nearest.name} Mix`, hex, locked: wasLocked };
+        } else {
+          applyBuilderHarmony();
+        }
+        renderBuilderSlots();
+        renderBuilderAnalysis();
+      });
+
+      document.getElementById("builder-snap-wada-btn").addEventListener("click", () => {
+        const { nearest } = updateBuilderNearest();
+        const wasLocked = Boolean(builderState.slots[builderState.activeSlot].locked);
+        builderState.slots[builderState.activeSlot] = { name: nearest.name, hex: nearest.hex, locked: wasLocked };
+        renderBuilderSlots();
+        renderBuilderAnalysis();
+      });
+
+      document.getElementById("builder-swap-unlocked-btn").addEventListener("click", () => {
+        let changed = false;
+        builderState.slots = builderState.slots.map(slot => {
+          if (slot.locked) return slot;
+          changed = true;
+          const pick = WADA_COLORS[Math.floor(Math.random() * WADA_COLORS.length)];
+          return { name: pick.name, hex: pick.hex, locked: false };
+        });
+        if (!changed) {
+          showToast("#181C1E", "All slots locked");
+          return;
+        }
+        renderBuilderSlots();
+        renderBuilderAnalysis();
+      });
+
+      document.querySelectorAll(".builder-vision-chip").forEach(ch => {
+        ch.addEventListener("click", () => {
+          builderState.vision = ch.dataset.builderVision;
+          document.querySelectorAll(".builder-vision-chip").forEach(c => {
+            const act = c.dataset.builderVision === builderState.vision;
+            c.setAttribute("aria-pressed", act ? "true" : "false");
+            c.classList.toggle("bg-light-primary", act);
+            c.classList.toggle("dark:bg-dark-primary", act);
+            c.classList.toggle("text-light-on-primary", act);
+            c.classList.toggle("dark:text-dark-on-primary", act);
+            c.classList.toggle("text-light-on-surface-variant", !act);
+            c.classList.toggle("dark:text-dark-on-surface-variant", !act);
+          });
+          renderBuilderAnalysis();
+        });
+      });
+
+      document.querySelectorAll(".builder-harmony-chip").forEach(ch => {
+        ch.addEventListener("click", () => {
+          builderState.harmony = ch.dataset.harmony;
+          document.querySelectorAll(".builder-harmony-chip").forEach(c => {
+            const act = c.dataset.harmony === builderState.harmony;
+            c.setAttribute("aria-pressed", act ? "true" : "false");
+            c.classList.toggle("bg-light-primary", act);
+            c.classList.toggle("dark:bg-dark-primary", act);
+            c.classList.toggle("text-light-on-primary", act);
+            c.classList.toggle("dark:text-dark-on-primary", act);
+            c.classList.toggle("bg-light-surface-container-low", !act);
+            c.classList.toggle("dark:bg-dark-surface-container", !act);
+            c.classList.toggle("text-light-on-surface", !act);
+            c.classList.toggle("dark:text-dark-on-surface", !act);
+          });
+          applyBuilderHarmony();
+          renderBuilderSlots();
+          renderBuilderAnalysis();
+        });
+      });
+
+      builderTitleInput.addEventListener("input", renderBuilderAnalysis);
+
+      builderAddBtn.addEventListener("click", () => {
+        if (builderState.slots.length >= 4) return;
+        const extra = WADA_COLORS[(builderState.slots.length * 5 + 3) % WADA_COLORS.length];
+        builderState.slots.push({ name: extra.name, hex: extra.hex, locked: false });
+        builderState.activeSlot = builderState.slots.length - 1;
+        renderBuilderSlots();
+        renderBuilderAnalysis();
+      });
+
+      builderRemoveBtn.addEventListener("click", () => {
+        if (builderState.slots.length <= 2) return;
+        builderState.slots.pop();
+        if (builderState.activeSlot >= builderState.slots.length) {
+          builderState.activeSlot = builderState.slots.length - 1;
+        }
+        renderBuilderSlots();
+        renderBuilderAnalysis();
+      });
+
+      document.getElementById("builder-open-saved-btn").addEventListener("click", () => switchTab("saved"));
+
+      document.getElementById("builder-save-btn").addEventListener("click", () => {
+        const { ratio, tier } = bestPairContrast(builderState.slots);
+        const title = (builderTitleInput.value || "").trim() || "Studio Custom Mix";
+        const id = nextCustomId++;
+        const newCombo = {
+          id,
+          isCustom: true,
+          customLabel: title,
+          count: builderState.slots.length,
+          tier,
+          ratio,
+          tones: [],
+          collections: [0],
+          colors: builderState.slots.map(s => ({
+            name: (s.name || "").trim() || s.hex,
+            hex: s.hex.toUpperCase(),
+            swatch: 0,
+            cmyk: "Custom"
+          }))
+        };
+        COMBOS.unshift(newCombo);
+        state.savedIds.add(id);
+        savedState.selectedId = id;
+        renderCombos();
+        renderSavedPanel();
+        const lbl = document.getElementById("builder-save-label");
+        lbl.textContent = "Saved!";
+        setTimeout(() => { lbl.textContent = "Save custom plate"; }, 1200);
+      });
+
+      function openCustomBuilder(fromWheelPick) {
+        if (fromWheelPick) {
+          const rgb = hslToRgb(state.pickedHue, state.pickedSat, state.pickedLight);
+          const pickedHex = rgbToHex(rgb[0], rgb[1], rgb[2]);
+          const isLight = relLuminance(pickedHex) > 0.35;
+          builderState.slots = [
+            { name: state.wheelMatchName || "Wheel Pick", hex: pickedHex, locked: true },
+            { name: isLight ? "Deep Indigo" : "Pale Lemon Yellow", hex: isLight ? "#0C1838" : "#FFEFAE", locked: false },
+            { name: "Yellow Orange", hex: "#F99D1B", locked: false }
+          ];
+          builderState.activeSlot = 0;
+          builderTitleInput.value = `Custom ${state.wheelMatchName}`;
+        }
+        switchTab("custom");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      document.getElementById("open-custom-btn").addEventListener("click", () => openCustomBuilder(false));
+      document.getElementById("wheel-custom-btn").addEventListener("click", () => openCustomBuilder(true));
+      document.getElementById("empty-custom-btn").addEventListener("click", () => openCustomBuilder(true));
+
+      // Shareable URL hash state
+      function syncUrlHash(tab, plateId) {
+        try {
+          const parts = [];
+          if (tab) parts.push(`tab=${encodeURIComponent(tab)}`);
+          if (plateId) parts.push(`plate=${encodeURIComponent(plateId)}`);
+          const next = parts.length ? `#${parts.join("&")}` : "";
+          if (next && window.location.hash !== next) {
+            history.replaceState(null, "", next);
+          }
+        } catch (e) {}
+      }
+
+      function loadFromUrlHash() {
+        try {
+          const raw = (window.location.hash || "").replace(/^#/, "");
+          if (!raw) return;
+          const params = new URLSearchParams(raw);
+          const tab = params.get("tab");
+          const plate = parseInt(params.get("plate"), 10);
+          if (tab && ["combinations", "colours", "saved", "custom"].includes(tab)) {
+            switchTab(tab);
+          }
+          if (!isNaN(plate)) {
+            const found = COMBOS.find(c => c.id === plate);
+            if (found) openModal(found);
+          }
+        } catch (e) {}
+      }
+
+      // Init
+      drawWheel();
+      updateWheelMatch();
+      renderCombos();
+      renderSavedPanel();
+      renderBuilderAll();
+      loadFromUrlHash();
+    })();
+  </script>
+
+
+</body></html>

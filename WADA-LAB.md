@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Type** | Static web app. No backend, no accounts, nothing to pay for |
-| **Stack** | Vite, React, TypeScript, Vitest, plain CSS variables. GSAP optional, for one motion effect |
+| **Stack** | Vite, React, TypeScript, Vitest, Tailwind CSS v4 (compiled at build time, no CDN). No GSAP |
 | **Cost** | Free end to end: free tools, free hosting |
 | **Scope** | One focused MVP, then a short list of optional extras |
 | **Built with** | OpenCode, MOAS and your skill stack |
@@ -50,29 +50,30 @@ The point is not to repeat a swatch gallery. It is a small tool that answers the
 | **Must** | Grid of all 348 combinations with swatches and an index number | The core browsing experience |
 | **Must** | Contrast badge on every grid card (AAA, AA, Large, None), based on the best pair in the set | Lets people spot usable palettes without opening each one |
 | **Must** | Filters: number of colours (2, 3, 4), derived tone tags, contrast tier. Several filters combine by the rules in section 4.9 | Turns 348 items into a handful in two clicks |
-| **Must** | Search by hex value or combination number | Quick lookup |
-| **Must** | Detail view with swatches, hex and RGB, role assignment (swappable) | Where a combination becomes useful |
-| **Must** | Live preview in light and dark (heading, body text, button, input, alert) | Shows real behaviour instead of flat squares |
+| **Must** | Search by plate number, hex or colour name, with the rules in section 4.10 | Quick lookup that behaves predictably |
+| **Must** | Detail dialog over the grid: swatches with names and hex, roles (swappable), share link, and an Export tokens button | Where a combination becomes useful |
+| **Must** | Live preview with a Light and Dark switch and two layouts: a 60 / 30 / 10 UI specimen (heading, body text, button) and equal bands | Shows real behaviour instead of flat squares |
 | **Must** | Contrast matrix: every colour pair with ratio and AA / AAA status | The accessibility story, and the differentiator |
-| **Must** | Export as CSS variables, Tailwind config (v3) and `@theme` block (v4), and JSON | The "ship it" step |
+| **Must** | Saved & Export desk: export a saved plate or custom mix as CSS variables, Tailwind config (v3), `@theme` block (v4) and JSON, with a live specimen (section 4.12) | The "ship it" step |
 | **Should** | Wada's colour names and CMYK values shown in the detail view (for example "Burnt Sienna") | The data already has them. Print designers get a reference, and it makes the tool feel like the book |
 | **Should** | Colours index: all 159 colours, and clicking one lists every combination it appears in | A second way to browse, built from the data's reverse index, at almost no cost |
 | **Should** | Collections: browse the colours by the six swatch collections in the source data, and filter combinations by which collections they draw from (for example "contains a blue") | Uses the data's own `swatch` grouping instead of guessing hue families. Only 27 of the 348 combinations stay inside a single collection, so the filter separates them well |
 | **Should** | Click any swatch to copy its hex; a "Surprise me" button opens a random combination | Small touches that make it feel alive |
 | **Should** | Fix hint when text fails AA: shows whether pure black or white text would pass on that background | Turns "this fails" into "here is what to do about it" |
 | **Should** (signature) | Rescue: when text on its background fails AA, show the smallest lightness change to one colour that reaches 4.5 : 1, side by side with the original and labelled as a variant (section 4.6). Build the fix hint first; Rescue replaces it | Turns "this fails" into "here is the fix and what it costs". This is what makes the tool more than a viewer |
-| **Should** | Preview templates: switch the live preview between Card and form (default), Landing hero and Dashboard snippet | A palette that works on a card can fail in a hero or next to a chart, so test it in context |
 | **Should** | Keyboard shortcuts: `/` focuses search, arrow keys move through the grid, `c` copies the hex, `t` toggles the theme, `?` lists them | Makes it feel like a tool and helps keyboard users. Never fire a shortcut while someone is typing in a field |
 | **Should** | Gamut note in the detail view for colours whose printed value is more vivid than a standard screen can show | 11 of the 159 colours differ by more than 2 delta E between print and screen. Telling users why the hex looks duller than the book builds trust, and it uses data already shipped |
 | **Should** | Insights page: what makes a Wada combination usable, drawn from the real numbers (section 4.8) | A reason to explore, and the best portfolio story in the project |
-| **Should** | Favourites saved in `localStorage` | Makes it a tool people come back to |
-| **Should** | Shareable link using the URL hash (`#combo=14&mode=dark`) | Works on any static host |
+| **Should** | Saved plates and custom mixes kept in `localStorage`, validated every time they load (section 4.12) | Makes it a tool people come back to |
+| **Should** | Shareable link using the URL hash (`#tab=combinations&plate=14&mode=dark`), parsed against a whitelist (section 4.12) | Works on any static host |
 | **Should** | Full keyboard navigation and visible focus | Accessibility done properly |
-| **Should** | Start from my colour: enter or pick a colour and get the combinations containing the closest Wada colours, ranked, with the match highlighted and an honest "nothing close" state (section 4.7) | "I have a brand colour, what goes with it?" is the most common starting point for palette work |
+| **Should** | Colour wheel studio: pick any colour on a wheel, see the closest Wada ink and how close it is, and filter the grid to the plates that contain it, with an honest "nothing close in the book" state (section 4.7) | People rarely know hex codes. "I have a colour, what goes with it?" is the most common starting point |
+| **Should** | Custom Builder: compose your own 2 to 4 colour plate from the wheel, harmony rules or Wada inks, lock favourites, check contrast and save it (section 4.11) | Turns the tool from a viewer into a workshop |
+| **Should** | Colour-vision preview (Normal, Protan, Deutan, Mono) in the dialog and the builder (section 4.13) | A strong accessibility signal, and cheap once the colour maths exists |
+| **Could** | Preview templates: switch the live preview between Card and form, Landing hero and Dashboard snippet | A palette that works on a card can fail in a hero or next to a chart, so test it in context |
 | **Could** | Compare two combinations side by side | Useful for teaching and decisions |
 | **Could** | Export a combination as a PNG swatch card | Presenters and illustrators can drop it straight into slides or mood boards |
 | **Could** | Print view: a print-friendly swatch card with CMYK values, using a print stylesheet and the browser's print dialog | Print and textile designers get the ink recipe on paper, with no extra dependency |
-| **Could** | Colour-blindness preview for the live UI | Strong accessibility signal, extra maths |
 
 > Build the **Must** rows first. Do not start a **Could** until the **Must** rows pass the checklist in section 11.
 
@@ -112,7 +113,7 @@ flowchart LR
 
 **What else is in the data, and what to do with it:**
 
-- `lab` is CIE L\*a\*b\* with a D50 illuminant. It is ready for colour-distance work (the Start from my colour feature, section 4.7).
+- `lab` is CIE L\*a\*b\* with a D50 illuminant. It is ready for colour-distance work (the colour wheel studio, section 4.7).
 - `cmyk` is the printed value from the book. Show it next to the screen hex.
 - `swatch` (0 to 5) is the swatch collection a colour belongs to. The upstream data documents it as the chapter of the book the colour is associated with (the 159 colours are split into six), and the original site's six swatch groups match. Checked on the real data, the collections are roughly: reds and pinks (38 colours), yellows and browns (49), greens (23), blues (23), violets and purples (20) and neutrals (6). Those labels are descriptions derived from the colour values, not titles from the book. Use the field for the Collections browse and filter (section 3). Combinations mix collections: 27 draw from one, 158 from two, 140 from three and 23 from four.
 - `colors.json` alone can rebuild all 348 combinations through its reverse index (checked: identical membership to `color_combos.json`). The build script keeps both files so they cross-check each other. The colour order inside a combination matches the `colors.json` file order in 346 of 348 combinations and is not a lightness order, so the interface should order swatches deliberately (for example by role or lightness) and not rely on it.
@@ -162,6 +163,8 @@ Known test values, to put in unit tests first, since this is the one place a sil
 
 So 135 of 348 combinations (39%) have a pair that passes AA for body text, and 146 (42%) do not reach even 3 : 1. That is the story of the project, and it is worth a line in the README. These are the figures the "contrast tier" filter should show, so use them as a sanity check on the grid. Note that the tier comes from the best pair only; the full matrix in the detail view is still what decides whether a theme works.
 
+**Displaying ratios.** The tier is decided on the unrounded ratio. Show the ratio truncated, not rounded, to one decimal, so 4.49 appears as 4.4 and never looks like a pass. Use this everywhere: cards, dialog, matrix, desk and builder.
+
 ### 4.3 Role assignment (the interesting engineering decision)
 
 Wada's combinations were not designed as UI themes, so the app has to assign roles:
@@ -171,7 +174,7 @@ Wada's combinations were not designed as UI themes, so the app has to assign rol
 - **Two-colour sets:** background and text only. Accents reuse the text colour and the UI shows a note.
 - The user can swap roles by hand, and the contrast matrix updates instantly.
 
-Some combinations will fail as UI themes. That is a feature, not a bug: the tool shows which ones work and why. Record this decision as an ADR (section 8).
+Some combinations will fail as UI themes. That is a feature, not a bug: the tool shows which ones work and why. Record this decision as an ADR (section 8). The dialog, the Saved & Export desk and every export use these roles. The Builder is the exception: there the user composes deliberately, so roles follow slot order (section 4.11).
 
 ### 4.4 Derived tone tags
 
@@ -242,25 +245,43 @@ These are planning figures from a prototype, not values to assert exactly in a t
 - Rescue targets 4.5 : 1 (AA for body text). It does not claim AAA.
 - Record the choice as an ADR: why Rescue moves only lightness and always shows its cost.
 
-### 4.7 Start from my colour
+### 4.7 Colour wheel studio (start from any colour)
 
-**What it does.** The user enters a hex or picks a colour (a native colour input, no dependency). The app ranks the 348 combinations by how close their nearest member is to that colour, highlights the matching member, and shows the distance as a number and a plain label (very close, close, far, nothing close).
+**What it does.** A card at the top of the Combinations tab lets people who do not know hex codes pick a colour on a wheel. The app finds the closest Wada colour, says how close it is, and can filter the grid to the plates that contain it.
 
-**How.** Convert the input hex to Lab (D50), do the same for each of the 159 displayed colours, and measure CIEDE2000. Compare displayed colour with displayed colour, so "what you see" is matched with "what you see". The stored Lab is the printed colour and differs for the few out-of-gamut ones.
+**Controls (from the design).**
 
-**What to expect, and why the "nothing close" state matters.** A 1930s print palette does not cover every screen colour. Using the simpler delta E 76 distance as a rough guide, a random screen colour is a median of about 11 away from its nearest Wada colour, and 90% are within about 17. Mid-tone colours match well. Vivid screen blues and purples do not:
+- A wheel drawn on a canvas: hue around the circle, saturation outward. A Tone slider (lightness, 18 to 85) redraws it. Dragging or tapping picks "your pick".
+- A readout: your pick (swatch and hex), an arrow, then the closest Wada ink with its name, hex, collection, the number of plates it appears in, and a closeness label.
+- Quick try dots (five starting colours), Show matching combos (a toggle that filters the grid and adds a removable pill such as "Near Benzol Green"), Make custom from pick (opens the Builder with the pick locked in slot 1), Reset, and Collapse to a one-line bar that keeps the match and the filter button.
+- The Colours tab works from the other side: choosing any of the 159 colours filters the Combinations tab to the plates containing it.
 
-| Input | Nearest Wada colour | Distance (delta E 76) | Combinations with a member within 15 |
-|---|---|---|---|
-| `#2a9d8f` (teal) | Benzol Green | 3.9 | 36 |
-| `#f4a261` (orange) | Golden Yellow | 4.7 | 27 |
-| `#e63946` (red) | Carmine | 8.7 | 11 |
-| `#6f42c1` (violet) | Blue Violet | 26.0 | 0 |
-| `#0d6efd` (vivid blue) | Blue Violet | 39.2 | 0 |
+**How the match works.** Convert the pick to Lab (D50) and measure CIEDE2000 to each of the 159 displayed colours, converting their hex the same way so that what you see is matched with what you see. The first draft of the design used a weighted RGB distance, which ranks blues and purples poorly, so the app uses CIEDE2000. Write it by hand in `src/lib/lab.ts` and `src/lib/match.ts`, with no dependency, and test it against these published reference pairs (Sharma, Wu and Dalal), each within 0.0005:
 
-Delta E 76 overstates distances for saturated colours, so the app's CIEDE2000 numbers will be smaller. The pattern still holds: say "nothing close" and name the closest option and how far it is. Never present a weak match as a good one.
+| Lab 1 | Lab 2 | Expected |
+|---|---|---|
+| 50.0000, 2.6772, -79.7751 | 50.0000, 0.0000, -82.7485 | 2.0425 |
+| 50.0000, 3.1571, -77.2803 | 50.0000, 0.0000, -82.7485 | 2.8615 |
+| 50.0000, 2.8361, -74.0200 | 50.0000, 0.0000, -82.7485 | 3.4412 |
+| 50.0000, 0.0000, 0.0000 | 50.0000, -1.0000, 2.0000 | 2.3669 |
+| 50.0000, 2.4900, -0.0010 | 50.0000, -2.4900, 0.0009 | 7.1792 |
+| 50.0000, 2.5000, 0.0000 | 73.0000, 25.0000, -18.0000 | 27.1492 |
 
-**Test.** A colour that exists in the data returns distance 0 and ranks its own combinations first; a far input shows the "nothing close" state.
+**Closeness labels (CIEDE2000).** Up to 3: "Very close". Up to 6: "Close match". Up to 10: "Nearest ink", said as a loose match. Above 10: "Nothing close in the book", naming the nearest ink and the distance. Measured on the real wheel, the median distance to the nearest ink is 7.1, 90% of positions are within 12.4 and the worst is 17.8, so about one position in four lands in "nothing close". That is the honest answer for a 1930s print palette, and the empty state offers to build a custom plate instead.
+
+| Input | Nearest Wada colour | CIEDE2000 | Plates containing it | Plates with a colour within 6 |
+|---|---|---|---|---|
+| `#2a9d8f` (teal) | Benzol Green | 2.8 | 11 | 14 |
+| `#f4a261` (orange) | Golden Yellow | 2.2 | 10 | 19 |
+| `#e63946` (red) | Eugenia Red \| B | 5.2 | 8 | 8 |
+| `#6f42c1` (violet) | Blue Violet | 6.6 | 5 | 0 |
+| `#0d6efd` (vivid blue) | Blue | 8.1 | 12 | 0 |
+
+These are planning figures. The app's own numbers decide.
+
+**Keyboard and screen readers.** The wheel is focusable. Arrow keys move hue and saturation (Shift for bigger steps), a hex field accepts a typed colour, and a live region announces "Closest ink: Benzol Green, very close". The wheel is never the only way in: search and the Colours tab do the same job.
+
+**Tests.** A colour from the data returns distance 0 and its own plates; the labels change exactly at 3, 6 and 10; the closest ink for the five inputs above matches the table; the plate count in the readout equals the number of cards shown after Show matching combos.
 
 ### 4.8 Insights page
 
@@ -305,49 +326,111 @@ Filters must combine, so that choosing several tags shows what they have in comm
 
 **Tests (written first):** with no filters the result is all 348; warm plus light equals the intersection computed independently in the test; the opposite tone tag swaps and the active one clears; sizes 2 and 4 give the union; two collections give only combinations containing both; Saved only combines with the rest.
 
+### 4.10 Search rules
+
+One search box, three kinds of query, decided by its shape. Trim spaces and ignore case.
+
+| The query looks like | Meaning | Result |
+|---|---|---|
+| 1 to 3 digits, with or without `#` (`14`, `014`, `#014`) | A plate number | Exactly that plate (1 to 348) |
+| 2 to 6 hex characters, with or without `#`, that are not the case above (`#009b8a`, `9b8a`, `00ff`) | Part of a hex value | Every plate containing a colour whose hex contains it |
+| Anything else with at least 2 characters (`benzol`, `pale lem`) | Part of a colour name | Every plate containing a colour whose name contains it |
+
+- A hex made only of digits needs 4 or more characters to count as hex, because 1 to 3 digits mean a plate. Say so in the placeholder help.
+- Search combines with every filter by AND and never changes the tab.
+- When nothing matches, say which kind of query it was read as and suggest the others.
+
+**Tests (first):** `14`, `014` and `#014` all return plate 14 only; `#009b8a` returns the plates containing Benzol Green's colour; `benzol` returns the same plates; a query combined with a filter returns the intersection; `a` (one letter) is ignored.
+
+### 4.11 Custom Builder
+
+A full-page workshop for composing a plate of 2 to 4 colours.
+
+- **Slots.** Each slot has a colour, a name (plain text, up to 40 characters) and a lock. Choosing a slot makes it active. The swatch opens the native colour input. Roles follow slot order: 1 background, 2 text, 3 accent, 4 highlight.
+- **Wheel and Tone slider** edit the active slot. Below them, "Closest 1933 Wada ink" shows the nearest ink (section 4.7) and a Snap button replaces the slot with that ink exactly (its real name and hex).
+- **Wada ink tray.** All 159 colours (the design shows 12), filterable by the six collections. Choosing one fills the active slot.
+- **Harmony modes:** Free mix, Complementary, Triadic and Analogous. They apply to unlocked slots only, from the wheel hue, using hue offsets [0, 180, 30, 210], [0, 120, 240, 60] and [0, 30, 330, 60]. Slot 2 gets the opposite lightness to slot 1 (84 if Tone is under 50, otherwise 20) so the pair has contrast.
+- **Naming honesty.** A generated colour is the user's colour, not Wada's. Name it "Custom" or "Near" plus the nearest ink (for example "Near Benzol Green"), never as if it were the ink.
+- **Swap unlocked** replaces unlocked slots with random real Wada colours. If every slot is locked, say so.
+- **Add ink and Remove** keep the count between 2 and 4.
+- **Pairwise contrast** lists every pair with its tier and ratio (section 4.2), and a best-pair summary. **Vision check** (Normal, Protan, Deutan, Mono) and a **live poster specimen** use the slots as background, text and accent. If the text fails AA, show the ratio plainly.
+- **Save custom plate** stores it (section 4.12). **Lock & tweak in Builder** in the dialog copies a plate into the slots, titled "Plate #014 remix".
+- Custom plates never appear in the 348-plate grid and never change its counts. They live in the Saved & Export desk.
+- Limits: title 60 characters, 50 custom plates.
+
+**Tests (first):** harmony offsets; locked slots untouched; add and remove limits; Swap unlocked uses only real Wada colours; a saved custom plate passes the storage validation in 4.12.
+
+### 4.12 Saved & Export desk, storage and links
+
+**The desk.** Lists saved items with a filter: All, 1933 plates, Custom mixes. Selecting one opens the inspector: kind, tier and ratio, title, colour names, one row per role with a copy button, a Swap roles button (cycles which colour takes which role), a live specimen, and the export code with tabs CSS, Tailwind v3, Tailwind v4 and JSON, and a Copy code button that announces "Copied" in a live region.
+
+**The specimen shows the truth.** It uses the palette's own text colour on its own background and shows the real ratio. The first draft of the design silently swapped in near-black or white when the text failed AA, which hides exactly what this tool exists to show. Instead, show "Text fails AA (3.1 : 1)" and the fix hint (later, Rescue).
+
+**Export content.** Variable names come from the roles in section 4.5 (`--bg`, `--surface`, `--text`, `--accent`), with a dark block as in 4.5, and a comment line naming the plate and its colours. Colour names are text, never code:
+
+- In CSS comments, remove `/*`, `*/`, line breaks and control characters.
+- JSON is always built with `JSON.stringify`.
+- Any name used in a key is reduced to `[a-z0-9-]`.
+- Test with hostile names such as `*/ body{display:none} /*` and `"}; alert(1); //`.
+
+**Storage.** One key, `wada-lab:v1:saved`:
+
+```json
+{ "version": 1, "items": [
+  { "kind": "plate", "id": 14 },
+  { "kind": "custom", "id": "c-k3j9x2a", "title": "My mix", "colors": [{ "name": "Custom", "hex": "#009b8a" }, { "name": "Near Naples Yellow", "hex": "#fbe6a0" }] }
+] }
+```
+
+On load, parse inside `try/catch` and validate every item: plate ids are whole numbers 1 to 348; custom ids match `^c-[a-z0-9]{6,12}$`; title is a string up to 60 characters; 2 to 4 colours, each with a hex matching `^#[0-9a-f]{6}$` and a name up to 40 characters; at most 200 items. Drop anything invalid and keep the rest. Anything that does not parse starts empty and never throws. The theme lives under `wada-lab:v1:theme` and accepts only `paper` or `ink`.
+
+**URL hash.** `#tab=<combinations|colours|saved|custom>&plate=<1 to 348>&mode=<light|dark>`. Parse against that whitelist and ignore everything else. Never put free text or custom plates in the hash. A link with `plate` opens the dialog on that plate. Handle `hashchange`.
+
+**Tests (first):** the loader on valid, corrupted, oversized and hostile data; the hash parser on the same; the export sanitiser on hostile names.
+
+### 4.13 Colour-vision simulation
+
+Modes: Normal, Protan, Deutan, Mono. Simulated colours are for preview only. Copied hex values and exports always stay the original.
+
+- **Protan and Deutan:** convert sRGB to linear light, multiply by the Machado, Oliveira and Fernandes (2009) matrices at full severity, clamp to 0 to 1, convert back.
+  - Protan: `[[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]]`
+  - Deutan: `[[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]]`
+- **Mono:** Rec. 709 luminance in linear light, then encode back to sRGB.
+- The first draft of the design used simple blends of the gamma-encoded values, which is a rougher approximation.
+- Label it "Simulation, approximate" in the interface.
+
+**Tests (first):** Normal returns the input; white and greys stay unchanged (within 1 per channel) in every mode; Mono gives equal channels; each matrix row sums to 1 within 0.0001.
+
 ---
 
 ## 5. Screens
 
-**Grid** (example values are placeholders)
+The visual source of truth is **`design/stitch/code.html`**. Open it in a browser to see every screen. It is a reference only: it loads Tailwind and fonts from the internet and uses 16 sample plates with invented values, none of which the real app may do (section 12). Behaviour and data come from this document.
 
-```
-+----------------------------------------------------------------+
-| WADA LAB                       [ search hex or number ]  (o) dark |
-+--------------+-------------------------------------------------+
-| COLOURS      |  +-------+  +-------+  +-------+  +-------+     |
-| [2] [3] [4]  |  |#######|  |#######|  |#######|  |#######|     |
-|              |  |#######|  |#######|  |#######|  |#######|     |
-| TONE         |  |  #014 |  |  #027 |  |  #031 |  |  #045 |     |
-| warm   cool  |  +-------+  +-------+  +-------+  +-------+     |
-| light  dark  |                                                 |
-| vivid  muted |  +-------+  +-------+  +-------+  +-------+     |
-|              |  |  ...  |  |  ...  |  |  ...  |  |  ...  |     |
-| CONTRAST     |  +-------+  +-------+  +-------+  +-------+     |
-| best pair    |                                                 |
-| >= 4.5 : 1   |  showing 118 of 348                             |
-+--------------+-------------------------------------------------+
-```
+**Header (sticky).** The logo (three small tilted swatch chips and the "wada Lab" wordmark) with a "1933 · 348 plates" tag; four tabs (Combinations, Colours, Saved & Export, Custom Builder); a search box; Create palette; Surprise me; and the theme button, which shows the current theme (Paper or Ink).
 
-**Detail**
+**Combinations tab.**
 
-```
-+----------------------------------------------------------------+
-| < Back          Combination #014             [save]  [share]   |
-+--------------------------------+-------------------------------+
-| SWATCHES                       | LIVE PREVIEW     [light | dark]|
-| [####] #...... role: background|  +-------------------------+  |
-| [####] #...... role: surface   |  | Heading                 |  |
-| [####] #...... role: accent    |  | Body text sample here.  |  |
-| [####] #...... role: text      |  | [ Button ]   [ input  ] |  |
-|                                |  +-------------------------+  |
-| CONTRAST MATRIX (example)      |                               |
-| text / bg      8.2 : 1  AA AAA | EXPORT [CSS] [Tailwind] [JSON]|
-| accent / bg    3.4 : 1  large  |        [ copy ]  [ download ] |
-+--------------------------------+-------------------------------+
-```
+- **Filter rail (left):** Colours in plate (2, 3, 4), Best-pair contrast (AAA, AA, Large, None, labelled with exact ranges), Tone (warm or cool, light or dark, vivid or muted), Collections (the six), Saved only, and Clear all. Rules in section 4.9.
+- **Wheel studio card** (section 4.7), collapsible to a one-line bar.
+- **Results line and active pills:** "Showing 23 of 348 combinations" and a removable pill for every active filter, including "Near Benzol Green".
+- **Plate cards:** swatch tiles (click to copy, the hovered tile grows), the plate number (`#014`), a bookmark when saved, the tier and ratio (`AAA · 8.4:1`), and the colour names. Opening a card opens the dialog.
+- **Empty state:** says the book does not have every hue, and offers Create custom palette and Clear all filters.
 
-The app's own chrome stays neutral (near-white and near-black, one quiet accent) so the palettes are the loudest thing on screen.
+**Colours tab.** All 159 colours grouped by the six collections, with the hex. Choosing one filters the Combinations tab to the plates containing it.
+
+**Saved & Export tab.** A list of saved plates and custom mixes with a source filter, and the inspector with specimen and export code (section 4.12).
+
+**Custom Builder tab.** Wheel, Tone slider and Wada inks on the left; slots, harmony modes, pairwise contrast, vision check and live specimen on the right (section 4.11).
+
+**Detail dialog.** Opens over the grid and is shareable by link (`plate=14`):
+
+- Title `Plate #014` with the tier and best-pair ratio.
+- Swatches with name, hex and CMYK, each copyable, labelled with their role, plus Swap roles.
+- Controls: Light or Dark; 60 / 30 / 10 UI specimen or Equal bands; Normal, Protan, Deutan, Mono.
+- The specimen: a sample card using the roles. If the text fails AA, the fix hint appears (Rescue replaces it later).
+- A compact contrast matrix with every pair.
+- Actions: Copy share link, Export tokens (saves the plate and opens it in the Saved & Export desk), and Lock & tweak in Builder.
 
 **Rescue panel** (inside the detail view; example values)
 
@@ -363,51 +446,68 @@ The app's own chrome stays neutral (near-white and near-black, one quiet accent)
 
 ### 5.1 Look and feel direction
 
-**Neubrutalist structure, neutral colour.** Thick black outlines, hard offset shadows, flat fills and chunky type, so it feels playful and confident. The one change from the usual style: the app's own chrome uses no hues. The only colours on screen are Wada's.
+**Printshop studio.** A warm paper desk and an ink-dark counterpart, with a teal and amber interface, the language of a print shop ("plate", "ink", "specimen"), and a handwritten wordmark. This is the user's own design, and it replaces the earlier neubrutalist and specimen-book directions.
 
-**Why this fits.** Flat fills and shadows with no blur show colour truthfully, which matches the rule of no gradients or glows behind palettes. A thick outline separates each palette from its surroundings. Loud yellow, teal or coral in the interface would compete with the palettes and change how they read, so the fun comes from shape, shadow and motion, not from colour.
+**Where the values live.** `design/stitch/code.html` is the visual truth. `design/theme.css` holds its tokens and component CSS, converted to Tailwind v4 and compiled at build time. Where the two differ, the design file wins for looks and this document wins for behaviour and data.
 
-**Themes.** Two, switched with a clear two-state control labelled with the current theme (Paper or Ink).
+**Colour tokens (starting points; the full list is in `theme.css`).**
 
-- **Paper** (default, whatever the system preference says): cream background, near-black ink and outlines, white surfaces. Starting values: background `#FBF6EA`, ink `#111314`, surface `#FFFFFF`.
-- **Ink**: near-black background, cream text and outlines, cream hard shadows. Starting values: background `#111314`, text `#F5EFDF`, surface `#1C1F21`.
-- The chosen theme is remembered. The app's own text and controls must pass AA in both.
+| Role | Paper (light) | Ink (dark) |
+|---|---|---|
+| Page background | `#FAF7F2` | `#101416` |
+| Card surfaces | `#FFFDF9`, `#F4EFE7` | `#181C1E`, `#1C2022` |
+| Text | `#181C1E` | `#E0E3E5` |
+| Muted text | `#3F494A` | `#BEC8C9` |
+| Primary (teal) | `#005157` | `#87D3DA` |
+| Accent (amber) | `#FE932C` on `#663500` text | `#D97707` on `#3C1C00` text |
+| Tertiary | `#6F3B16` | `#FFB68A` |
 
-These chrome values are the app's own design tokens, defined once as CSS variables. The rule that colour values come only from `colors.json` is about palette data, which is never altered.
+A contrast audit of the design found every text pairing it uses passes AA in both themes. The lowest are muted text on cards (6.9 : 1 light, 8.4 : 1 dark) and the amber container text (4.5 : 1 in Paper, which is borderline, and 4.9 : 1 in Ink). Re-run the check after any token change. The faint card borders (about 1.6 : 1) are decoration; state is never shown by a border alone.
 
-**Shape.**
-- 3 px outlines on cards and buttons, 2 px on chips, corners of 6 px or less.
-- Shadows are solid and offset (about 4 px right and down on cards and buttons, 2 px on chips), never blurred.
-- The active state is a filled ink chip with cream text. No accent colour.
+**Type.** All bundled from npm with `@fontsource` packages, all licensed OFL 1.1, Latin subsets only. Nothing comes from Google.
 
-**Type.** System font stacks only. Headings in a heavy face, for example `"Arial Black", "Segoe UI Black", "Helvetica Neue", Arial, sans-serif`. Body in `system-ui, "Segoe UI", sans-serif`. Hex values and ratios in `ui-monospace, "Cascadia Mono", Consolas, monospace`. A self-hosted font (for example Space Grotesk, open licence) can be added later with approval; nothing loads from another site.
+| Use | Font | Package |
+|---|---|---|
+| Wordmark only | Edu VIC WA NT Hand, 600 to 700 | `@fontsource-variable/edu-vic-wa-nt-hand` |
+| Headlines | Syne, 700 to 800 | `@fontsource-variable/syne` |
+| Body and labels | Spline Sans, 400 to 700 (body 14 px, labels 12 to 13 px) | `@fontsource-variable/spline-sans` |
+| Hex values and ratios | Space Mono, 400 and 700 | `@fontsource/space-mono` |
 
-**Layout, calmer by default.**
-- Filter groups are collapsible sections. Colours and Contrast start open; Tone and Collections start closed. On phones the whole panel sits behind a Filters button.
-- Cards show only the swatch strip, the plate number and the contrast badge. Colour names stay in the detail view.
-- Four columns on desktop, two on phones, generous gaps.
+If the 12 px text feels small, raise the three 12 px tokens in `theme.css` (`body-sm`, `label-sm`, `mono-sm`); nothing else needs to change.
 
-**Badges carry the tier without colour.** AAA and AA are solid ink with cream text, Large is an outline, None is a dashed outline. The tier name is always written out as well.
+**Icons.** Inline SVG from `design/Icon.tsx` (Material Symbols, Apache 2.0). No icon font and no network request.
 
-**Personality.** Short plain microcopy, a Surprise me button that stands out as the one primary action, and an empty state that sounds friendly.
+**Shape.** 1 px outlines; corner radii 6, 8, 12 and 16 px; the selected card or slot gets a 2 px ink border and a hard 3 px offset shadow; a faint dot grid on the page background.
 
-**Avoid:** gradients, blurred shadows, hues in the chrome, emoji as icons, bounce or overshoot easing, tilting anything more than 1 degree, and any movement that changes how a colour is seen.
+**Logo.** Three small swatch chips, each tilted a different way (teal, amber and brown, from the theme tokens), beside the "wada Lab" wordmark. The favicon (`public/favicon.svg`) is the three chips alone, because handwriting is not legible at 16 px.
+
+**Themes.** Paper is the default whatever the system preference says. The button shows the current theme. The choice is remembered (section 4.12).
+
+**Tier badges** never rely on colour: AAA and AA are solid primary, Large is a plain outline, None is a dashed outline, and the tier and ratio are always written out.
+
+**Colour in the interface.** The teal and amber chrome can change how a palette reads. Use it on controls only, put swatches on cream, white or dark cards, and never put chrome colour directly behind a palette. The dot grid and the Tone slider track are the only gradients.
+
+**Avoid:** emoji as icons, glows and blurred shadows, and any movement that changes how a colour is seen.
 
 ---
 
 ## 6. Motion plan
 
-Quick, physical and restrained. CSS only for now; GSAP is optional later and only for reordering cards. Animate `transform`, `opacity` and `box-shadow` only, never width, height, top or left. Durations 80 to 240 ms with `cubic-bezier(0.2, 0.8, 0.2, 1)`.
+Quick and friendly, from the design: state changes take 120 ms with `cubic-bezier(0.2, 0.8, 0.2, 1)`, and surfaces entering take 220 ms with `cubic-bezier(0.2, 0, 0, 1)`. CSS only; GSAP is not used. Animate `transform`, `opacity`, `box-shadow` and colours. Two deliberate exceptions from the design, both small: a plate card lifts with a slight spring (`cubic-bezier(0.34, 1.56, 0.64, 1)`, 220 ms), and the hovered swatch tile in a card grows by animating `flex-grow` from 1 to 1.45 (240 ms).
 
-| Where | Motion | Tool | Reduced motion |
-|---|---|---|---|
-| Card, button and chip hover | Lifts 2 px up and left while its shadow grows, about 120 ms | CSS | No movement; outline thickens |
-| Card, button and chip press | Moves into its shadow, about 80 ms, like a pressed key | CSS | No movement; fill changes |
-| Filter changes | Cards fade up about 8 px over 180 ms, with a 20 ms stagger on the first 12 only | CSS | Instant swap |
-| Grid to detail | Short fade and rise, about 240 ms | CSS | Plain fade |
-| Light and dark toggle | Short colour crossfade | CSS | Instant |
-| Copy button | Label changes to "Copied" with a brief tick | CSS | Same, with no movement |
-| Rescue before and after | Colour crossfade between the original and the rescued variant, about 200 ms | CSS | Instant swap |
+| Where | Motion | Reduced motion |
+|---|---|---|
+| Plate card hover | Lifts a little with the spring, border and shadow ease | No movement; border changes |
+| Swatch tile hover | The tile grows inside its card | No growth |
+| Chips, buttons, tabs | Colour change, 120 ms | Instant |
+| Dialog open and close | Fade and rise 8 px, 220 ms | Plain fade |
+| Tab panel switch | Fade in, 220 ms | Instant |
+| Light and dark toggle | Short colour crossfade | Instant |
+| Copy confirmation | Label changes; a toast fades in for about 1.4 s | Same, no movement |
+| Wheel cursor | None while dragging | None |
+| Rescue before and after | Colour crossfade, about 200 ms | Instant swap |
+
+The design's global reduced-motion rule (all durations set to 0.01 ms and the card lift removed) is part of `theme.css`. Keep it.
 
 Do **not** add: scroll hijacking, auto-playing loops, parallax, or anything that runs without a user action.
 
@@ -415,12 +515,33 @@ Do **not** add: scroll hijacking, auto-playing loops, parallax, or anything that
 
 ## 7. Accessibility checklist
 
-- Every control works from the keyboard, with a visible `:focus-visible` outline
-- Colour is never the only signal: hex values and ratings are always shown as text
+- Every control works from the keyboard, with a visible `:focus-visible` outline (sliders included)
+- Tabs follow the ARIA tab pattern: arrow keys move between tabs, Home and End jump, only the active tab is in the tab order
+- The detail dialog is a native `<dialog>`: focus moves in, Escape closes it, focus returns to the card that opened it, and the page behind does not scroll
+- A plate card is an article with one "Open plate" button and separate copy buttons for its swatches. Never a button inside a button
+- The colour wheel works by keyboard (section 4.7) and has a hex field; the live region announces the closest ink
+- Colour is never the only signal: hex values, tiers and ratios are always text, and the saved bookmark has a text label
+- Filter chips use `aria-pressed`; disabled chips say why in their label or description
 - A live region announces "Copied" for screen readers
 - `prefers-reduced-motion` is honoured everywhere (section 6)
-- Contrast of the app's own interface passes AA
-- Touch targets are comfortably large on mobile
+- Contrast of the app's own interface passes AA in both themes
+- Touch targets are at least 40 by 40 px where there is room
+- Vision modes change the preview only, never copied values
+
+### 7.1 Security checklist
+
+This is a static site with no accounts, so the risk is low, but it now has text inputs, saved data in `localStorage` and a URL hash. Run it in step 3h, and again before shipping.
+
+- **No injection routes.** Render all text through React. No `innerHTML`, `dangerouslySetInnerHTML`, `eval`, `new Function` or `document.write` anywhere in `src/`. A test searches the source for these and fails the build if it finds one.
+- **Validate everything read back.** The URL hash and `localStorage` follow section 4.12: whitelist, limits, safe fallback, never throw.
+- **Safe exports.** Colour names and titles cannot break out of a CSS comment, a key or a JSON string (section 4.12).
+- **Content Security Policy** as a `<meta>` tag, applied to the production build only (the dev server needs a looser one): `default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'`. The `style-src-attr` part is needed because swatch colours are set as style attributes. Add `<meta name="referrer" content="no-referrer">`. Confirm the console shows no violations. GitHub Pages cannot set response headers, so `frame-ancestors` is not available; nothing sensitive can be clicked in this app.
+- **Links.** External links use `rel="noopener noreferrer"`.
+- **Dependencies.** The production dependencies are `react` and `react-dom` only. `npm audit --omit=dev` must report nothing. Review `npm audit` for the development tools, apply only non-breaking fixes after the tests pass, never run `npm audit fix --force` blindly, commit the lockfile, and use `npm ci` in the deploy workflow.
+- **Dev server.** Run `npm run dev` on localhost only; never with `--host`.
+- **GitHub.** The Pages workflow requests only `contents: read`, `pages: write` and `id-token: write`, uses actions pinned to full commit SHAs, and has no secrets. Turn on Dependabot alerts and security updates. Secret scanning is on by default for public repositories. Use two-factor sign-in.
+- **Privacy.** No analytics, no cookies, no requests after the page loads. The only data kept is the theme and the saved items, on the user's own device. Say so in the README.
+- **Clipboard.** Wrap clipboard calls in `try/catch` and show a plain message if copying is blocked.
 
 ---
 
@@ -434,12 +555,18 @@ MOAS stops for approval after the spec and after the plan. After that it runs to
 | **1. Spec and plan** | Short spec, ordered task list | `spec-driven-development`, `planning-and-task-breakdown` | Both match what you want; approve each |
 | **2. Foundation** | Vite scaffold, data tests (348 combinations, 159 colours, the two files agree), colour maths and tests | `test-driven-development`, `incremental-implementation` | Tests pass; count equals 348 |
 | **3. Interface** | Grid, filters, detail view, live preview | `frontend-design`, `ui-ux-pro-max` (fonts, accessibility), `wada-palettes` | Looks intentional, not templated |
-| **3b. Filters and look** | Filter rules first (section 4.9), then the look and feel pass (sections 5.1 and 6) | `test-driven-development`, `frontend-design`, `ui-ux-pro-max`, `unslop`, `animate` | Combining tags works as section 4.9 says, and the guard checks and browser checklist still pass |
-| **4. Export and share** | Three export formats, URL hash, favourites | `incremental-implementation` | Pasted exports actually work in a test project |
+| **3b. Filter rules** | Filter rules (section 4.9) | `test-driven-development` | Combining tags works as section 4.9 says (done) |
+| **3c. Studio foundation** | Tailwind v4 at build time, bundled fonts, inline icons, tokens, header, tabs, theme toggle, logo, favicon | `frontend-design`, `ui-ux-pro-max`, `incremental-implementation` | Looks like the design; the Network tab shows only the app's own files |
+| **3d. Combinations tab and search** | Filter rail, plate cards, pills, empty state, search rules (sections 4.2, 4.10, 5) | `test-driven-development`, `frontend-design` | Cards match the design; search behaves as section 4.10 says |
+| **3e. Detail dialog and Saved & Export desk** | Native dialog, roles, preview, vision modes, saved storage, hash links, exports (sections 4.12, 4.13) | `test-driven-development`, `ui-ux-pro-max` | Hostile storage, hash and names are handled (tested); exports paste into a test project |
+| **3f. Colour wheel and Colours tab** | `lab.ts`, `match.ts` (CIEDE2000), wheel card, Colours tab (section 4.7) | `test-driven-development`, `incremental-implementation` | The six reference pairs pass; a data colour gives distance 0; a far colour says "nothing close" |
+| **3g. Custom Builder** | Slots, harmony, ink tray, contrast, vision check, save (section 4.11) | `test-driven-development`, `frontend-design` | A saved custom plate appears in Saved & Export and not in the 348 grid |
+| **3h. Polish, accessibility and security** | The checks in sections 7 and 7.1 | `security-and-hardening`, `verification-before-completion`, `webapp-testing`, `unslop` | Report first, then fixes; the console is clean at two widths |
+| **4. Export and share** | Export formats, URL hash and saved plates (built inside 3e; this row is the check) | `incremental-implementation` | Pasted exports actually work in a test project |
 | **4b. Rescue** | Lab to sRGB conversion tested on the 159 real colours, the lightness search, the before and after panel (section 4.6) | `test-driven-development`, `incremental-implementation` | The round-trip test passes; every rescued result really reaches 4.5 : 1 |
-| **4c. Start from my colour** | Colour input, CIEDE2000 ranking, the honest "nothing close" state (section 4.7) | `test-driven-development`, `incremental-implementation` | A colour from the data ranks its own combinations first; a far input says so |
+| **4c. Start from my colour** | Built as the colour wheel studio in 3f (section 4.7) | `test-driven-development` | See 3f |
 | **4d. Insights** | The Insights page and its inline SVG charts (section 4.8) | `frontend-design`, `ui-ux-pro-max` (chart guidance), `incremental-implementation` | Every number on the page equals the number in section 4.8 |
-| **4e. Finishing touches** | Preview templates, keyboard shortcuts, gamut note, print view (section 3) | `frontend-design`, `incremental-implementation` | Each works by keyboard and the gamut note appears for exactly 11 colours |
+| **4e. Finishing touches** | Keyboard shortcuts, gamut note, print view (section 3) | `frontend-design`, `incremental-implementation` | Each works by keyboard and the gamut note appears for exactly 11 colours |
 | **5. Polish and motion** | Cleanup, then the motion plan | `unslop`, `animate`, `gsap-*` only if GSAP is approved | Feel it by eye, with and without reduced motion |
 | **6. Prove** | Browser tests at two widths, console errors | `verification-before-completion`, `webapp-testing`, `code-review-and-quality` | The MOAS done block lists what actually ran |
 | **7. Ship** | README, short ADRs, deploy config, promo video | `documentation-and-adrs`, `git-workflow-and-versioning`, `hyperframes*` | Live link works; video renders locally |
@@ -449,22 +576,24 @@ MOAS stops for approval after the spec and after the plan. After that it runs to
 ```
 MOAS plan | size: large | type: UI
 Order: T0 → spec (stop) → plan (stop) → design → build → polish → verify → review → docs → ship
-Skills: ponytail (lite), spec-driven-development, planning-and-task-breakdown, frontend-design, wada-palettes, ui-ux-pro-max, test-driven-development, incremental-implementation, unslop, animate, verification-before-completion, webapp-testing, code-review-and-quality, documentation-and-adrs, git-workflow-and-versioning
+Skills: ponytail (lite), spec-driven-development, planning-and-task-breakdown, frontend-design, wada-palettes, ui-ux-pro-max, test-driven-development, incremental-implementation, unslop, animate, verification-before-completion, webapp-testing, code-review-and-quality, documentation-and-adrs, git-workflow-and-versioning, security-and-hardening
 Skipping: grilling (not asked), context-engineering (AGENTS.md exists)
 ```
 
-`security-and-hardening` is optional here (the only inputs are a search box, a colour input and the URL hash). Run `git init` in the project folder first, so the git skill can commit and MOAS can tell your changes from the scaffold.
+`security-and-hardening` runs in step 3h (section 7.1), because the app now has text inputs, saved data and a URL hash. Run `git init` in the project folder first, so the git skill can commit and MOAS can tell your changes from the scaffold.
 
 Skills load one phase at a time, but a loaded skill stays in context, so a single long session slows down. Split the work and use `/handoff` between the parts:
 
 | Session | Phases | End with |
 |---|---|---|
 | 1 | Data build, spec, plan | Both approved |
-| 2 | Foundation, interface, export (2 to 4, with 3b) | Tests and build pass, then `/handoff` |
-| 3 | Rescue, Start from my colour, Insights, finishing touches (4b to 4e) | Tests pass, then `/handoff` |
-| 4 | Polish, prove, ship (5 to 7) | The MOAS done block and a deployed link |
+| 2 | Foundation, interface, filter rules (2 to 3b) | Done and committed |
+| 3 | Studio port, first half (3c, 3d, 3e) | Tests and build pass after each, then `/handoff` |
+| 4 | Studio port, second half (3f, 3g, 3h) | Tests and build pass after each, then `/handoff` |
+| 5 | Rescue, Insights, finishing touches (4b, 4d, 4e) | Tests pass, then `/handoff` |
+| 6 | Polish, prove, ship (5 to 7) | The MOAS done block and a deployed link |
 
-**Suggested ADRs** (one short page each; add "why Rescue moves only lightness and always shows its cost" once Rescue exists): static-only architecture; why roles are assigned by luminance; why contrast maths is hand-written and tested; why `colors.json` is the single source of colour values and `color_combos.json` is used for membership only.
+**Suggested ADRs** (one short page each; add "why Rescue moves only lightness and always shows its cost" once Rescue exists): static-only architecture; why Tailwind v4 at build time and bundled fonts instead of the design's CDN setup; why the colour wheel matches with CIEDE2000 and not RGB distance; why roles are assigned by luminance; why contrast maths is hand-written and tested; why `colors.json` is the single source of colour values and `color_combos.json` is used for membership only.
 
 **`AGENTS.md`** at the project root (create it before you start; MOAS reads it during preflight):
 
@@ -475,9 +604,11 @@ Skills load one phase at a time, but a loaded skill stays in context, so a singl
 - Join colours by name, never by the index field. Use hex only from colors.json.
 - Never import scripts/build-data.mjs from the app or tests: it runs the build on import. Shared colour maths lives in src/lib/color.ts.
 - A rescued colour is a variant: always label it and show the change; never present it as Wada's colour.
-- No CDN fonts or scripts: system font stacks only, nothing loaded from another site.
-- Keep dependencies minimal: Vite, React, TypeScript, Vitest; GSAP only if approved.
+- Nothing loads from another site: no CDN scripts, styles or fonts. Fonts come from the @fontsource packages, icons are inline SVG, Tailwind compiles at build time.
+- Keep dependencies minimal: Vite, React, TypeScript, Vitest, Tailwind CSS v4 (build time) and the four @fontsource font packages; anything else needs my approval. No GSAP.
 - Every motion change has a prefers-reduced-motion path.
+- design/stitch/code.html is the visual reference only (it uses CDNs and sample data): copy the look and behaviour, never its links or its data.
+- Never use innerHTML, dangerouslySetInnerHTML, eval or new Function. Validate everything read from the URL hash or localStorage.
 - Run the tests and a production build before saying anything is done.
 ```
 
@@ -490,17 +621,28 @@ wada-lab/
     lib/color.ts            # hex to rgb, luminance, contrast, roles, tags
     lib/color.test.ts
     lib/data.test.ts        # 348 combinations, 159 colours, two files agree
-    lib/export.ts           # css, tailwind, json formatters
+    lib/export.ts           # css, tailwind, json formatters (names sanitised)
+    lib/filter.ts           # filter rules, section 4.9
+    lib/search.ts           # search rules, section 4.10
+    lib/saved.ts            # validated localStorage for saved plates and custom mixes
+    lib/hash.ts             # whitelist parser for the URL hash
+    lib/vision.ts           # colour-vision simulation, section 4.13
+    lib/harmony.ts          # builder harmony offsets, section 4.11
     lib/lab.ts              # Lab (D50) both ways, tested on the 159 real colours
     lib/rescue.ts           # smallest lightness change that reaches 4.5 : 1
     lib/match.ts            # nearest Wada colours to an input colour (CIEDE2000)
-    components/
+    components/             # includes Icon.tsx (inline SVG icons)
+    styles/theme.css        # tokens and component CSS, copied from design/theme.css
     App.tsx
     main.tsx
-    styles.css
   scripts/build-data.mjs    # join, validate and enrich (tier, best contrast)
   data/raw/colors.json      # untouched copies of the two source files
   data/raw/color_combos.json
+  design/
+    stitch/code.html        # the design, reference only, never imported
+    theme.css               # tokens, copied to src/styles/theme.css
+    Icon.tsx                # inline SVG icons, copied to src/components/Icon.tsx
+  public/favicon.svg
   docs/adr/
   AGENTS.md
   README.md
@@ -548,10 +690,10 @@ MOAS: build "Wada Lab", a static web app for exploring Sanzo Wada's 348 colour c
 
 DATA: use data/raw/colors.json and data/raw/color_combos.json only; never invent colour values. Build src/data/combos.json with scripts/build-data.mjs (join by colour name; take every colour value from colors.json; ignore the index field and the hex in color_combos.json; alias "Mars Brown / Tobacco" to "Mars Brown Tobacco"). Add tests that check exactly 348 combinations, 159 colours, each combination with 2 to 4 valid hex colours, and that the colors.json reverse index agrees with the combinations.
 MUST: palette grid with a contrast badge on each card; filters for number of colours, derived tone tags (warm or cool, light or dark, vivid or muted, computed from the colour values) and contrast tier; search by hex or number; a detail view with swappable roles (background, surface, text, accent), a live UI preview in light and dark, and a WCAG contrast matrix for every pair; export as CSS variables, Tailwind (v3 config and v4 @theme) and JSON.
-SHOULD (after the Must list passes): colour names and CMYK in the detail view, a colours index grouped by the six swatch collections with a collections filter, click to copy a hex, a Surprise me button, a fix hint when text fails AA, favourites, share link. Rescue, Start from my colour, Insights and the finishing touches come after these, each with its own prompt in 9.4.
-LATER (separate prompts, do not build now): compare mode, Rescue, Start from my colour, Insights, PNG swatch export, print view, colour-blindness preview.
-STACK: Vite, React, TypeScript, Vitest for unit tests, plain CSS variables, no backend. Write the contrast maths by hand and unit-test it with known values (#000 on #FFF is 21:1; #767676 on #FFF is about 4.54:1; #777777 is about 4.48:1). Free tools only; ask before installing anything.
-DESIGN: the specimen-book direction from WADA-LAB.md section 5.1 (paper and ink themes, neutral chrome, system font stacks only, no CDN fonts); use ui-ux-pro-max for UX and accessibility rules; restrained motion; CSS first; a prefers-reduced-motion path for every animation.
+SHOULD (after the Must list passes): colour names and CMYK in the detail view, a colours index grouped by the six swatch collections with a collections filter, click to copy a hex, a Surprise me button, a fix hint when text fails AA, favourites, share link. The Studio port (3c to 3h), Rescue, Insights and the finishing touches come after these, each with its own prompt in 9.4.
+LATER (separate prompts, do not build now): the colour wheel, Custom Builder, Saved & Export desk, Rescue, Insights, compare mode, PNG swatch export, print view.
+STACK: Vite, React, TypeScript, Vitest for unit tests, no backend. (Tailwind CSS v4, compiled at build time, was added later in step 3c.) Write the contrast maths by hand and unit-test it with known values (#000 on #FFF is 21:1; #767676 on #FFF is about 4.54:1; #777777 is about 4.48:1). Free tools only; ask before installing anything.
+DESIGN: first pass only. The final look is the studio design in WADA-LAB.md section 5.1, applied in steps 3c to 3h. Use ui-ux-pro-max for UX and accessibility rules; restrained motion; CSS first; a prefers-reduced-motion path for every animation.
 ACCESS: full keyboard use, visible focus, no information carried by colour alone.
 DONE WHEN: tests and the production build pass; the grid shows 348 items; exports are valid; a browser check at two widths shows no console errors; the MOAS done block lists what actually ran.
 PROCESS: keep the spec and plan short; stop for my approval after each; then build to the end.
@@ -565,40 +707,69 @@ PROCESS: keep the spec and plan short; stop for my approval after each; then bui
 MOAS: fix the filters to follow WADA-LAB.md section 4.9. Today, choosing more than one tag does not return the combinations that match all of them, and only one tag works at a time. First move the filtering into one pure function in src/lib/filter.ts and write the tests first, watching them fail: no filters returns all 348; warm plus light returns exactly the combinations that are both (compare with an independent computation inside the test); the opposite tone tag swaps and the active one clears; sizes 2 and 4 return the union; tier choices return the union; two collections return only combinations containing both; Saved only combines with the rest. Then make the interface use it: removable pills for active filters, a Clear all button, a count, dimmed and disabled chips that would give zero results unless active, and a friendly empty state with Clear filters. Label tiers by their exact ranges. No new dependencies. Tests and the production build must pass, and list what actually ran.
 ```
 
-**Look and feel pass** (after the filter rules pass)
+**Studio port.** Run these six in order, each in a fresh session (`/new`), and commit after each one passes its check. The design is in `design/stitch/code.html`; put it, `theme.css` and `Icon.tsx` in the repo's `design/` folder first.
+
+**3c. Studio foundation**
 
 ```
-MOAS: restyle the app following WADA-LAB.md section 5.1 (neubrutalist structure, neutral colour) and the motion rows in section 6. Do not change any logic or tests. Paper theme is the default whatever the system says; Ink is the second theme, switched by a two-state control labelled with the current theme, and the choice is remembered. Thick outlines, hard unblurred offset shadows, flat fills, system font stacks only, no hues in the chrome: the only colours on screen are Wada's. Make it calmer: filter groups as collapsible sections (Colours and Contrast open, Tone and Collections closed), a Filters button on phones, cards showing only swatches, plate number and badge (names stay in the detail view), badges that show the tier by fill and outline style as well as text. Motion is CSS only: lift on hover, press into the shadow, fade-up on filter change with a short stagger on the first 12 cards, with a prefers-reduced-motion path for everything. Check the app's own text passes AA in both themes. No new dependencies and nothing loaded from another site. Run the tests, the build, and a browser check at 1440 and 390 widths with reduced motion on and off, and list what actually ran.
+MOAS: start the Studio port. The new look is the design in design/stitch/code.html (open it for reference; do NOT copy its CDN links). Read WADA-LAB.md sections 5, 5.1, 6 and 7 first. This step is the foundation only: no new features and no logic changes.
+Ask me before installing, then install: tailwindcss and @tailwindcss/vite (Tailwind v4, compiled at build time), and the font packages @fontsource-variable/spline-sans, @fontsource-variable/edu-vic-wa-nt-hand, @fontsource-variable/syne and @fontsource/space-mono (import the Latin subsets only).
+Then: (1) copy design/theme.css to src/styles/theme.css, import it from main.tsx and add the Vite plugin. (2) Copy design/Icon.tsx to src/components/Icon.tsx. (3) Replace the current styles with the studio look: a sticky header with the logo (three tilted swatch chips plus the "wada Lab" wordmark in Edu VIC WA NT Hand, and the "1933 · 348 plates" tag), the four tabs (Combinations, Colours, Saved & Export, Custom Builder) following the ARIA tab pattern with arrow keys, the search box, Create palette, Surprise me, and a theme button that shows the CURRENT theme (Paper or Ink). Paper is the default whatever the system says; remember the choice under wada-lab:v1:theme and accept only "paper" or "ink". (4) Add public/favicon.svg made of the three chips. (5) Existing features keep working inside the Combinations tab; the other three tabs show a short placeholder.
+Nothing may load from another site. Tests and the production build must pass. Confirm the Network tab shows only localhost files. List what actually ran.
+```
+
+**3d. Combinations tab and search**
+
+```
+MOAS: port the Combinations tab from design/stitch/code.html using WADA-LAB.md sections 3, 4.2, 4.9, 4.10 and 5. Keep src/lib/filter.ts and its tests. First write src/lib/search.ts with tests for section 4.10 (plate number, hex and name rules, combined with the filters by AND) and watch them fail. Then build: the left filter rail (Colours in plate, Best-pair contrast with exact ranges, Tone, Collections, Saved only, Clear all; keep the dimmed zero-result chips), the results line with removable pills, the plate card grid (swatch tiles that copy on click and grow on hover, plate number, saved bookmark, tier and ratio, colour names), and the empty state with its two actions. A card is an article with one "Open plate" button plus separate copy buttons, never a button inside a button. Ratios are truncated to one decimal (section 4.2). Real data only: all 348 plates. Clicking a card opens the existing detail view for now. Tests and build pass; list what actually ran.
+```
+
+**3e. Detail dialog and Saved & Export desk**
+
+```
+MOAS: build the detail dialog and the Saved & Export desk from design/stitch/code.html using WADA-LAB.md sections 4.3, 4.5, 4.12, 4.13 and 7. Write tests first and watch them fail for: src/lib/vision.ts (section 4.13), src/lib/saved.ts (validated localStorage load and save; corrupted and hostile data is dropped without throwing), src/lib/hash.ts (whitelist parsing of #tab, #plate and #mode), and the export formatters (CSS with the dark block, Tailwind v3, Tailwind v4 @theme, JSON; hostile colour names such as "*/ body{display:none} /*" cannot break out of a comment, key or string). Then build: a native <dialog> for the plate (swatches with names, hex, CMYK and copy; roles from section 4.3 with a Swap roles button; a Light and Dark switch; 60/30/10 and Equal bands previews; Normal, Protan, Deutan and Mono buttons; the full contrast matrix; the fix hint when text fails AA; Copy share link; Export tokens, which saves the plate and opens the desk with it selected; Lock & tweak in Builder as a stub until the builder exists), and the Saved & Export tab (All, 1933 plates, Custom mixes; the inspector with Swap roles; a specimen that uses the palette's own text colour and says so when it fails AA, never silently replacing it; export tabs CSS, Tailwind v3, Tailwind v4 and JSON; Copy code with a live-region confirmation). No innerHTML anywhere. Tests and build pass; list what actually ran.
+```
+
+**3f. Colour wheel and Colours tab**
+
+```
+MOAS: build the colour wheel studio and the Colours tab from design/stitch/code.html using WADA-LAB.md section 4.7. Write tests first and watch them fail: src/lib/lab.ts (sRGB to Lab and back with D50 and Bradford adaptation; every stored lab converts to its stored rgb within 1 per channel; every displayed hex is within 2 delta E of its stored lab except the 11 out-of-gamut colours) and src/lib/match.ts (CIEDE2000 matching the six reference pairs in section 4.7 within 0.0005; a colour from the data gives distance 0 and its own plates; the labels change exactly at 3, 6 and 10). Then build the wheel card: canvas wheel, Tone slider 18 to 85, the readout with your pick beside the closest ink (name, hex, collection, plate count, closeness label), Quick try dots, Show matching combos with its removable pill, Make custom from pick (opens the Builder tab with the pick locked in slot 1), Reset, and Collapse to a compact bar. Add keyboard operation (arrow keys on the wheel, a hex field, a live region). Build the Colours tab: 159 colours grouped by the six collections; choosing one filters the Combinations tab and switches to it. Use the honest labels in section 4.7, including "nothing close in the book". No new dependencies. Tests and build pass; list what actually ran.
+```
+
+**3g. Custom Builder**
+
+```
+MOAS: build the Custom Builder tab from design/stitch/code.html using WADA-LAB.md section 4.11, with saving as in section 4.12. Write tests first and watch them fail: src/lib/harmony.ts (offsets for complementary, triadic and analogous; locked slots untouched; the lightness rule for slot 2), the slot rules (2 to 4 slots; Swap unlocked uses only real Wada colours and reports when all are locked), and that a saved custom plate passes the storage validation. Then build: the wheel and Tone slider editing the active slot, the Closest 1933 Wada ink with Snap, the ink tray with all 159 colours filterable by collection, slots with colour input, name (plain text, 40 characters), lock, Active marker, harmony buttons, Swap unlocked, Add ink and Remove, the title field (60 characters), pairwise contrast with best-pair summary, the vision check, the live specimen (palette's own text colour, real ratio), Save custom plate and Open Saved. Wire up Lock & tweak in Builder from the dialog and Create palette in the header. Generated colours are named "Custom" or "Near <ink>", never as if they were the ink. Custom plates never appear in the 348 grid. Tests and build pass; list what actually ran.
+```
+
+**3h. Polish, accessibility and security pass**
+
+```
+MOAS: run the final checks for the Studio port, using the security-and-hardening, verification-before-completion and webapp-testing skills. Report first and change nothing; then fix what you found. (1) Security per WADA-LAB.md section 7.1: search src for innerHTML, dangerouslySetInnerHTML, eval, new Function, document.write and any http(s):// outside comments; add a test that does this search; add the Content-Security-Policy and referrer meta tags to the production build only and confirm no violations in the console; run npm audit and npm audit --omit=dev and report both; test the hash and storage handling with hostile input. (2) Accessibility per section 7: a keyboard-only pass through all four tabs, the dialog focus behaviour, the wheel, and contrast of the app's own text in both themes. (3) A browser check at 1440 and 390 wide with reduced motion on and off, a clean console, and a Network tab showing only the app's own files. List what actually ran and anything you could not check.
 ```
 
 **Motion pass**
 
 ```
-MOAS: add the motion plan from WADA-LAB.md section 6. CSS first. Ask before installing GSAP; if I decline, use CSS only and a simple fade for the filter change. Keep prefers-reduced-motion paths.
+MOAS: check the motion plan in WADA-LAB.md section 6 against the app and add whatever is missing. CSS only; do not install GSAP. Keep prefers-reduced-motion paths. Only needed if step 3h found gaps.
 ```
 
 **Rescue** (after the Should list is done)
 
 ```
-MOAS: add the Rescue feature from WADA-LAB.md section 4.6 to the detail view. First add src/lib/lab.ts (Lab D50 to sRGB and sRGB to Lab, with Bradford adaptation) and tests: every stored lab converts to its stored rgb within 1 per channel, and every displayed hex converts to within 2 delta E of its stored lab except for the out-of-gamut colours (expect 11). Then src/lib/rescue.ts: for a text and background pair below 4.5:1, work from the displayed hex converted to Lab and find the smallest change in lightness (L*) of one colour, keeping a* and b*, that reaches 4.5:1, checked on the final hex. Show the original and rescued colours side by side with both ratios and the size of the change; label it a variant; never apply it automatically; exports default to the original. If one move cannot reach 4.5:1, say so. CSS only for motion, with a reduced-motion path.
+MOAS: add the Rescue feature from WADA-LAB.md section 4.6 to the detail dialog. First add src/lib/lab.ts (Lab D50 to sRGB and sRGB to Lab, with Bradford adaptation) and tests: every stored lab converts to its stored rgb within 1 per channel, and every displayed hex converts to within 2 delta E of its stored lab except for the out-of-gamut colours (expect 11). Then src/lib/rescue.ts: for a text and background pair below 4.5:1, work from the displayed hex converted to Lab and find the smallest change in lightness (L*) of one colour, keeping a* and b*, that reaches 4.5:1, checked on the final hex. Show the original and rescued colours side by side with both ratios and the size of the change; label it a variant; never apply it automatically; exports default to the original. If one move cannot reach 4.5:1, say so. CSS only for motion, with a reduced-motion path.
 ```
 
-**Start from my colour** (after Rescue)
-
-```
-MOAS: add "Start from my colour" from WADA-LAB.md section 4.7. Add src/lib/match.ts: convert the input hex and each displayed Wada colour to Lab (D50) with src/lib/lab.ts and rank combinations by the CIEDE2000 distance to their closest member. Test that a colour already in the data returns distance 0 and ranks its own combinations first. In the interface use a native colour input plus a hex field, highlight the matched member, show the distance as a number and a label, and show a clear "nothing close" state for far inputs. No new dependencies.
-```
-
-**Insights** (after Start from my colour)
+**Insights** (after Rescue; optional, as a fifth tab styled like the others)
 
 ```
 MOAS: add the Insights page from WADA-LAB.md section 4.8. Compute every number from src/data/combos.json at build time or on load; do not hard-code them. Draw three small charts as inline SVG (no chart library), caption each with its numbers, link each bar to the grid with the matching filter, and include the note that the best-pair measure favours larger sets. Add a test that the computed numbers equal the ones in section 4.8. Use ui-ux-pro-max chart guidance. Reduced-motion path for any animation.
 ```
 
-**Finishing touches** (any time after the Should list)
+**Finishing touches** (after the Studio port)
 
 ```
-MOAS: add four small things from WADA-LAB.md. (1) Preview templates in the detail view: Card and form (default), Landing hero, Dashboard snippet. (2) Keyboard shortcuts: / focuses search, arrows move through the grid, c copies the hex, t toggles the theme, ? lists them; never fire while typing in a field. (3) A gamut note in the detail view for colours whose displayed hex differs from the stored Lab by more than 2 delta E (computed, not hard-coded; expect 11 of 159). (4) A print stylesheet for a swatch card with CMYK values. Tests where logic is involved; no new dependencies.
+MOAS: add three small things from WADA-LAB.md. (1) Keyboard shortcuts: / focuses search, arrow keys move through the grid, c copies the hex of the focused swatch, t toggles the theme, ? lists them; never fire while typing in a field. (2) A gamut note in the dialog for colours whose displayed hex differs from the stored Lab by more than 2 delta E (computed, not hard-coded; expect 11 of 159). (3) A print stylesheet for a swatch card with CMYK values. Tests where logic is involved; no new dependencies.
 ```
 
 **Promo video** (after the app is deployed)
@@ -642,7 +813,8 @@ MOAS: write the README (what it is, a screenshot, how to run it, the ADRs) and a
 - Roles pre-assigned and paste-ready exports for CSS, Tailwind and JSON.
 - A second way to browse through the six swatch collections, which follow the source data's own grouping.
 - No accounts and nothing sent anywhere: it is a static page.
-- A starting point from the colour they already have, with an honest answer when the book has nothing close.
+- A starting point from the colour they already have, picked on a wheel, with an honest answer when the book has nothing close.
+- A workshop: build their own plate from the wheel or from Wada's inks, check its contrast and colour-vision view, and export it.
 - A data story: why most palettes fail as UI themes and what helps (neutrals above all).
 
 **Honest limits**
@@ -650,7 +822,7 @@ MOAS: write the README (what it is, a screenshot, how to run it, the ADRs) and a
 - 146 of the 348 combinations have no pair reaching even 3 : 1. Many are better as illustration or accent palettes than as UI text colours, and the tool says so.
 - Screen hex values are approximations of printed colour.
 - Roles and rescues are heuristics. The user decides, and a rescued colour is a variant, not Wada's.
-- Vivid screen blues and purples have no close match in a 1930s print palette. Start from my colour says so (section 4.7).
+- Vivid screen blues and purples have no close match in a 1930s print palette. The colour wheel says so (section 4.7).
 
 **Case-study outline:** the problem (beautiful but unusable palettes) → the approach (browse, test, export) → three decisions (role heuristic, hand-written contrast maths, static-only) → results (348 combinations tested, formats exported, accessibility checks) → what next (compare mode, colour-blindness preview).
 
@@ -663,14 +835,21 @@ MOAS: write the README (what it is, a screenshot, how to run it, the ADRs) and a
 - [ ] Grid tier counts match section 4.2: 60 AAA, 75 AA, 67 Large, 146 None
 - [ ] Contrast maths matches the known values in section 4.2 (tested)
 - [ ] Filters and search combine by the rules in section 4.9: warm plus light shows exactly the combinations that are both (tested), and opposite tone tags cannot both be active
-- [ ] Paper is the default theme, and the app's own text and controls pass AA in both themes
-- [ ] Detail view shows roles, a live preview in light and dark, and the full contrast matrix
-- [ ] CSS, Tailwind (v3 and v4) and JSON exports are valid and copy correctly
-- [ ] Share link restores the same combination and theme
+- [ ] Paper is the default theme (whatever the system says), and the app's own text and controls pass AA in both themes
+- [ ] The detail dialog shows roles with Swap roles, a live preview with a Light and Dark switch, 60 / 30 / 10 and equal bands, vision modes and the full contrast matrix; Escape closes it and focus returns to the card
+- [ ] The Saved & Export desk produces valid CSS, Tailwind v3, Tailwind v4 and JSON, and hostile colour names cannot break them (tested)
+- [ ] Share link restores the same plate and theme, and a malformed hash is ignored (tested)
 - [ ] Keyboard-only use works end to end; focus is always visible
 - [ ] Every animation has a reduced-motion path
 - [ ] Production build passes; browser check at a phone width and a desktop width shows no console errors
 - [ ] README credits the data source and licence, `THIRD_PARTY_NOTICES.md` reproduces the MIT notices; ADRs and a deployed link exist
+
+**Studio port (section 5.1):**
+
+- [ ] The four tabs work by keyboard with arrow keys, and the theme button shows the current theme
+- [ ] The Custom Builder saves a plate that appears in Saved & Export and not in the 348 grid
+- [ ] Saved data survives a reload, and corrupted `localStorage` does not break the app (tested)
+- [ ] The checks in section 7.1 pass: no `innerHTML`, a valid CSP in the production build, and `npm audit --omit=dev` reports nothing
 
 **Signature feature (only after every box above is ticked):**
 
@@ -680,22 +859,24 @@ MOAS: write the README (what it is, a screenshot, how to run it, the ADRs) and a
 
 **Extras (only after the signature feature):**
 
-- [ ] Start from my colour: a colour from the data ranks its own combinations first, and a far input shows the "nothing close" state
+- [ ] Colour wheel: CIEDE2000 passes the six reference pairs in section 4.7, a data colour gives distance 0, and a far colour shows "nothing close in the book"
 - [ ] Insights: every number on the page equals section 4.8, computed from the built data
 - [ ] The gamut note appears for exactly the colours whose displayed hex differs from the stored Lab by more than 2 delta E (11 of 159)
-- [ ] Fonts are system stacks and nothing loads from another site (checked in the browser's network panel)
+- [ ] Nothing loads from another site (the Network tab shows only the app's own files): fonts and icons are bundled and Tailwind is compiled at build time
 
 ---
 
 ## 12. Risks and honest notes
 
 - **Data provenance and licence (checked).** The data traces to Dain M. Blodorn Kim's [sanzo-wada](https://github.com/dblodorn/sanzo-wada) (MIT, copyright 2024 Dain Blodorn), cleaned up and re-converted in Matt DesLauriers' [dictionary-of-colour-combinations](https://github.com/mattdesl/dictionary-of-colour-combinations) (MIT, copyright 2020 Matt DesLauriers). The `colors.json` file is byte-for-byte identical (checked by checksum) to the root `colors.json` of the dictionary-of-colour-combinations repository and to the copy in the [color-combinations-sanzo-wada-public](https://github.com/bravokiloecho/color-combinations-sanzo-wada-public) repository (MIT, copyright 2024 Benjamin Elwyn). MIT asks you to keep the copyright line and licence text with copies of the data, so add a `THIRD_PARTY_NOTICES.md` that reproduces those notices, and credit the projects and the book (*A Dictionary of Color Combinations*, Seigensha) in the README. Link to the book; do not copy its plates or text. This is a practical checklist, not legal advice.
+- **Bundled assets and licences.** Tailwind CSS (MIT, build time only); the fonts Edu VIC WA NT Hand, Syne, Spline Sans and Space Mono (SIL Open Font License 1.1, through the `@fontsource` packages); the icons from Material Symbols (Apache 2.0). Add each to `THIRD_PARTY_NOTICES.md` with its licence text.
 - **Screen colours are approximations.** Hex values stand in for printed colours; they will not match the book exactly.
 - **Roles are a heuristic.** Luminance-based roles are a sensible default, not a truth. That is why the user can swap them.
 - **Weaker models invent data.** That is why the data rule, the count test and the "stop and tell me" instruction exist. Do not remove them. The most likely mistakes are joining by `index` and reading hex from the combinations file; section 4.1 explains why both are wrong.
 - **Rescue is a prototype-backed estimate.** The percentages in section 4.6 come from a quick prototype. Build it, then trust the app's own numbers.
-- **Distances are rough.** The delta E 76 figures in section 4.7 are guides. The app should use CIEDE2000 and its numbers will differ.
-- **The look can fight the palettes.** Neubrutalism is usually loud. Keep the chrome to cream, near-black and surfaces, so the palettes stay the loudest thing on screen (section 5.1).
+- **The wheel will often say "nothing close".** About one wheel position in four is more than 10 away from every Wada colour. That is the book's palette, not a bug (section 4.7).
+- **Coloured chrome can change how palettes read.** The studio design uses teal and amber in the interface. Keep that colour on controls, put swatches on cream, white or dark cards, and never put chrome colour directly behind a palette (section 5.1).
+- **The design file is a mock.** `design/stitch/code.html` has 16 sample plates with invented hex values and ratios, loads Tailwind and fonts from CDNs, and keeps its state in memory. Take the look and the behaviour from it, never its data or its links.
 - **Scope creep.** The **Could** list is tempting. Ship the **Must** list first.
 - **Time.** Expect several focused sessions for the MVP, plus one more for the video and deployment. This is a rough estimate; free models are slower on larger tasks.
 - **Hosting.** Any free static host works (GitHub Pages or Cloudflare Pages). On GitHub Pages under a repo path, set Vite's `base` to `/wada-lab/`.

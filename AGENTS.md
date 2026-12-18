@@ -4,8 +4,10 @@
 - Join colours by name, never by the index field. Use hex only from colors.json.
 - Never import scripts/build-data.mjs from the app or tests: it runs the build on import. Shared colour maths lives in src/lib/color.ts.
 - A rescued colour is a variant: always label it and show the change; never present it as Wada's colour.
-- No CDN fonts or scripts: system font stacks only, nothing loaded from another site.
-- Keep dependencies minimal: Vite, React, TypeScript, Vitest; GSAP only if approved.
+- Nothing loads from another site: no CDN scripts, styles or fonts. Fonts come from the @fontsource packages, icons are inline SVG, Tailwind compiles at build time.
+- Keep dependencies minimal: Vite, React, TypeScript, Vitest, Tailwind CSS v4 (build time) and the four @fontsource font packages; anything else needs my approval. No GSAP.
 - Every motion change has a prefers-reduced-motion path.
-- Run the tests and a production build before saying anything is done.
 - Chrome colours (backgrounds, borders, text) are the app's own CSS tokens. Wada colour values still come only from colors.json and are never altered.
+- design/stitch/code.html is the visual reference only (it uses CDNs and sample data): copy the look and behaviour, never its links or its data.
+- Never use innerHTML, dangerouslySetInnerHTML, eval or new Function. Validate everything read from the URL hash or localStorage.
+- Run the tests and a production build before saying anything is done.
