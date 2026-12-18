@@ -53,6 +53,12 @@ export const emptyFilters: FilterState = {
 };
 
 export const tierOrder = ['AAA', 'AA', 'large', 'none'];
+export const tierLabels: Record<string, string> = {
+  AAA: 'AAA (7 : 1 or more)',
+  AA: 'AA (4.5 to 7)',
+  large: 'Large (3 to 4.5)',
+  none: 'None (under 3)',
+};
 export const toneLabels: Record<string, string> = {
   warm: 'warm',
   cool: 'cool',

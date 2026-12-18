@@ -4,7 +4,17 @@ import Detail from './components/Detail';
 import Filters from './components/Filters';
 import Grid from './components/Grid';
 import type { Mode } from './lib/color';
-import { combos, comboById, comboTags, emptyFilters, type FilterState } from './lib/data';
+import {
+  collectionNames,
+  combos,
+  comboById,
+  emptyFilters,
+  tierLabels,
+  tierOrder,
+  toneLabels,
+  type FilterState,
+} from './lib/data';
+import { filterCombos, toggleIn, toggleTone } from './lib/filter';
 
 type View = 'grid' | 'detail' | 'colours';
 type Chrome = 'paper' | 'ink';
@@ -70,29 +80,62 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [linkCopied]);
 
-  const filtered = useMemo(() => combos.filter((combo) => {
-    const tags = comboTags.get(combo.id)!;
-    const matchesTone = (tone: string) =>
-      tone === 'warm' ? tags.warm
-        : tone === 'cool' ? !tags.warm
-          : tone === 'light' ? tags.light
-            : tone === 'dark' ? !tags.light
-              : tone === 'vivid' ? tags.vivid
-                : !tags.vivid;
+  const filtered = useMemo(() => filterCombos(combos, filters, favourites), [filters, favourites]);
 
-    if (filters.counts.length && !filters.counts.includes(combo.count)) return false;
-    if (filters.tones.length && !filters.tones.some(matchesTone)) return false;
-    if (filters.tiers.length && !filters.tiers.includes(combo.tier)) return false;
-    if (filters.collections.length && !combo.collections.some((c) => filters.collections.includes(c))) return false;
-    if (filters.savedOnly && !favourites.includes(combo.id)) return false;
-    if (filters.query.trim()) {
-      const q = filters.query.trim().replace(/^#/, '').toLowerCase();
-      if (!combo.colors.some((c) => c.hex.slice(1).toLowerCase().includes(q)) && !String(combo.id).includes(q)) {
-        return false;
-      }
+  // A chip is dimmed when turning it on would leave nothing to show; active chips stay usable.
+  const dead = useMemo(() => {
+    const result = new Set<string>();
+    const candidates: Array<[string, FilterState, boolean]> = [
+      ...[2, 3, 4].map((n): [string, FilterState, boolean] => [
+        `count:${n}`, { ...filters, counts: toggleIn(filters.counts, n) }, filters.counts.includes(n),
+      ]),
+      ...Object.keys(toneLabels).map((tone): [string, FilterState, boolean] => [
+        `tone:${tone}`, { ...filters, tones: toggleTone(filters.tones, tone) }, filters.tones.includes(tone),
+      ]),
+      ...tierOrder.map((tier): [string, FilterState, boolean] => [
+        `tier:${tier}`, { ...filters, tiers: toggleIn(filters.tiers, tier) }, filters.tiers.includes(tier),
+      ]),
+      ...collectionNames.map((_, index): [string, FilterState, boolean] => [
+        `collection:${index}`, { ...filters, collections: toggleIn(filters.collections, index) }, filters.collections.includes(index),
+      ]),
+      ['saved', { ...filters, savedOnly: !filters.savedOnly }, filters.savedOnly],
+    ];
+    for (const [key, next, active] of candidates) {
+      if (!active && filterCombos(combos, next, favourites).length === 0) result.add(key);
     }
-    return true;
-  }), [filters, favourites]);
+    return result;
+  }, [filters, favourites]);
+
+  const clearAll = () => setFilters({ ...emptyFilters });
+
+  const pills: Array<{ key: string; label: string; remove: () => void }> = [
+    ...filters.counts.map((n) => ({
+      key: `count:${n}`,
+      label: `${n} colours`,
+      remove: () => setFilters((f) => ({ ...f, counts: toggleIn(f.counts, n) })),
+    })),
+    ...filters.tones.map((tone) => ({
+      key: `tone:${tone}`,
+      label: tone,
+      remove: () => setFilters((f) => ({ ...f, tones: toggleTone(f.tones, tone) })),
+    })),
+    ...filters.tiers.map((tier) => ({
+      key: `tier:${tier}`,
+      label: tierLabels[tier],
+      remove: () => setFilters((f) => ({ ...f, tiers: toggleIn(f.tiers, tier) })),
+    })),
+    ...filters.collections.map((index) => ({
+      key: `collection:${index}`,
+      label: collectionNames[index],
+      remove: () => setFilters((f) => ({ ...f, collections: toggleIn(f.collections, index) })),
+    })),
+    ...(filters.savedOnly
+      ? [{ key: 'saved', label: 'Saved only', remove: () => setFilters((f) => ({ ...f, savedOnly: false })) }]
+      : []),
+    ...(filters.query.trim()
+      ? [{ key: 'query', label: `Search: ${filters.query.trim()}`, remove: () => setFilters((f) => ({ ...f, query: '' })) }]
+      : []),
+  ];
 
   const openCombo = (id: number) => {
     setSelectedId(id);
@@ -176,13 +219,29 @@ export default function App() {
           <ColourIndex onOpen={openCombo} />
         ) : (
           <div className="grid-layout">
-            <Filters
-              filters={filters}
-              onChange={setFilters}
-              shown={filtered.length}
-              total={combos.length}
-            />
+            <Filters filters={filters} onChange={setFilters} dead={dead} />
             <section className="grid-area" aria-label="Combinations">
+              <div className="active-filters">
+                <p className="result-count" aria-live="polite">
+                  Showing {filtered.length} of {combos.length}
+                </p>
+                {pills.length > 0 && (
+                  <div className="pills" aria-label="Active filters">
+                    {pills.map((pill) => (
+                      <button
+                        key={pill.key}
+                        type="button"
+                        className="pill"
+                        onClick={pill.remove}
+                        aria-label={`Remove filter ${pill.label}`}
+                      >
+                        {pill.label} <span aria-hidden="true">×</span>
+                      </button>
+                    ))}
+                    <button type="button" className="clear-all" onClick={clearAll}>Clear all</button>
+                  </div>
+                )}
+              </div>
               {filtered.length > 0 ? (
                 <Grid
                   items={filtered}
@@ -191,7 +250,10 @@ export default function App() {
                   onOpen={openCombo}
                 />
               ) : (
-                <p className="empty">No combinations match. Clear a filter to see them all.</p>
+                <div className="empty">
+                  <p>No combinations match these filters. Try removing one, or start fresh.</p>
+                  <button type="button" onClick={clearAll}>Clear filters</button>
+                </div>
               )}
             </section>
           </div>

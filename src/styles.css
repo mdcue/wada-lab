@@ -75,8 +75,7 @@ code { font-family: var(--font-mono); }
 .view-nav { display: flex; gap: 0.3rem; }
 
 .view-nav button,
-.copy,
-.clear-filters {
+.copy {
   background: transparent;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -121,9 +120,26 @@ code { font-family: var(--font-mono); }
   font-size: 0.8rem;
 }
 .chip.is-on { background: var(--text); color: var(--bg); border-color: var(--text); }
+.chip.is-dead { opacity: 0.4; }
+.chip:disabled { cursor: not-allowed; }
 .filter-note { font-size: 0.75rem; opacity: 0.7; }
-.result-count { font-family: var(--font-mono); font-size: 0.8rem; opacity: 0.8; }
-.clear-filters { margin-bottom: 0.75rem; }
+.result-count { margin: 0; font-family: var(--font-mono); font-size: 0.8rem; opacity: 0.8; }
+.active-filters { margin-bottom: 1.25rem; }
+.pills { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: 0.5rem; }
+.pill,
+.clear-all,
+.empty button {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.8rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.pill:hover,
+.clear-all:hover,
+.empty button:hover { border-color: var(--text); }
 
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 1rem; }
 .card {
@@ -153,7 +169,8 @@ code { font-family: var(--font-mono); }
   border-radius: 999px;
   white-space: nowrap;
 }
-.empty { padding: 2rem; border: 1px dashed var(--border); border-radius: 4px; }
+.empty { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; padding: 2rem; border: 1px dashed var(--border); border-radius: 4px; }
+.empty p { margin: 0; }
 
 .detail { animation: rise 240ms ease-out both; }
 @keyframes rise {
