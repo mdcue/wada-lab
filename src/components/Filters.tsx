@@ -1,23 +1,40 @@
-import { collectionNames, tierLabels, tierOrder, toneLabels, type FilterState } from '../lib/data';
+import type { ReactNode } from 'react';
+import { collectionNames, tierOrder, toneLabels, type FilterState } from '../lib/data';
 import { toggleIn, toggleTone } from '../lib/filter';
+import { Icon } from './Icon';
+
+// Exact, non-overlapping ranges: a "+" would suggest the tiers overlap (section 4.9).
+const tierChipLabels: Record<string, string> = {
+  AAA: 'AAA · 7:1 or more',
+  AA: 'AA · 4.5 to 7',
+  large: 'Large · 3 to 4.5',
+  none: 'None · under 3',
+};
+
+const chipClass = (active: boolean, dead: boolean) =>
+  `px-gutter-sm py-gutter-xs min-h-10 rounded-full font-label text-label-lg border transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary ${
+    active
+      ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-light-primary dark:border-dark-primary'
+      : 'bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:border-light-on-surface dark:hover:border-dark-outline'
+  }${dead ? ' opacity-40 cursor-not-allowed' : ''}`;
 
 function Chip({
   active,
-  disabled,
+  dead,
   label,
   onClick,
 }: {
   active: boolean;
-  disabled: boolean;
+  dead: boolean;
   label: string;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
-      className={`chip${active ? ' is-on' : ''}${disabled ? ' is-dead' : ''}`}
+      className={chipClass(active, dead)}
       aria-pressed={active}
-      disabled={disabled}
+      disabled={dead}
       onClick={onClick}
     >
       {label}
@@ -25,100 +42,125 @@ function Chip({
   );
 }
 
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-gutter-sm">
+      <h2 className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        {title}
+      </h2>
+      <div className="flex flex-wrap gap-gutter-xs">{children}</div>
+    </section>
+  );
+}
+
 export default function Filters({
   filters,
   onChange,
   dead,
+  onClear,
 }: {
   filters: FilterState;
   onChange: (next: FilterState) => void;
   dead: Set<string>;
+  onClear: () => void;
 }) {
   const disabled = (key: string, active: boolean) => !active && dead.has(key);
 
   return (
-    <aside className="filters" aria-label="Filters">
-      <div className="filter-group">
-        <h2>Colours</h2>
-        <div className="chips">
-          {[2, 3, 4].map((n) => {
-            const active = filters.counts.includes(n);
-            return (
-              <Chip
-                key={n}
-                active={active}
-                disabled={disabled(`count:${n}`, active)}
-                label={String(n)}
-                onClick={() => onChange({ ...filters, counts: toggleIn(filters.counts, n) })}
-              />
-            );
-          })}
-        </div>
+    <aside
+      aria-label="Filters"
+      className="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-lg lg:sticky lg:top-40"
+    >
+      <div className="flex items-center justify-between gap-gutter-sm">
+        <h1 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Filters</h1>
+        <button
+          type="button"
+          onClick={onClear}
+          className="font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary"
+        >
+          Clear all
+        </button>
       </div>
 
-      <div className="filter-group">
-        <h2>Tone</h2>
-        <div className="chips">
-          {Object.keys(toneLabels).map((tone) => {
-            const active = filters.tones.includes(tone);
-            return (
-              <Chip
-                key={tone}
-                active={active}
-                disabled={disabled(`tone:${tone}`, active)}
-                label={tone}
-                onClick={() => onChange({ ...filters, tones: toggleTone(filters.tones, tone) })}
-              />
-            );
-          })}
-        </div>
-      </div>
+      <Group title="Colours in plate">
+        {[2, 3, 4].map((n) => {
+          const active = filters.counts.includes(n);
+          return (
+            <Chip
+              key={n}
+              active={active}
+              dead={disabled(`count:${n}`, active)}
+              label={`${n} colours`}
+              onClick={() => onChange({ ...filters, counts: toggleIn(filters.counts, n) })}
+            />
+          );
+        })}
+      </Group>
 
-      <div className="filter-group">
-        <h2>Best-pair contrast</h2>
-        <div className="chips">
-          {tierOrder.map((tier) => {
-            const active = filters.tiers.includes(tier);
-            return (
-              <Chip
-                key={tier}
-                active={active}
-                disabled={disabled(`tier:${tier}`, active)}
-                label={tierLabels[tier]}
-                onClick={() => onChange({ ...filters, tiers: toggleIn(filters.tiers, tier) })}
-              />
-            );
-          })}
-        </div>
-      </div>
+      <Group title="Best-pair contrast">
+        {tierOrder.map((tier) => {
+          const active = filters.tiers.includes(tier);
+          return (
+            <Chip
+              key={tier}
+              active={active}
+              dead={disabled(`tier:${tier}`, active)}
+              label={tierChipLabels[tier]}
+              onClick={() => onChange({ ...filters, tiers: toggleIn(filters.tiers, tier) })}
+            />
+          );
+        })}
+      </Group>
 
-      <div className="filter-group">
-        <h2>Collections</h2>
-        <div className="chips">
-          {collectionNames.map((name, index) => {
-            const active = filters.collections.includes(index);
-            return (
-              <Chip
-                key={name}
-                active={active}
-                disabled={disabled(`collection:${index}`, active)}
-                label={name}
-                onClick={() => onChange({ ...filters, collections: toggleIn(filters.collections, index) })}
-              />
-            );
-          })}
-        </div>
-        <p className="filter-note">Names describe the colours; they are not titles from the book.</p>
-      </div>
+      <Group title="Tone">
+        {Object.keys(toneLabels).map((tone) => {
+          const active = filters.tones.includes(tone);
+          return (
+            <Chip
+              key={tone}
+              active={active}
+              dead={disabled(`tone:${tone}`, active)}
+              label={toneLabels[tone].replace(/^./, (letter) => letter.toUpperCase())}
+              onClick={() => onChange({ ...filters, tones: toggleTone(filters.tones, tone) })}
+            />
+          );
+        })}
+      </Group>
 
-      <div className="filter-group">
-        <Chip
-          active={filters.savedOnly}
+      <Group title="Collections">
+        {collectionNames.map((name, index) => {
+          const active = filters.collections.includes(index);
+          return (
+            <Chip
+              key={name}
+              active={active}
+              dead={disabled(`collection:${index}`, active)}
+              label={name}
+              onClick={() => onChange({ ...filters, collections: toggleIn(filters.collections, index) })}
+            />
+          );
+        })}
+      </Group>
+
+      <div className="pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+        <button
+          type="button"
+          aria-pressed={filters.savedOnly}
           disabled={disabled('saved', filters.savedOnly)}
-          label="Saved only"
           onClick={() => onChange({ ...filters, savedOnly: !filters.savedOnly })}
-        />
+          className={`w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm min-h-10 rounded-full font-label text-label-lg border focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary ${
+            filters.savedOnly
+              ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-light-primary dark:border-dark-primary'
+              : 'bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface'
+          }${disabled('saved', filters.savedOnly) ? ' opacity-40 cursor-not-allowed' : ''}`}
+        >
+          <Icon name="bookmark" size={18} />
+          <span>Saved only</span>
+        </button>
       </div>
+      <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        Collection names describe the colours; they are not titles from the book.
+      </p>
     </aside>
   );
 }
