@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import Detail from './components/Detail';
+import DetailDialog from './components/DetailDialog';
 import Filters from './components/Filters';
 import Grid from './components/Grid';
 import { Icon } from './components/Icon';
+import SavedDesk, { savedKey } from './components/SavedDesk';
 import type { Mode } from './lib/color';
 import {
   collectionNames,
@@ -16,11 +17,11 @@ import {
   type FilterState,
 } from './lib/data';
 import { filterCombos, toggleIn, toggleTone } from './lib/filter';
+import { buildHash, parseHash, type Tab } from './lib/hash';
+import { loadSaved, SAVED_KEY, saveSaved, type SavedItem } from './lib/saved';
 import { parseSearch } from './lib/search';
 
-type View = 'grid' | 'detail' | 'colours';
 type Chrome = 'paper' | 'ink';
-type Tab = 'combinations' | 'colours' | 'saved' | 'custom';
 
 const tabs: Array<{ id: Tab; label: string }> = [
   { id: 'combinations', label: 'Combinations' },
@@ -35,17 +36,6 @@ function readChrome(): Chrome {
   } catch {
     return 'paper';
   }
-}
-
-function readLocation(): { view: View; id: number | null; mode: Mode } {
-  const hash = window.location.hash.replace(/^#/, '');
-  const params = new URLSearchParams(hash);
-  const id = Number(params.get('combo'));
-  if (Number.isInteger(id) && id >= 1 && id <= 348) {
-    return { view: 'detail', id, mode: params.get('mode') === 'dark' ? 'dark' : 'light' };
-  }
-  if (hash === 'colours') return { view: 'colours', id: null, mode: 'light' };
-  return { view: 'grid', id: null, mode: 'light' };
 }
 
 const tabClass = (active: boolean) =>
@@ -80,26 +70,36 @@ function Placeholder({ title, text }: { title: string; text: string }) {
 }
 
 export default function App() {
-  const initial = readLocation();
-  const [tab, setTab] = useState<Tab>(initial.view === 'colours' ? 'colours' : 'combinations');
-  const [view, setView] = useState<View>(initial.view);
-  const [selectedId, setSelectedId] = useState<number | null>(initial.id);
+  const initial = parseHash(window.location.hash);
+  const [tab, setTab] = useState<Tab>(initial.tab);
+  const [dialogId, setDialogId] = useState<number | null>(initial.plate);
   const [mode, setMode] = useState<Mode>(initial.mode);
   const [chrome, setChrome] = useState<Chrome>(readChrome);
   const [filters, setFilters] = useState<FilterState>(emptyFilters);
-  const [favourites, setFavourites] = useState<number[]>(() => {
+  const [saved, setSaved] = useState<SavedItem[]>(() => {
     try {
-      return JSON.parse(localStorage.getItem('wada-lab:favourites') ?? '[]');
+      return loadSaved(localStorage.getItem(SAVED_KEY));
     } catch {
       return [];
     }
   });
+  const [selectedSaved, setSelectedSaved] = useState<string | null>(null);
+  const [builderNote, setBuilderStub] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
+  const favourites = useMemo(
+    () => saved.flatMap((item) => (item.kind === 'plate' ? [item.id] : [])),
+    [saved],
+  );
+
   useEffect(() => {
-    localStorage.setItem('wada-lab:favourites', JSON.stringify(favourites));
-  }, [favourites]);
+    try {
+      localStorage.setItem(SAVED_KEY, saveSaved(saved));
+    } catch {
+      // Storage can be blocked; saved items still work for this session.
+    }
+  }, [saved]);
 
   useEffect(() => {
     try {
@@ -110,23 +110,19 @@ export default function App() {
   }, [chrome]);
 
   useEffect(() => {
-    const hash = view === 'detail' && selectedId
-      ? `#combo=${selectedId}&mode=${mode}`
-      : view === 'colours'
-        ? '#colours'
-        : '';
+    const hash = buildHash({ tab, plate: dialogId, mode });
     const current = window.location.hash.replace(/^#/, '');
     if (current !== hash.replace(/^#/, '')) {
       const base = `${window.location.pathname}${window.location.search}`;
-      history.replaceState(null, '', hash ? `${base}${hash}` : base);
+      history.replaceState(null, '', `${base}${hash}`);
     }
-  }, [view, selectedId, mode]);
+  }, [tab, dialogId, mode]);
 
   useEffect(() => {
     const handle = () => {
-      const next = readLocation();
-      setView(next.view);
-      setSelectedId(next.id);
+      const next = parseHash(window.location.hash);
+      setTab(next.tab);
+      setDialogId(next.plate);
       setMode(next.mode);
     };
     window.addEventListener('hashchange', handle);
@@ -198,8 +194,7 @@ export default function App() {
 
   const showTab = (next: Tab) => {
     setTab(next);
-    setView('grid');
-    setSelectedId(null);
+    setDialogId(null);
   };
 
   const activateTab = (index: number) => {
@@ -222,13 +217,7 @@ export default function App() {
 
   const openCombo = (id: number) => {
     setTab('combinations');
-    setSelectedId(id);
-    setView('detail');
-  };
-
-  const backToGrid = () => {
-    setView('grid');
-    setSelectedId(null);
+    setDialogId(id);
   };
 
   const surprise = () => {
@@ -237,8 +226,8 @@ export default function App() {
   };
 
   const share = async () => {
-    if (!selectedId) return;
-    const url = `${window.location.origin}${window.location.pathname}${window.location.search}#combo=${selectedId}&mode=${mode}`;
+    if (dialogId === null) return;
+    const url = `${window.location.origin}${window.location.pathname}${window.location.search}${buildHash({ tab: 'combinations', plate: dialogId, mode })}`;
     try {
       await navigator.clipboard.writeText(url);
       setLinkCopied(true);
@@ -248,13 +237,40 @@ export default function App() {
   };
 
   const toggleFavourite = () => {
-    if (selectedId === null) return;
-    setFavourites((current) =>
-      current.includes(selectedId) ? current.filter((id) => id !== selectedId) : [...current, selectedId],
+    if (dialogId === null) return;
+    const item: SavedItem = { kind: 'plate', id: dialogId };
+    setSaved((current) =>
+      current.some((entry) => entry.kind === 'plate' && entry.id === dialogId)
+        ? current.filter((entry) => !(entry.kind === 'plate' && entry.id === dialogId))
+        : [...current, item],
     );
   };
 
-  const selectedCombo = selectedId !== null ? comboById.get(selectedId) : undefined;
+  const exportTokens = () => {
+    if (dialogId === null) return;
+    const key = `plate:${dialogId}`;
+    setSaved((current) =>
+      current.some((entry) => entry.kind === 'plate' && entry.id === dialogId)
+        ? current
+        : [...current, { kind: 'plate', id: dialogId }],
+    );
+    setSelectedSaved(key);
+    setTab('saved');
+    setDialogId(null);
+  };
+
+  const builderStub = () => {
+    setDialogId(null);
+    setTab('custom');
+    setBuilderStub(true);
+  };
+
+  const removeSaved = (key: string) => {
+    setSaved((current) => current.filter((item) => savedKey(item) !== key));
+    setSelectedSaved(null);
+  };
+
+  const selectedCombo = dialogId !== null ? comboById.get(dialogId) : undefined;
 
   return (
     <div className={`app wada-desk-bg${chrome === 'ink' ? ' dark' : ''}`} data-chrome={chrome}>
@@ -309,7 +325,7 @@ export default function App() {
                 onChange={(event) => {
                   setTab('combinations');
                   setFilters({ ...filters, query: event.target.value });
-                  if (view !== 'grid') backToGrid();
+                  setDialogId(null);
                 }}
                 className="w-full bg-transparent border-0 pl-gutter-md pr-10 py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus:ring-0"
               />
@@ -324,7 +340,7 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => showTab('custom')}
+              onClick={() => { setBuilderStub(false); showTab('custom'); }}
               className={`${actionClass} bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface`}
             >
               <Icon name="addCircle" size={18} />
@@ -355,112 +371,120 @@ export default function App() {
 
       <main className="max-w-[1440px] w-full mx-auto px-gutter-md sm:px-page-margin py-gutter-lg">
         <div id="panel-combinations" role="tabpanel" aria-labelledby="tab-combinations" hidden={tab !== 'combinations'}>
-          {view === 'detail' && selectedCombo ? (
-            <Detail
-              combo={selectedCombo}
-              mode={mode}
-              onModeChange={setMode}
-              onBack={backToGrid}
-              isSaved={selectedId !== null && favourites.includes(selectedId)}
-              onToggleSave={toggleFavourite}
-              onShare={share}
-              onSurprise={surprise}
-            />
-          ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-[272px_1fr] gap-gutter-lg items-start">
-              <Filters filters={filters} onChange={setFilters} dead={dead} onClear={clearAll} />
-              <section className="flex flex-col gap-gutter-md min-w-0" aria-label="Combinations">
-                <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-                  <div className="flex flex-wrap items-center gap-gutter-sm">
-                    <p
-                      className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface tabular-nums"
-                      aria-live="polite"
-                    >
-                      Showing {filtered.length} of {combos.length} combinations
-                    </p>
-                    {pills.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-gutter-xs" aria-label="Active filters">
-                        {pills.map((pill) => (
-                          <span
-                            key={pill.key}
-                            className="inline-flex items-center gap-gutter-xs pl-gutter-sm pr-gutter-xs py-0.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm"
-                          >
-                            {pill.label}
-                            <button
-                              type="button"
-                              aria-label={`Remove ${pill.label}`}
-                              className="inline-flex items-center justify-center w-5 h-5 rounded-full hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary"
-                              onClick={pill.remove}
-                            >
-                              <Icon name="close" size={14} />
-                            </button>
-                          </span>
-                        ))}
-                        <button
-                          type="button"
-                          onClick={clearAll}
-                          className="font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary"
+          <div className="grid grid-cols-1 lg:grid-cols-[272px_1fr] gap-gutter-lg items-start">
+            <Filters filters={filters} onChange={setFilters} dead={dead} onClear={clearAll} />
+            <section className="flex flex-col gap-gutter-md min-w-0" aria-label="Combinations">
+              <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div className="flex flex-wrap items-center gap-gutter-sm">
+                  <p
+                    className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface tabular-nums"
+                    aria-live="polite"
+                  >
+                    Showing {filtered.length} of {combos.length} combinations
+                  </p>
+                  {pills.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-gutter-xs" aria-label="Active filters">
+                      {pills.map((pill) => (
+                        <span
+                          key={pill.key}
+                          className="inline-flex items-center gap-gutter-xs pl-gutter-sm pr-gutter-xs py-0.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm"
                         >
-                          Clear all
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-                {filtered.length > 0 ? (
-                  <Grid
-                    items={filtered}
-                    selectedId={selectedId}
-                    favourites={favourites}
-                    onOpen={openCombo}
-                  />
-                ) : (
-                  <div className="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl text-center flex flex-col items-center gap-gutter-md">
-                    <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant inline-flex" aria-hidden="true">
-                      <Icon name="palette" size={40} />
-                    </span>
-                    <div>
-                      <h2 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
-                        No Wada plates match all those filters
-                      </h2>
-                      <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-gutter-xs">
-                        Wada's 1933 book doesn't have every hue. {filters.query.trim() ? searchHint(filters.query) : 'Build your own custom palette, or clear the filters.'}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center justify-center gap-gutter-sm">
-                      <button
-                        type="button"
-                        onClick={() => showTab('custom')}
-                        className="inline-flex items-center gap-gutter-xs min-h-10 px-gutter-md py-gutter-sm rounded bg-light-secondary-container text-light-on-secondary-container border border-light-on-surface shadow-[2px_2px_0px_0px_#181C1E] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_#181C1E] active:translate-x-0 active:translate-y-0 active:shadow-none transition-transform duration-state-change ease-state-change font-label text-label-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
-                      >
-                        <Icon name="autoAwesome" size={18} />
-                        <span>Create custom palette</span>
-                      </button>
+                          {pill.label}
+                          <button
+                            type="button"
+                            aria-label={`Remove ${pill.label}`}
+                            className="inline-flex items-center justify-center w-5 h-5 rounded-full hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary"
+                            onClick={pill.remove}
+                          >
+                            <Icon name="close" size={14} />
+                          </button>
+                        </span>
+                      ))}
                       <button
                         type="button"
                         onClick={clearAll}
-                        className="min-h-10 px-gutter-md py-gutter-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+                        className="font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary"
                       >
-                        Clear all filters
+                        Clear all
                       </button>
                     </div>
+                  )}
+                </div>
+              </div>
+              {filtered.length > 0 ? (
+                <Grid
+                  items={filtered}
+                  selectedId={dialogId}
+                  favourites={favourites}
+                  onOpen={openCombo}
+                />
+              ) : (
+                <div className="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl text-center flex flex-col items-center gap-gutter-md">
+                  <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant inline-flex" aria-hidden="true">
+                    <Icon name="palette" size={40} />
+                  </span>
+                  <div>
+                    <h2 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
+                      No Wada plates match all those filters
+                    </h2>
+                    <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-gutter-xs">
+                      Wada's 1933 book doesn't have every hue. {filters.query.trim() ? searchHint(filters.query) : 'Build your own custom palette, or clear the filters.'}
+                    </p>
                   </div>
-                )}
-              </section>
-            </div>
-          )}
+                  <div className="flex flex-wrap items-center justify-center gap-gutter-sm">
+                    <button
+                      type="button"
+                      onClick={() => { setBuilderStub(false); showTab('custom'); }}
+                      className="inline-flex items-center gap-gutter-xs min-h-10 px-gutter-md py-gutter-sm rounded bg-light-secondary-container text-light-on-secondary-container border border-light-on-surface shadow-[2px_2px_0px_0px_#181C1E] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_#181C1E] active:translate-x-0 active:translate-y-0 active:shadow-none transition-transform duration-state-change ease-state-change font-label text-label-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+                    >
+                      <Icon name="autoAwesome" size={18} />
+                      <span>Create custom palette</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={clearAll}
+                      className="min-h-10 px-gutter-md py-gutter-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+                    >
+                      Clear all filters
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+          </div>
         </div>
 
         <div id="panel-colours" role="tabpanel" aria-labelledby="tab-colours" hidden={tab !== 'colours'}>
           <Placeholder title="Colours index" text="The 159 Wada colours will be listed here. This tab is a placeholder for now." />
         </div>
         <div id="panel-saved" role="tabpanel" aria-labelledby="tab-saved" hidden={tab !== 'saved'}>
-          <Placeholder title="Saved & Export" text="Saved plates and export tokens will live here. This tab is a placeholder for now." />
+          <SavedDesk items={saved} selectedKey={selectedSaved} onSelect={setSelectedSaved} onRemove={removeSaved} />
         </div>
         <div id="panel-custom" role="tabpanel" aria-labelledby="tab-custom" hidden={tab !== 'custom'}>
-          <Placeholder title="Custom Builder" text="The palette workshop will live here. This tab is a placeholder for now." />
+          <div className="flex flex-col gap-gutter-sm">
+            {builderNote && (
+              <p role="status" className="rounded border-2 border-light-primary dark:border-dark-primary bg-light-surface-container-low dark:bg-dark-surface-container p-gutter-md font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+                Lock &amp; tweak is a stub until the Custom Builder is built. The plate stays saved in the Export Desk.
+              </p>
+            )}
+            <Placeholder title="Custom Builder" text="The palette workshop will live here. This tab is a placeholder for now." />
+          </div>
         </div>
       </main>
+
+      {selectedCombo && (
+        <DetailDialog
+          combo={selectedCombo}
+          mode={mode}
+          onModeChange={setMode}
+          onClose={() => setDialogId(null)}
+          isSaved={favourites.includes(selectedCombo.id)}
+          onToggleSave={toggleFavourite}
+          onShare={() => void share()}
+          onExport={exportTokens}
+          onBuilderStub={builderStub}
+        />
+      )}
 
       <footer className="footer">
         <p>

@@ -53,6 +53,11 @@ export function tier(ratio: number): Tier {
   return ratio >= 7 ? 'AAA' : ratio >= 4.5 ? 'AA' : ratio >= 3 ? 'large' : 'none';
 }
 
+/** Display only: truncate, never round, so 4.49 reads 4.4 (section 4.2). */
+export function ratioText(ratio: number): string {
+  return (Math.floor(ratio * 10) / 10).toFixed(1);
+}
+
 export function assignRoles(colors: WadaColor[], mode: Mode): Roles {
   const sorted = [...colors].sort((a, b) => luminance(a.hex) - luminance(b.hex));
   const light = mode === 'light';

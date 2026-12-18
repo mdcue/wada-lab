@@ -1,11 +1,8 @@
 import { useState } from 'react';
-import type { Combo } from '../lib/color';
+import { ratioText, type Combo } from '../lib/color';
 import { Icon } from './Icon';
 
 const tierLabel = (tier: string) => (tier === 'large' ? 'Large' : tier === 'none' ? 'None' : tier);
-
-// Tier is decided on the unrounded ratio; display is truncated, never rounded (section 4.2).
-const ratioText = (ratio: number) => (Math.floor(ratio * 10) / 10).toFixed(1);
 
 const tierClass = (tier: string) =>
   tier === 'AAA' || tier === 'AA'

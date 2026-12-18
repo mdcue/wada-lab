@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toCssVariables, toJson, toTailwindV3, toTailwindV4, type RoleTokens } from './export';
+import { toCssVariables, toJson, toTailwindV3, toTailwindV4, type ExportMeta, type RoleTokens } from './export';
 
 const light: RoleTokens = {
   background: '#ffffff',
@@ -50,5 +50,44 @@ describe('export formatters', () => {
     const parsed = JSON.parse(toJson(light, dark));
     expect(parsed.light.bg).toBe('#ffffff');
     expect(parsed.dark.text).toBe('#ffffff');
+  });
+});
+
+const hostile: ExportMeta = {
+  title: 'Plate #014 - */ body{display:none} /*',
+  colors: ['"}; alert(1); //', '*/ body{display:none} /*'],
+};
+
+const balanced = (text: string) => (text.match(/\/\*/g) ?? []).length === (text.match(/\*\//g) ?? []).length;
+
+describe('export metadata safety (§4.5, §7)', () => {
+  it('puts a sanitised plate comment in CSS without letting a name close it', () => {
+    const css = toCssVariables(light, dark, 'attribute', hostile);
+    expect(css.startsWith('/* Plate: Plate #014')).toBe(true);
+    expect(balanced(css)).toBe(true);
+    expect(css).not.toContain('*/ body{display:none} /*');
+    expect(css.split('\n')[0].endsWith('*/')).toBe(true);
+  });
+
+  it('escapes hostile values in the Tailwind v3 config', () => {
+    const evil = { ...light, background: "'); alert(1); //" };
+    const config = toTailwindV3(evil, dark, hostile);
+    expect(config).toContain("bg: '\\'); alert(1); //'");
+    expect(config.split('\n').every((line) => !line.includes('*/'))).toBe(true);
+  });
+
+  it('keeps Tailwind v4 comments balanced', () => {
+    const config = toTailwindV4(light, dark, hostile);
+    expect(config.startsWith('/* Plate: Plate #014')).toBe(true);
+    expect(balanced(config)).toBe(true);
+  });
+
+  it('escapes hostile names as JSON strings and keeps the document parseable', () => {
+    const json = toJson(light, dark, hostile);
+    const parsed = JSON.parse(json);
+    expect(parsed.meta.title).toBe(hostile.title);
+    expect(parsed.meta.colors).toEqual(hostile.colors);
+    expect(parsed.meta.key).toMatch(/^[a-z0-9-]*$/);
+    expect(json).toContain('\\"}; alert(1); //');
   });
 });
