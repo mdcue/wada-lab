@@ -49,7 +49,7 @@ The point is not to repeat a swatch gallery. It is a small tool that answers the
 |---|---|---|
 | **Must** | Grid of all 348 combinations with swatches and an index number | The core browsing experience |
 | **Must** | Contrast badge on every grid card (AAA, AA, Large, None), based on the best pair in the set | Lets people spot usable palettes without opening each one |
-| **Must** | Filters: number of colours (2, 3, 4), derived tone tags, contrast tier | Turns 348 items into a handful in two clicks |
+| **Must** | Filters: number of colours (2, 3, 4), derived tone tags, contrast tier. Several filters combine by the rules in section 4.9 | Turns 348 items into a handful in two clicks |
 | **Must** | Search by hex value or combination number | Quick lookup |
 | **Must** | Detail view with swatches, hex and RGB, role assignment (swappable) | Where a combination becomes useful |
 | **Must** | Live preview in light and dark (heading, body text, button, input, alert) | Shows real behaviour instead of flat squares |
@@ -284,6 +284,27 @@ Two more facts: Black takes part in more AA pairs than any other colour (37), an
 
 Build it as three small charts in inline SVG (no chart library), each captioned with its numbers and each bar linking to the grid with the matching filter applied.
 
+### 4.9 Filter rules
+
+Filters must combine, so that choosing several tags shows what they have in common. These rules are the contract, and one pure function (`src/lib/filter.ts`) implements them so the tests can check them without the interface.
+
+| Filter group | Choices | Inside the group | Why |
+|---|---|---|---|
+| Colours | 2, 3, 4 | Any of the chosen sizes | A combination has exactly one size, so "2 and 4" would always be empty |
+| Tone | warm or cool; light or dark; vivid or muted | Each pair is exclusive: picking the opposite swaps it, picking the active one clears it | A set cannot be both warm and cool. Different pairs combine, so warm and light means warm and light |
+| Contrast tier | AAA, AA, Large, None | Any of the chosen tiers | One tier per combination. Choosing AAA and AA together gives the 135 that pass AA |
+| Collections | The six swatch collections | Must contain every chosen collection | "Contains a blue and a pink" is the question designers ask |
+| Saved only | On or off | Only favourites | |
+
+**Between groups, every group that has a choice must match (AND).**
+
+- Label the tier chips by their exact range: AAA (7 : 1 or more), AA (4.5 to 7), Large (3 to 4.5), None (under 3). A "+" on the label suggests the tiers overlap, and they do not.
+- Show the active filters as removable pills above the grid, with a Clear all button and a count ("Showing 23 of 348").
+- Dim and disable any chip that would leave zero results, unless it is already active, so users cannot walk into a dead end.
+- If nothing matches, say so plainly and offer Clear filters.
+
+**Tests (written first):** with no filters the result is all 348; warm plus light equals the intersection computed independently in the test; the opposite tone tag swaps and the active one clears; sizes 2 and 4 give the union; two collections give only combinations containing both; Saved only combines with the rest.
+
 ---
 
 ## 5. Screens
@@ -342,25 +363,47 @@ The app's own chrome stays neutral (near-white and near-black, one quiet accent)
 
 ### 5.1 Look and feel direction
 
-**Specimen book.** A calm, editorial look inspired by printed colour sample books, without copying the book's plates.
+**Neubrutalist structure, neutral colour.** Thick black outlines, hard offset shadows, flat fills and chunky type, so it feels playful and confident. The one change from the usual style: the app's own chrome uses no hues. The only colours on screen are Wada's.
 
-- Cards read like swatch-book pages: colour strips, the combination number set as a small plate label, and colour names as captions.
-- Two themes: **paper** (warm off-white, near-black ink) and **ink** (near-black, soft off-white). The chrome stays neutral because colours look different against different surroundings, so the palettes must be the loudest thing on screen.
-- Type: system font stacks only. A serif or humanist face for headings and plate numbers, a clean sans for the interface, a monospace for hex values and ratios. No CDN fonts: they add an external request to every page load, which conflicts with the project's no-external-calls rule. Self-hosted font files can be added later with approval.
-- Layout: generous whitespace, four columns on desktop dropping to two on phones, large swatch strips, small quiet labels.
-- Craft details: hex values in monospace with click-to-copy and a brief confirmation, ratio badges as small pills, focus rings that match the theme.
-- Avoid: gradients or glows behind palettes (they change how colours read), pure black on pure white chrome, emoji as icons, generic card shadows. This is the `unslop` checklist applied up front.
+**Why this fits.** Flat fills and shadows with no blur show colour truthfully, which matches the rule of no gradients or glows behind palettes. A thick outline separates each palette from its surroundings. Loud yellow, teal or coral in the interface would compete with the palettes and change how they read, so the fun comes from shape, shadow and motion, not from colour.
+
+**Themes.** Two, switched with a clear two-state control labelled with the current theme (Paper or Ink).
+
+- **Paper** (default, whatever the system preference says): cream background, near-black ink and outlines, white surfaces. Starting values: background `#FBF6EA`, ink `#111314`, surface `#FFFFFF`.
+- **Ink**: near-black background, cream text and outlines, cream hard shadows. Starting values: background `#111314`, text `#F5EFDF`, surface `#1C1F21`.
+- The chosen theme is remembered. The app's own text and controls must pass AA in both.
+
+These chrome values are the app's own design tokens, defined once as CSS variables. The rule that colour values come only from `colors.json` is about palette data, which is never altered.
+
+**Shape.**
+- 3 px outlines on cards and buttons, 2 px on chips, corners of 6 px or less.
+- Shadows are solid and offset (about 4 px right and down on cards and buttons, 2 px on chips), never blurred.
+- The active state is a filled ink chip with cream text. No accent colour.
+
+**Type.** System font stacks only. Headings in a heavy face, for example `"Arial Black", "Segoe UI Black", "Helvetica Neue", Arial, sans-serif`. Body in `system-ui, "Segoe UI", sans-serif`. Hex values and ratios in `ui-monospace, "Cascadia Mono", Consolas, monospace`. A self-hosted font (for example Space Grotesk, open licence) can be added later with approval; nothing loads from another site.
+
+**Layout, calmer by default.**
+- Filter groups are collapsible sections. Colours and Contrast start open; Tone and Collections start closed. On phones the whole panel sits behind a Filters button.
+- Cards show only the swatch strip, the plate number and the contrast badge. Colour names stay in the detail view.
+- Four columns on desktop, two on phones, generous gaps.
+
+**Badges carry the tier without colour.** AAA and AA are solid ink with cream text, Large is an outline, None is a dashed outline. The tier name is always written out as well.
+
+**Personality.** Short plain microcopy, a Surprise me button that stands out as the one primary action, and an empty state that sounds friendly.
+
+**Avoid:** gradients, blurred shadows, hues in the chrome, emoji as icons, bounce or overshoot easing, tilting anything more than 1 degree, and any movement that changes how a colour is seen.
 
 ---
 
 ## 6. Motion plan
 
-Restrained on purpose. CSS first; GSAP is only for the one effect CSS cannot do well.
+Quick, physical and restrained. CSS only for now; GSAP is optional later and only for reordering cards. Animate `transform`, `opacity` and `box-shadow` only, never width, height, top or left. Durations 80 to 240 ms with `cubic-bezier(0.2, 0.8, 0.2, 1)`.
 
 | Where | Motion | Tool | Reduced motion |
 |---|---|---|---|
-| Card hover and press | Small scale shift, about 160 ms, strong ease-out | CSS | Colour change only |
-| Filter changes | Cards reorder smoothly instead of jumping | GSAP Flip (needs your approval to install) | Instant swap |
+| Card, button and chip hover | Lifts 2 px up and left while its shadow grows, about 120 ms | CSS | No movement; outline thickens |
+| Card, button and chip press | Moves into its shadow, about 80 ms, like a pressed key | CSS | No movement; fill changes |
+| Filter changes | Cards fade up about 8 px over 180 ms, with a 20 ms stagger on the first 12 only | CSS | Instant swap |
 | Grid to detail | Short fade and rise, about 240 ms | CSS | Plain fade |
 | Light and dark toggle | Short colour crossfade | CSS | Instant |
 | Copy button | Label changes to "Copied" with a brief tick | CSS | Same, with no movement |
@@ -391,6 +434,7 @@ MOAS stops for approval after the spec and after the plan. After that it runs to
 | **1. Spec and plan** | Short spec, ordered task list | `spec-driven-development`, `planning-and-task-breakdown` | Both match what you want; approve each |
 | **2. Foundation** | Vite scaffold, data tests (348 combinations, 159 colours, the two files agree), colour maths and tests | `test-driven-development`, `incremental-implementation` | Tests pass; count equals 348 |
 | **3. Interface** | Grid, filters, detail view, live preview | `frontend-design`, `ui-ux-pro-max` (fonts, accessibility), `wada-palettes` | Looks intentional, not templated |
+| **3b. Filters and look** | Filter rules first (section 4.9), then the look and feel pass (sections 5.1 and 6) | `test-driven-development`, `frontend-design`, `ui-ux-pro-max`, `unslop`, `animate` | Combining tags works as section 4.9 says, and the guard checks and browser checklist still pass |
 | **4. Export and share** | Three export formats, URL hash, favourites | `incremental-implementation` | Pasted exports actually work in a test project |
 | **4b. Rescue** | Lab to sRGB conversion tested on the 159 real colours, the lightness search, the before and after panel (section 4.6) | `test-driven-development`, `incremental-implementation` | The round-trip test passes; every rescued result really reaches 4.5 : 1 |
 | **4c. Start from my colour** | Colour input, CIEDE2000 ranking, the honest "nothing close" state (section 4.7) | `test-driven-development`, `incremental-implementation` | A colour from the data ranks its own combinations first; a far input says so |
@@ -416,7 +460,7 @@ Skills load one phase at a time, but a loaded skill stays in context, so a singl
 | Session | Phases | End with |
 |---|---|---|
 | 1 | Data build, spec, plan | Both approved |
-| 2 | Foundation, interface, export (2 to 4) | Tests and build pass, then `/handoff` |
+| 2 | Foundation, interface, export (2 to 4, with 3b) | Tests and build pass, then `/handoff` |
 | 3 | Rescue, Start from my colour, Insights, finishing touches (4b to 4e) | Tests pass, then `/handoff` |
 | 4 | Polish, prove, ship (5 to 7) | The MOAS done block and a deployed link |
 
@@ -515,6 +559,18 @@ PROCESS: keep the spec and plan short; stop for my approval after each; then bui
 
 ### 9.4 Follow-up prompts
 
+**Filter rules** (right after the kickoff)
+
+```
+MOAS: fix the filters to follow WADA-LAB.md section 4.9. Today, choosing more than one tag does not return the combinations that match all of them, and only one tag works at a time. First move the filtering into one pure function in src/lib/filter.ts and write the tests first, watching them fail: no filters returns all 348; warm plus light returns exactly the combinations that are both (compare with an independent computation inside the test); the opposite tone tag swaps and the active one clears; sizes 2 and 4 return the union; tier choices return the union; two collections return only combinations containing both; Saved only combines with the rest. Then make the interface use it: removable pills for active filters, a Clear all button, a count, dimmed and disabled chips that would give zero results unless active, and a friendly empty state with Clear filters. Label tiers by their exact ranges. No new dependencies. Tests and the production build must pass, and list what actually ran.
+```
+
+**Look and feel pass** (after the filter rules pass)
+
+```
+MOAS: restyle the app following WADA-LAB.md section 5.1 (neubrutalist structure, neutral colour) and the motion rows in section 6. Do not change any logic or tests. Paper theme is the default whatever the system says; Ink is the second theme, switched by a two-state control labelled with the current theme, and the choice is remembered. Thick outlines, hard unblurred offset shadows, flat fills, system font stacks only, no hues in the chrome: the only colours on screen are Wada's. Make it calmer: filter groups as collapsible sections (Colours and Contrast open, Tone and Collections closed), a Filters button on phones, cards showing only swatches, plate number and badge (names stay in the detail view), badges that show the tier by fill and outline style as well as text. Motion is CSS only: lift on hover, press into the shadow, fade-up on filter change with a short stagger on the first 12 cards, with a prefers-reduced-motion path for everything. Check the app's own text passes AA in both themes. No new dependencies and nothing loaded from another site. Run the tests, the build, and a browser check at 1440 and 390 widths with reduced motion on and off, and list what actually ran.
+```
+
 **Motion pass**
 
 ```
@@ -606,7 +662,8 @@ MOAS: write the README (what it is, a screenshot, how to run it, the ADRs) and a
 - [ ] The build script fails on a mismatched name, a bad hex or a reverse-index disagreement (tested with a deliberately broken copy)
 - [ ] Grid tier counts match section 4.2: 60 AAA, 75 AA, 67 Large, 146 None
 - [ ] Contrast maths matches the known values in section 4.2 (tested)
-- [ ] Filters and search work and combine correctly
+- [ ] Filters and search combine by the rules in section 4.9: warm plus light shows exactly the combinations that are both (tested), and opposite tone tags cannot both be active
+- [ ] Paper is the default theme, and the app's own text and controls pass AA in both themes
 - [ ] Detail view shows roles, a live preview in light and dark, and the full contrast matrix
 - [ ] CSS, Tailwind (v3 and v4) and JSON exports are valid and copy correctly
 - [ ] Share link restores the same combination and theme
@@ -638,6 +695,7 @@ MOAS: write the README (what it is, a screenshot, how to run it, the ADRs) and a
 - **Weaker models invent data.** That is why the data rule, the count test and the "stop and tell me" instruction exist. Do not remove them. The most likely mistakes are joining by `index` and reading hex from the combinations file; section 4.1 explains why both are wrong.
 - **Rescue is a prototype-backed estimate.** The percentages in section 4.6 come from a quick prototype. Build it, then trust the app's own numbers.
 - **Distances are rough.** The delta E 76 figures in section 4.7 are guides. The app should use CIEDE2000 and its numbers will differ.
+- **The look can fight the palettes.** Neubrutalism is usually loud. Keep the chrome to cream, near-black and surfaces, so the palettes stay the loudest thing on screen (section 5.1).
 - **Scope creep.** The **Could** list is tempting. Ship the **Must** list first.
 - **Time.** Expect several focused sessions for the MVP, plus one more for the video and deployment. This is a rough estimate; free models are slower on larger tasks.
 - **Hosting.** Any free static host works (GitHub Pages or Cloudflare Pages). On GitHub Pages under a repo path, set Vite's `base` to `/wada-lab/`.
