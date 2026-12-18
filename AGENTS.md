@@ -8,3 +8,4 @@
 - Keep dependencies minimal: Vite, React, TypeScript, Vitest; GSAP only if approved.
 - Every motion change has a prefers-reduced-motion path.
 - Run the tests and a production build before saying anything is done.
+- Chrome colours (backgrounds, borders, text) are the app's own CSS tokens. Wada colour values still come only from colors.json and are never altered.
