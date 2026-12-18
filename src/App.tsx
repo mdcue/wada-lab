@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
-import ColourIndex from './components/ColourIndex';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import Detail from './components/Detail';
 import Filters from './components/Filters';
 import Grid from './components/Grid';
+import { Icon } from './components/Icon';
 import type { Mode } from './lib/color';
 import {
   collectionNames,
@@ -18,6 +19,22 @@ import { filterCombos, toggleIn, toggleTone } from './lib/filter';
 
 type View = 'grid' | 'detail' | 'colours';
 type Chrome = 'paper' | 'ink';
+type Tab = 'combinations' | 'colours' | 'saved' | 'custom';
+
+const tabs: Array<{ id: Tab; label: string }> = [
+  { id: 'combinations', label: 'Combinations' },
+  { id: 'colours', label: 'Colours' },
+  { id: 'saved', label: 'Saved & Export' },
+  { id: 'custom', label: 'Custom Builder' },
+];
+
+function readChrome(): Chrome {
+  try {
+    return localStorage.getItem('wada-lab:v1:theme') === 'ink' ? 'ink' : 'paper';
+  } catch {
+    return 'paper';
+  }
+}
 
 function readLocation(): { view: View; id: number | null; mode: Mode } {
   const hash = window.location.hash.replace(/^#/, '');
@@ -30,12 +47,32 @@ function readLocation(): { view: View; id: number | null; mode: Mode } {
   return { view: 'grid', id: null, mode: 'light' };
 }
 
+const tabClass = (active: boolean) =>
+  `px-gutter-sm sm:px-gutter-md py-gutter-xs rounded-full font-label text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary ${
+    active
+      ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+      : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-lowest dark:hover:bg-dark-surface-container-high'
+  }`;
+
+const actionClass =
+  'inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded font-label text-label-lg border border-light-on-surface dark:border-dark-outline shadow-[2px_2px_0px_0px_#181C1E] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_#181C1E] active:translate-x-0 active:translate-y-0 active:shadow-none transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary';
+
+function Placeholder({ title, text }: { title: string; text: string }) {
+  return (
+    <div className="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-sm">
+      <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">{title}</h2>
+      <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">{text}</p>
+    </div>
+  );
+}
+
 export default function App() {
   const initial = readLocation();
+  const [tab, setTab] = useState<Tab>(initial.view === 'colours' ? 'colours' : 'combinations');
   const [view, setView] = useState<View>(initial.view);
   const [selectedId, setSelectedId] = useState<number | null>(initial.id);
   const [mode, setMode] = useState<Mode>(initial.mode);
-  const [chrome, setChrome] = useState<Chrome>('paper');
+  const [chrome, setChrome] = useState<Chrome>(readChrome);
   const [filters, setFilters] = useState<FilterState>(emptyFilters);
   const [favourites, setFavourites] = useState<number[]>(() => {
     try {
@@ -45,10 +82,19 @@ export default function App() {
     }
   });
   const [linkCopied, setLinkCopied] = useState(false);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   useEffect(() => {
     localStorage.setItem('wada-lab:favourites', JSON.stringify(favourites));
   }, [favourites]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('wada-lab:v1:theme', chrome);
+    } catch {
+      // Storage can be blocked; the choice still applies for this session.
+    }
+  }, [chrome]);
 
   useEffect(() => {
     const hash = view === 'detail' && selectedId
@@ -137,7 +183,32 @@ export default function App() {
       : []),
   ];
 
+  const showTab = (next: Tab) => {
+    setTab(next);
+    setView('grid');
+    setSelectedId(null);
+  };
+
+  const activateTab = (index: number) => {
+    showTab(tabs[index].id);
+    tabRefs.current[index]?.focus();
+  };
+
+  const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const targets: Record<string, number> = {
+      ArrowRight: (index + 1) % tabs.length,
+      ArrowLeft: (index - 1 + tabs.length) % tabs.length,
+      Home: 0,
+      End: tabs.length - 1,
+    };
+    const next = targets[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    activateTab(next);
+  };
+
   const openCombo = (id: number) => {
+    setTab('combinations');
     setSelectedId(id);
     setView('detail');
   };
@@ -173,91 +244,166 @@ export default function App() {
   const selectedCombo = selectedId !== null ? comboById.get(selectedId) : undefined;
 
   return (
-    <div className="app" data-chrome={chrome}>
-      <header className="topbar">
-        <button type="button" className="brand" onClick={backToGrid}>Wada Lab</button>
-        <nav className="view-nav" aria-label="Views">
-          <button type="button" aria-pressed={view === 'grid'} onClick={backToGrid}>Combinations</button>
-          <button type="button" aria-pressed={view === 'colours'} onClick={() => setView('colours')}>Colours</button>
-        </nav>
-        <div className="search-wrap">
-          <label className="sr-only" htmlFor="search">Search by hex value or combination number</label>
-          <input
-            id="search"
-            type="search"
-            placeholder="Search hex or number"
-            value={filters.query}
-            onChange={(e) => {
-              setFilters({ ...filters, query: e.target.value });
-              if (view !== 'grid') backToGrid();
-            }}
-          />
+    <div className={`app wada-desk-bg${chrome === 'ink' ? ' dark' : ''}`} data-chrome={chrome}>
+      <header className="sticky top-0 z-30 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-b border-light-outline-variant dark:border-dark-outline-variant">
+        <div className="max-w-[1440px] mx-auto px-gutter-md sm:px-page-margin py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+          <div className="flex items-center gap-gutter-md lg:gap-gutter-lg flex-wrap">
+            <div className="flex items-center gap-gutter-sm">
+              <div className="flex items-center -space-x-1" aria-hidden="true">
+                <span className="w-4 h-5 rounded-sm border border-light-on-surface dark:border-dark-on-surface bg-light-primary inline-block -rotate-6" />
+                <span className="w-4 h-5 rounded-sm border border-light-on-surface dark:border-dark-on-surface bg-light-secondary-container inline-block rotate-3" />
+                <span className="w-4 h-5 rounded-sm border border-light-on-surface dark:border-dark-on-surface bg-light-tertiary inline-block rotate-12" />
+              </div>
+              <div className="flex items-center gap-gutter-sm">
+                <h1 className="wada-brand-title font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-dark-on-surface">wada Lab</h1>
+                <span className="hidden sm:inline-block font-mono text-mono-sm px-gutter-sm py-0.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant -rotate-1">1933 · 348 plates</span>
+              </div>
+            </div>
+
+            <div role="tablist" aria-label="Primary views" className="inline-flex flex-wrap items-center p-gutter-xs rounded-lg sm:rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant gap-gutter-xs">
+              {tabs.map((item, index) => (
+                <button
+                  key={item.id}
+                  ref={(node) => { tabRefs.current[index] = node; }}
+                  type="button"
+                  role="tab"
+                  id={`tab-${item.id}`}
+                  aria-selected={tab === item.id}
+                  aria-controls={`panel-${item.id}`}
+                  tabIndex={tab === item.id ? 0 : -1}
+                  onClick={() => showTab(item.id)}
+                  onKeyDown={(event) => onTabKeyDown(event, index)}
+                  className={tabClass(tab === item.id)}
+                >
+                  <span className="font-label text-label-lg">{item.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-gutter-sm flex-wrap w-full xl:w-auto">
+            <form
+              role="search"
+              onSubmit={(event) => event.preventDefault()}
+              className="relative flex items-center w-full sm:w-64 rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant focus-within:border-light-primary dark:focus-within:border-dark-primary focus-within:ring-2 focus-within:ring-light-primary/20 transition-colors duration-state-change ease-state-change"
+            >
+              <input
+                type="search"
+                aria-label="Search hex, plate number, or colour name"
+                placeholder="Search hex, #014, or name..."
+                value={filters.query}
+                onChange={(event) => {
+                  setTab('combinations');
+                  setFilters({ ...filters, query: event.target.value });
+                  if (view !== 'grid') backToGrid();
+                }}
+                className="w-full bg-transparent border-0 pl-gutter-md pr-10 py-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus:ring-0"
+              />
+              <button
+                type="submit"
+                aria-label="Submit search"
+                className="absolute right-gutter-sm inline-flex items-center justify-center w-8 h-8 rounded-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-primary dark:hover:text-dark-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary"
+              >
+                <Icon name="search" size={20} />
+              </button>
+            </form>
+
+            <button
+              type="button"
+              onClick={() => showTab('custom')}
+              className={`${actionClass} bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface`}
+            >
+              <Icon name="addCircle" size={18} />
+              <span>Create palette</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={surprise}
+              className={`${actionClass} bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary`}
+            >
+              <Icon name="shuffle" size={18} />
+              <span>Surprise me</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setChrome(chrome === 'paper' ? 'ink' : 'paper')}
+              aria-label="Switch between Paper and Ink theme"
+              className="inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface dark:hover:border-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary"
+            >
+              <Icon name="contrast" size={18} />
+              <span className="font-label text-label-lg">{chrome === 'paper' ? 'Paper' : 'Ink'}</span>
+            </button>
+          </div>
         </div>
-        <button
-          type="button"
-          className="copy"
-          onClick={() => setChrome(chrome === 'paper' ? 'ink' : 'paper')}
-          aria-label={`Switch to ${chrome === 'paper' ? 'ink' : 'paper'} theme`}
-        >
-          {chrome === 'paper' ? 'Ink' : 'Paper'}
-        </button>
       </header>
 
-      <main className="main">
-        {view === 'detail' && selectedCombo ? (
-          <Detail
-            combo={selectedCombo}
-            mode={mode}
-            onModeChange={setMode}
-            onBack={backToGrid}
-            isSaved={selectedId !== null && favourites.includes(selectedId)}
-            onToggleSave={toggleFavourite}
-            onShare={share}
-            onSurprise={surprise}
-          />
-        ) : view === 'colours' ? (
-          <ColourIndex onOpen={openCombo} />
-        ) : (
-          <div className="grid-layout">
-            <Filters filters={filters} onChange={setFilters} dead={dead} />
-            <section className="grid-area" aria-label="Combinations">
-              <div className="active-filters">
-                <p className="result-count" aria-live="polite">
-                  Showing {filtered.length} of {combos.length}
-                </p>
-                {pills.length > 0 && (
-                  <div className="pills" aria-label="Active filters">
-                    {pills.map((pill) => (
-                      <button
-                        key={pill.key}
-                        type="button"
-                        className="pill"
-                        onClick={pill.remove}
-                        aria-label={`Remove filter ${pill.label}`}
-                      >
-                        {pill.label} <span aria-hidden="true">×</span>
-                      </button>
-                    ))}
-                    <button type="button" className="clear-all" onClick={clearAll}>Clear all</button>
+      <main className="max-w-[1440px] w-full mx-auto px-gutter-md sm:px-page-margin py-gutter-lg">
+        <div id="panel-combinations" role="tabpanel" aria-labelledby="tab-combinations" hidden={tab !== 'combinations'}>
+          {view === 'detail' && selectedCombo ? (
+            <Detail
+              combo={selectedCombo}
+              mode={mode}
+              onModeChange={setMode}
+              onBack={backToGrid}
+              isSaved={selectedId !== null && favourites.includes(selectedId)}
+              onToggleSave={toggleFavourite}
+              onShare={share}
+              onSurprise={surprise}
+            />
+          ) : (
+            <div className="grid-layout">
+              <Filters filters={filters} onChange={setFilters} dead={dead} />
+              <section className="grid-area" aria-label="Combinations">
+                <div className="active-filters">
+                  <p className="result-count" aria-live="polite">
+                    Showing {filtered.length} of {combos.length}
+                  </p>
+                  {pills.length > 0 && (
+                    <div className="pills" aria-label="Active filters">
+                      {pills.map((pill) => (
+                        <button
+                          key={pill.key}
+                          type="button"
+                          className="pill"
+                          onClick={pill.remove}
+                          aria-label={`Remove filter ${pill.label}`}
+                        >
+                          {pill.label} <span aria-hidden="true">×</span>
+                        </button>
+                      ))}
+                      <button type="button" className="clear-all" onClick={clearAll}>Clear all</button>
+                    </div>
+                  )}
+                </div>
+                {filtered.length > 0 ? (
+                  <Grid
+                    items={filtered}
+                    selectedId={selectedId}
+                    favourites={favourites}
+                    onOpen={openCombo}
+                  />
+                ) : (
+                  <div className="empty">
+                    <p>No combinations match these filters. Try removing one, or start fresh.</p>
+                    <button type="button" onClick={clearAll}>Clear filters</button>
                   </div>
                 )}
-              </div>
-              {filtered.length > 0 ? (
-                <Grid
-                  items={filtered}
-                  selectedId={selectedId}
-                  favourites={favourites}
-                  onOpen={openCombo}
-                />
-              ) : (
-                <div className="empty">
-                  <p>No combinations match these filters. Try removing one, or start fresh.</p>
-                  <button type="button" onClick={clearAll}>Clear filters</button>
-                </div>
-              )}
-            </section>
-          </div>
-        )}
+              </section>
+            </div>
+          )}
+        </div>
+
+        <div id="panel-colours" role="tabpanel" aria-labelledby="tab-colours" hidden={tab !== 'colours'}>
+          <Placeholder title="Colours index" text="The 159 Wada colours will be listed here. This tab is a placeholder for now." />
+        </div>
+        <div id="panel-saved" role="tabpanel" aria-labelledby="tab-saved" hidden={tab !== 'saved'}>
+          <Placeholder title="Saved & Export" text="Saved plates and export tokens will live here. This tab is a placeholder for now." />
+        </div>
+        <div id="panel-custom" role="tabpanel" aria-labelledby="tab-custom" hidden={tab !== 'custom'}>
+          <Placeholder title="Custom Builder" text="The palette workshop will live here. This tab is a placeholder for now." />
+        </div>
       </main>
 
       <footer className="footer">

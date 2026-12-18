@@ -1,26 +1,26 @@
-/* Chrome colours come from colors.json: White #ffffff, Black #111314, Ochre Red #ab544d, Isabella Color #c5a56e. */
+/* The app's own chrome tokens point at the studio palette in theme.css; Wada values stay in data. */
 :root {
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-serif: Georgia, 'Times New Roman', serif;
-  --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+  --font-sans: 'Spline Sans', sans-serif;
+  --font-serif: 'Syne', sans-serif;
+  --font-mono: 'Space Mono', monospace;
 }
 
 .app[data-chrome='paper'] {
-  --bg: #ffffff;
-  --text: #111314;
-  --surface: color-mix(in srgb, var(--bg) 94%, var(--text));
-  --border: color-mix(in srgb, var(--bg) 82%, var(--text));
-  --accent: #ab544d;
-  --on-accent: #ffffff;
+  --bg: var(--color-light-background);
+  --text: var(--color-light-on-background);
+  --surface: var(--color-light-surface-container-lowest);
+  --border: var(--color-light-outline-variant);
+  --accent: var(--color-light-primary);
+  --on-accent: var(--color-light-on-primary);
 }
 
 .app[data-chrome='ink'] {
-  --bg: #111314;
-  --text: #ffffff;
-  --surface: color-mix(in srgb, var(--bg) 88%, var(--text));
-  --border: color-mix(in srgb, var(--bg) 72%, var(--text));
-  --accent: #c5a56e;
-  --on-accent: #111314;
+  --bg: var(--color-dark-background);
+  --text: var(--color-dark-on-background);
+  --surface: var(--color-dark-surface-container-low);
+  --border: var(--color-dark-outline-variant);
+  --accent: var(--color-dark-primary);
+  --on-accent: var(--color-dark-on-primary);
 }
 
 * { box-sizing: border-box; }
@@ -31,7 +31,7 @@ code { font-family: var(--font-mono); }
 
 .app {
   min-height: 100vh;
-  background: var(--bg);
+  background-color: var(--bg);
   color: var(--text);
   transition: background-color 180ms ease, color 180ms ease;
 }
@@ -50,52 +50,12 @@ code { font-family: var(--font-mono); }
   border: 0;
 }
 
-.topbar {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  flex-wrap: wrap;
-  padding: 1rem clamp(1rem, 4vw, 3rem);
-  border-bottom: 1px solid var(--border);
-  background: var(--bg);
-  position: sticky;
-  top: 0;
-  z-index: 10;
-}
-
-.brand {
-  background: none;
-  border: 0;
-  padding: 0;
-  font-family: var(--font-serif);
-  font-size: 1.3rem;
-  letter-spacing: 0.06em;
-}
-
-.view-nav { display: flex; gap: 0.3rem; }
-
-.view-nav button,
 .copy {
   background: transparent;
   border: 1px solid var(--border);
   border-radius: 999px;
   padding: 0.4rem 0.8rem;
   font-size: 0.85rem;
-}
-
-.view-nav button[aria-pressed='true'] {
-  background: var(--text);
-  color: var(--bg);
-  border-color: var(--text);
-}
-
-.search-wrap { flex: 1; min-width: 12rem; max-width: 24rem; margin-left: auto; }
-.search-wrap input {
-  width: 100%;
-  padding: 0.5rem 0.7rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 6px;
 }
 
 .main { padding: 1.5rem clamp(1rem, 4vw, 3rem) 3rem; }
