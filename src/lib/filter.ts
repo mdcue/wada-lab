@@ -1,5 +1,6 @@
 import { toneTags, type Combo } from './color';
 import type { FilterState } from './data';
+import { searchCombos } from './search';
 
 type Tone = { warm: boolean; light: boolean; vivid: boolean };
 
@@ -30,7 +31,7 @@ export function filterCombos(combos: Combo[], filters: FilterState, favourites: 
   if (requirements.some((r) => r.active.length > 1)) return [];
 
   const saved = new Set(favourites);
-  const query = filters.query.trim().replace(/^#/, '').toLowerCase();
+  const searched = new Set(searchCombos(combos, filters.query).map((combo) => combo.id));
   const tags = new Map(combos.map((combo) => [combo.id, toneTags(combo.colors)]));
 
   return combos.filter((combo) => {
@@ -42,9 +43,7 @@ export function filterCombos(combos: Combo[], filters: FilterState, favourites: 
     if (filters.tiers.length && !filters.tiers.includes(combo.tier)) return false;
     if (filters.collections.length && !filters.collections.every((c) => combo.collections.includes(c))) return false;
     if (filters.savedOnly && !saved.has(combo.id)) return false;
-    if (query && !combo.colors.some((c) => c.hex.slice(1).toLowerCase().includes(query)) && !String(combo.id).includes(query)) {
-      return false;
-    }
+    if (!searched.has(combo.id)) return false;
     return true;
   });
 }

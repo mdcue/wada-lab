@@ -16,6 +16,7 @@ import {
   type FilterState,
 } from './lib/data';
 import { filterCombos, toggleIn, toggleTone } from './lib/filter';
+import { parseSearch } from './lib/search';
 
 type View = 'grid' | 'detail' | 'colours';
 type Chrome = 'paper' | 'ink';
@@ -56,6 +57,18 @@ const tabClass = (active: boolean) =>
 
 const actionClass =
   'inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded font-label text-label-lg border border-light-on-surface dark:border-dark-outline shadow-[2px_2px_0px_0px_#181C1E] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_#181C1E] active:translate-x-0 active:translate-y-0 active:shadow-none transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary';
+
+const searchKindNames: Record<string, string> = {
+  plate: 'a plate number',
+  hex: 'part of a hex value',
+  name: 'part of a colour name',
+  ignored: 'a search shorter than two characters',
+};
+
+function searchHint(query: string) {
+  const { kind } = parseSearch(query);
+  return `We read that as ${searchKindNames[kind]}. Try a plate number like #014, a hex value, or a colour name.`;
+}
 
 function Placeholder({ title, text }: { title: string; text: string }) {
   return (
@@ -291,6 +304,7 @@ export default function App() {
                 type="search"
                 aria-label="Search hex, plate number, or colour name"
                 placeholder="Search hex, #014, or name..."
+                title="1 to 3 digits find a plate; an all-digit hex needs 4 or more digits; otherwise we search colour names."
                 value={filters.query}
                 onChange={(event) => {
                   setTab('combinations');
@@ -353,29 +367,45 @@ export default function App() {
               onSurprise={surprise}
             />
           ) : (
-            <div className="grid-layout">
-              <Filters filters={filters} onChange={setFilters} dead={dead} />
-              <section className="grid-area" aria-label="Combinations">
-                <div className="active-filters">
-                  <p className="result-count" aria-live="polite">
-                    Showing {filtered.length} of {combos.length}
-                  </p>
-                  {pills.length > 0 && (
-                    <div className="pills" aria-label="Active filters">
-                      {pills.map((pill) => (
+            <div className="grid grid-cols-1 lg:grid-cols-[272px_1fr] gap-gutter-lg items-start">
+              <Filters filters={filters} onChange={setFilters} dead={dead} onClear={clearAll} />
+              <section className="flex flex-col gap-gutter-md min-w-0" aria-label="Combinations">
+                <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+                  <div className="flex flex-wrap items-center gap-gutter-sm">
+                    <p
+                      className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface tabular-nums"
+                      aria-live="polite"
+                    >
+                      Showing {filtered.length} of {combos.length} combinations
+                    </p>
+                    {pills.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-gutter-xs" aria-label="Active filters">
+                        {pills.map((pill) => (
+                          <span
+                            key={pill.key}
+                            className="inline-flex items-center gap-gutter-xs pl-gutter-sm pr-gutter-xs py-0.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm"
+                          >
+                            {pill.label}
+                            <button
+                              type="button"
+                              aria-label={`Remove ${pill.label}`}
+                              className="inline-flex items-center justify-center w-5 h-5 rounded-full hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary"
+                              onClick={pill.remove}
+                            >
+                              <Icon name="close" size={14} />
+                            </button>
+                          </span>
+                        ))}
                         <button
-                          key={pill.key}
                           type="button"
-                          className="pill"
-                          onClick={pill.remove}
-                          aria-label={`Remove filter ${pill.label}`}
+                          onClick={clearAll}
+                          className="font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary"
                         >
-                          {pill.label} <span aria-hidden="true">×</span>
+                          Clear all
                         </button>
-                      ))}
-                      <button type="button" className="clear-all" onClick={clearAll}>Clear all</button>
-                    </div>
-                  )}
+                      </div>
+                    )}
+                  </div>
                 </div>
                 {filtered.length > 0 ? (
                   <Grid
@@ -385,9 +415,35 @@ export default function App() {
                     onOpen={openCombo}
                   />
                 ) : (
-                  <div className="empty">
-                    <p>No combinations match these filters. Try removing one, or start fresh.</p>
-                    <button type="button" onClick={clearAll}>Clear filters</button>
+                  <div className="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl text-center flex flex-col items-center gap-gutter-md">
+                    <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant inline-flex" aria-hidden="true">
+                      <Icon name="palette" size={40} />
+                    </span>
+                    <div>
+                      <h2 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
+                        No Wada plates match all those filters
+                      </h2>
+                      <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-gutter-xs">
+                        Wada's 1933 book doesn't have every hue. {filters.query.trim() ? searchHint(filters.query) : 'Build your own custom palette, or clear the filters.'}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-center gap-gutter-sm">
+                      <button
+                        type="button"
+                        onClick={() => showTab('custom')}
+                        className="inline-flex items-center gap-gutter-xs min-h-10 px-gutter-md py-gutter-sm rounded bg-light-secondary-container text-light-on-secondary-container border border-light-on-surface shadow-[2px_2px_0px_0px_#181C1E] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_#181C1E] active:translate-x-0 active:translate-y-0 active:shadow-none transition-transform duration-state-change ease-state-change font-label text-label-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+                      >
+                        <Icon name="autoAwesome" size={18} />
+                        <span>Create custom palette</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={clearAll}
+                        className="min-h-10 px-gutter-md py-gutter-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+                      >
+                        Clear all filters
+                      </button>
+                    </div>
                   </div>
                 )}
               </section>
