@@ -18,8 +18,8 @@ export default function ContrastMatrix({ colors }: { colors: WadaColor[] }) {
         </tr>
       </thead>
       <tbody>
-        {pairs.map(({ a, b, ratio }) => (
-          <tr key={`${a.name}-${b.name}`}>
+        {pairs.map(({ a, b, ratio }, index) => (
+          <tr key={index}>
             <th scope="row">{a.name} / {b.name}</th>
             <td className="ratio">{ratioText(ratio)} : 1</td>
             <td><span className={`badge tier-${tier(ratio)}`}>{label(tier(ratio))}</span></td>

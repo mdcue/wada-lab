@@ -98,7 +98,7 @@ export default function SavedDesk({
                       className="flex flex-1 items-center gap-gutter-sm text-left min-h-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary"
                     >
                       <span className="flex h-10 min-w-16 rounded-sm overflow-hidden border border-light-outline dark:border-dark-outline" aria-hidden="true">
-                        {colors.map((color) => <span key={color.name} className="flex-1" style={{ backgroundColor: color.hex }} />)}
+                        {colors.map((color, index) => <span key={index} className="flex-1" style={{ backgroundColor: color.hex }} />)}
                       </span>
                       <span className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">{title}</span>
                       <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{item.kind === 'plate' ? '1933 plate' : 'Custom mix'}</span>
