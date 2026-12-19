@@ -1,51 +1,52 @@
-import { useState } from 'react';
 import { collectionNames, colorsByCollection, combosByColor } from '../lib/data';
 
-export default function ColourIndex({ onOpen }: { onOpen: (id: number) => void }) {
-  const [selected, setSelected] = useState<string | null>(null);
-  const selectedCombos = selected ? (combosByColor.get(selected) ?? []) : [];
-
+export default function ColourIndex({
+  selected,
+  onChoose,
+}: {
+  selected: string | null;
+  onChoose: (name: string) => void;
+}) {
   return (
-    <div className="colour-index">
-      <div className="section-head">
-        <h2>Colours index</h2>
-        <p>All 159 colours, grouped by the six swatch collections in the source data. Choose one to see where it appears.</p>
+    <div className="flex flex-col gap-gutter-lg">
+      <div>
+        <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">All 159 Sanzo Wada colours</h2>
+        <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-gutter-xs">
+          Grouped by swatch collection. Click any colour to see its combinations in the Combinations tab.
+        </p>
       </div>
       {collectionNames.map((name, index) => (
-        <section key={name} className="collection">
-          <h3>{name}</h3>
-          <div className="colour-chips">
-            {(colorsByCollection.get(index) ?? []).map((color) => (
-              <button
-                key={color.name}
-                type="button"
-                className={`colour-chip${selected === color.name ? ' is-selected' : ''}`}
-                onClick={() => setSelected(color.name)}
-                aria-pressed={selected === color.name}
-              >
-                <span className="colour-chip-swatch" style={{ backgroundColor: color.hex }} aria-hidden="true" />
-                <span className="colour-chip-name">{color.name}</span>
-                <code>{color.hex}</code>
-              </button>
-            ))}
+        <section key={name} aria-label={name} className="flex flex-col gap-gutter-sm">
+          <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+            {name} <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">({(colorsByCollection.get(index) ?? []).length})</span>
+          </h3>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-gutter-sm">
+            {(colorsByCollection.get(index) ?? []).map((color) => {
+              const plates = combosByColor.get(color.name)?.length ?? 0;
+              const active = selected === color.name;
+              return (
+                <button
+                  key={color.name}
+                  type="button"
+                  onClick={() => onChoose(color.name)}
+                  aria-pressed={active}
+                  className={`flex flex-col gap-gutter-xs min-h-10 rounded border p-gutter-sm text-left transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary ${
+                    active
+                      ? 'border-2 border-light-on-surface dark:border-dark-outline bg-light-secondary-container text-light-on-secondary-container shadow-[2px_2px_0px_0px_#181C1E]'
+                      : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low hover:border-light-on-surface dark:hover:border-dark-outline'
+                  }`}
+                >
+                  <span className="w-full h-10 rounded-sm border border-light-outline dark:border-dark-outline" style={{ backgroundColor: color.hex }} aria-hidden="true" />
+                  <span className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface leading-tight">{color.name}</span>
+                  <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {color.hex} · {plates} {plates === 1 ? 'plate' : 'plates'}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </section>
       ))}
-      {selected && (
-        <section className="colour-combos">
-          <h3>{selected} · {selectedCombos.length} combinations</h3>
-          <div className="combo-links">
-            {selectedCombos.map((combo) => (
-              <button key={combo.id} type="button" className="combo-link" onClick={() => onOpen(combo.id)}>
-                <span className="swatches" aria-hidden="true">
-                  {combo.colors.map((color) => <span key={color.name} style={{ backgroundColor: color.hex }} />)}
-                </span>
-                #{String(combo.id).padStart(3, '0')}
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
     </div>
   );
 }
