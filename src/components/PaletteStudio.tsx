@@ -141,8 +141,8 @@ export default function PaletteStudio({
           Values come from colors.json. Copy buttons use the original hex, not a simulation.
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
-          {colors.map((color) => (
-            <div key={color.name} className="flex items-center gap-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-sm">
+          {colors.map((color, index) => (
+            <div key={`${color.name}-${index}`} className="flex items-center gap-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-sm">
               <span className="w-10 h-10 rounded-sm border border-light-outline dark:border-dark-outline shrink-0" style={{ backgroundColor: visible(color.hex) }} aria-hidden="true" />
               <div className="min-w-0 flex-1">
                 <p className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface truncate">{color.name}</p>
@@ -200,7 +200,7 @@ export default function PaletteStudio({
                   onChange={(event) => setOverrides((prev) => ({ ...prev, [name]: event.target.value }))}
                   className="bg-transparent font-body text-body-sm text-light-on-surface dark:text-dark-on-surface border-b border-light-outline-variant dark:border-dark-outline-variant focus:outline-light-primary"
                 >
-                  {colors.map((color) => <option key={color.name} value={color.name}>{color.name}</option>)}
+                  {colors.map((color, index) => <option key={`${color.name}-${index}`} value={color.name}>{color.name}</option>)}
                 </select>
               </label>
               <code className="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">{roles[name].hex}</code>
