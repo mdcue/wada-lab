@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
+import ColourIndex from './components/ColourIndex';
 import DetailDialog from './components/DetailDialog';
 import Filters from './components/Filters';
 import Grid from './components/Grid';
 import { Icon } from './components/Icon';
 import SavedDesk, { savedKey } from './components/SavedDesk';
+import WheelStudio from './components/WheelStudio';
 import type { Mode } from './lib/color';
 import {
   collectionNames,
@@ -85,6 +87,8 @@ export default function App() {
   });
   const [selectedSaved, setSelectedSaved] = useState<string | null>(null);
   const [builderNote, setBuilderStub] = useState(false);
+  const [builderPick, setBuilderPick] = useState<string | null>(null);
+  const [selectedColor, setSelectedColor] = useState<string | null>(null);
   const [linkCopied, setLinkCopied] = useState(false);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
@@ -265,6 +269,26 @@ export default function App() {
     setBuilderStub(true);
   };
 
+  const showWheelCombos = (hex: string) => {
+    setFilters((current) => ({ ...current, query: hex }));
+    setTab('combinations');
+    setDialogId(null);
+  };
+
+  const makeCustom = (hex: string) => {
+    setBuilderPick(hex);
+    setBuilderStub(false);
+    setTab('custom');
+    setDialogId(null);
+  };
+
+  const chooseColor = (name: string) => {
+    setSelectedColor(name);
+    setFilters({ ...emptyFilters, query: name });
+    setTab('combinations');
+    setDialogId(null);
+  };
+
   const removeSaved = (key: string) => {
     setSaved((current) => current.filter((item) => savedKey(item) !== key));
     setSelectedSaved(null);
@@ -340,7 +364,7 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => { setBuilderStub(false); showTab('custom'); }}
+              onClick={() => { setBuilderStub(false); setBuilderPick(null); showTab('custom'); }}
               className={`${actionClass} bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface`}
             >
               <Icon name="addCircle" size={18} />
@@ -371,6 +395,7 @@ export default function App() {
 
       <main className="max-w-[1440px] w-full mx-auto px-gutter-md sm:px-page-margin py-gutter-lg">
         <div id="panel-combinations" role="tabpanel" aria-labelledby="tab-combinations" hidden={tab !== 'combinations'}>
+          <WheelStudio onShowCombos={showWheelCombos} onMakeCustom={makeCustom} builderPick={builderPick} />
           <div className="grid grid-cols-1 lg:grid-cols-[272px_1fr] gap-gutter-lg items-start">
             <Filters filters={filters} onChange={setFilters} dead={dead} onClear={clearAll} />
             <section className="flex flex-col gap-gutter-md min-w-0" aria-label="Combinations">
@@ -434,7 +459,7 @@ export default function App() {
                   <div className="flex flex-wrap items-center justify-center gap-gutter-sm">
                     <button
                       type="button"
-                      onClick={() => { setBuilderStub(false); showTab('custom'); }}
+                      onClick={() => { setBuilderStub(false); setBuilderPick(null); showTab('custom'); }}
                       className="inline-flex items-center gap-gutter-xs min-h-10 px-gutter-md py-gutter-sm rounded bg-light-secondary-container text-light-on-secondary-container border border-light-on-surface shadow-[2px_2px_0px_0px_#181C1E] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_#181C1E] active:translate-x-0 active:translate-y-0 active:shadow-none transition-transform duration-state-change ease-state-change font-label text-label-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
                     >
                       <Icon name="autoAwesome" size={18} />
@@ -455,7 +480,7 @@ export default function App() {
         </div>
 
         <div id="panel-colours" role="tabpanel" aria-labelledby="tab-colours" hidden={tab !== 'colours'}>
-          <Placeholder title="Colours index" text="The 159 Wada colours will be listed here. This tab is a placeholder for now." />
+          <ColourIndex selected={selectedColor} onChoose={chooseColor} />
         </div>
         <div id="panel-saved" role="tabpanel" aria-labelledby="tab-saved" hidden={tab !== 'saved'}>
           <SavedDesk items={saved} selectedKey={selectedSaved} onSelect={setSelectedSaved} onRemove={removeSaved} />
@@ -465,6 +490,11 @@ export default function App() {
             {builderNote && (
               <p role="status" className="rounded border-2 border-light-primary dark:border-dark-primary bg-light-surface-container-low dark:bg-dark-surface-container p-gutter-md font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
                 Lock &amp; tweak is a stub until the Custom Builder is built. The plate stays saved in the Export Desk.
+              </p>
+            )}
+            {builderPick && (
+              <p role="status" className="rounded border-2 border-light-primary dark:border-dark-primary bg-light-surface-container-low dark:bg-dark-surface-container p-gutter-md font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
+                Slot 1 locked: <span className="font-mono text-mono-sm">{builderPick}</span>. The Colour Builder will open with this pick.
               </p>
             )}
             <Placeholder title="Custom Builder" text="The palette workshop will live here. This tab is a placeholder for now." />
