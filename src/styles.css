@@ -33,8 +33,13 @@ code { font-family: var(--font-mono); }
   min-height: 100vh;
   background-color: var(--bg);
   color: var(--text);
-  transition: background-color 180ms ease, color 180ms ease;
+  /* Text switches immediately: a delayed colour change would leave dark text on a dark surface. */
+  transition: background-color 180ms ease;
 }
+
+/* Explicit on-primary text: `color: inherit` on buttons otherwise wins in dev. */
+.app[data-chrome='paper'] .text-light-on-primary { color: var(--color-light-on-primary); }
+.app[data-chrome='ink'] .text-light-on-primary { color: var(--color-dark-on-primary); }
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
