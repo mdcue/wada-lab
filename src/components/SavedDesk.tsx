@@ -46,7 +46,7 @@ export default function SavedDesk({
     const ratios = colors.flatMap((a, index) => colors.slice(index + 1).map((b) => contrast(a.hex, b.hex)));
     const best = ratios.length ? Math.max(...ratios) : 0;
     return {
-      title: combo ? `Plate #${String(combo.id).padStart(3, '0')}` : (selected.kind === 'custom' ? selected.title : 'Saved palette'),
+      title: combo ? `Plate #${String(combo.id).padStart(3, '0')}` : (selected.kind === 'custom' ? selected.title : 'Saved plate'),
       subtitle: combo ? `${combo.colors.map((color) => color.name).join(' · ')} · ${colors.length} colours` : `${colors.length} colours`,
       kind: selected.kind === 'plate' ? '1933 plate' : 'Custom mix',
       rating: tier(best),
@@ -60,10 +60,10 @@ export default function SavedDesk({
       <div className="flex flex-wrap items-center justify-between gap-gutter-md">
         <div>
           <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-            Saved Palettes &amp; Export Desk
+            Saved &amp; Export desk
           </h2>
           <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-gutter-xs">
-            Saved plates and custom mixes, with tokens ready to copy.
+            Saved plates and custom mixes, with export tokens below.
           </p>
         </div>
         <div role="group" aria-label="Filter saved palettes" className="flex flex-wrap gap-gutter-xs">
@@ -75,7 +75,7 @@ export default function SavedDesk({
 
       {items.length === 0 ? (
         <div className="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl">
-          <p className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Nothing saved yet.</p>
+          <p className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Nothing saved yet</p>
           <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-gutter-xs">
             Save a plate from the Combinations tab and it will appear here.
           </p>
@@ -87,7 +87,7 @@ export default function SavedDesk({
               const key = savedKey(item);
               const combo = item.kind === 'plate' ? comboById.get(item.id) : undefined;
               const colors = combo?.colors ?? (item.kind === 'custom' ? item.colors : []);
-              const title = combo ? `Plate #${String(combo.id).padStart(3, '0')}` : (item.kind === 'custom' ? item.title : 'Saved palette');
+              const title = combo ? `Plate #${String(combo.id).padStart(3, '0')}` : (item.kind === 'custom' ? item.title : 'Saved plate');
               return (
                 <li key={key}>
                   <div className={`flex flex-wrap items-center gap-gutter-sm rounded border p-gutter-sm ${selected && savedKey(selected) === key ? 'border-2 border-light-on-surface dark:border-dark-outline bg-light-surface-container-low dark:bg-dark-surface-container' : 'border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-low'}`}>

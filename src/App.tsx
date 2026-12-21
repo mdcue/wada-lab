@@ -52,7 +52,7 @@ const searchKindNames: Record<string, string> = {
 
 function searchHint(query: string) {
   const { kind } = parseSearch(query);
-  return `We read that as ${searchKindNames[kind]}. Try a plate number like #014, a hex value, or a colour name.`;
+  return `Read as ${searchKindNames[kind]}. Try #014, a hex value, or a colour name.`;
 }
 
 function Placeholder({ title, text }: { title: string; text: string }) {
@@ -369,7 +369,7 @@ export default function App() {
                 type="search"
                 aria-label="Search hex, plate number, or colour name"
                 placeholder="Search hex, #014, or name..."
-                title="1 to 3 digits find a plate; an all-digit hex needs 4 or more digits; otherwise we search colour names."
+                title="1 to 3 digits find a plate; an all-digit hex needs 4 or more digits; anything else is read as a colour name."
                 value={filters.query}
                 onChange={(event) => {
                   setTab('combinations');
@@ -478,7 +478,7 @@ export default function App() {
                       No Wada plates match all those filters
                     </h2>
                     <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-gutter-xs">
-                      Wada's 1933 book doesn't have every hue. {filters.query.trim() ? searchHint(filters.query) : 'Build your own custom palette, or clear the filters.'}
+                      Wada's 1933 book doesn't have every hue. {filters.query.trim() ? searchHint(filters.query) : 'Create a custom plate, or clear the filters.'}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center justify-center gap-gutter-sm">

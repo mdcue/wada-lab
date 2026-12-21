@@ -229,7 +229,7 @@ export default function WheelStudio({
             <div>
               <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Pick any colour on the wheel</h2>
               <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">
-                No hex codes needed—tap the wheel to find the closest Sanzo Wada ink and every plate it appears in.
+                No hex codes needed · tap the wheel to find the closest Sanzo Wada ink and every plate it appears in.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-gutter-md p-gutter-md rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
@@ -272,7 +272,7 @@ export default function WheelStudio({
 
           <div className="flex flex-col gap-gutter-sm shrink-0">
             <button type="button" aria-pressed={applied} onClick={showCombos} className="font-label text-label-lg inline-flex items-center justify-center gap-gutter-sm min-h-10 px-gutter-md py-gutter-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border border-light-on-surface dark:border-dark-outline shadow-[2px_2px_0px_0px_#181C1E] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_#181C1E] active:translate-x-0 active:translate-y-0 active:shadow-none transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
-              <Icon name="filterAlt" size={18} /> Show matching combos
+              <Icon name="filterAlt" size={18} /> Filter plates
             </button>
             <button type="button" onClick={() => onMakeCustom(hex)} className={segmentClass(builderPick === hex)}>
               <Icon name="autoAwesome" size={18} /> Make custom from pick
