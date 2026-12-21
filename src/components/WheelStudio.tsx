@@ -52,6 +52,14 @@ const segmentClass = (active: boolean) =>
       : 'bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface hover:text-light-on-surface dark:hover:text-dark-on-surface'
   }`;
 
+/** The wheel's filter is a toggle: raised and filled while it is on, quiet while it is off. */
+const filterButtonClass = (active: boolean) =>
+  `font-label text-label-lg inline-flex items-center justify-center gap-gutter-sm min-h-10 px-gutter-md py-gutter-sm rounded border transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary ${
+    active
+      ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-light-on-surface dark:border-dark-outline shadow-[2px_2px_0px_0px_#181C1E] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_#181C1E] active:translate-x-0 active:translate-y-0 active:shadow-none'
+      : 'bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface hover:text-light-on-surface dark:hover:text-dark-on-surface'
+  }`;
+
 export default function WheelStudio({
   onShowCombos,
   onMakeCustom,
@@ -65,11 +73,14 @@ export default function WheelStudio({
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [pick, setPick] = useState<Pick>({ hue: 188, sat: 78, tone: 48 });
+  const [typedHex, setTypedHex] = useState<string | null>(null);
   const [hexInput, setHexInput] = useState('#0093a5');
   const [collapsed, setCollapsed] = useState(false);
   const [announcement, setAnnouncement] = useState('');
 
-  const hex = useMemo(() => rgbToHex(hslToRgb(pick.hue, pick.sat, pick.tone)), [pick]);
+  const wheelHex = useMemo(() => rgbToHex(hslToRgb(pick.hue, pick.sat, pick.tone)), [pick]);
+  // A typed hex is shown and matched exactly; the wheel and the tone slider hand control back to HSL.
+  const hex = typedHex ?? wheelHex;
   const match = useMemo(() => findClosestInk(hex, allColors), [hex]);
   const label = closenessLabel(match.distance);
 
@@ -101,7 +112,7 @@ export default function WheelStudio({
       }
     }
     context.putImageData(image, 0, 0);
-  }, [pick.tone]);
+  }, [pick.tone, collapsed]);
 
   useEffect(() => {
     setAnnouncement(`Closest ink: ${match.color.name}, ${label.toLowerCase()} at ${match.distance.toFixed(1)}`);
@@ -113,6 +124,7 @@ export default function WheelStudio({
     const dy = ((event.clientY - rect.top) / rect.height) * 2 - 1;
     const hue = Math.round(((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360);
     const sat = Math.max(0, Math.min(100, Math.round(Math.hypot(dx, dy) * 100)));
+    setTypedHex(null);
     setPick((current) => ({ ...current, hue, sat }));
   };
 
@@ -124,6 +136,7 @@ export default function WheelStudio({
     const delta = deltas[event.key];
     if (!delta) return;
     event.preventDefault();
+    setTypedHex(null);
     setPick((current) => ({
       ...current,
       hue: (current.hue + delta[0] + 360) % 360,
@@ -133,8 +146,10 @@ export default function WheelStudio({
 
   const applyHex = (value: string) => {
     setHexInput(value);
-    if (/^#[0-9a-f]{6}$/i.test(value)) setPick(hexToHsl(value.toLowerCase()));
-    else setAnnouncement('Enter a six-digit hex code, like #0093a5.');
+    if (/^#[0-9a-f]{6}$/i.test(value)) {
+      setTypedHex(value.toLowerCase());
+      setPick(hexToHsl(value.toLowerCase()));
+    } else setAnnouncement('Enter a six-digit hex code, like #0093a5.');
   };
 
   /** The filter is just the search box holding the nearest ink's name, so the one pill in the results row owns it. */
@@ -152,6 +167,7 @@ export default function WheelStudio({
   };
 
   const reset = () => {
+    setTypedHex(null);
     setPick({ hue: 188, sat: 78, tone: 48 });
     onShowCombos('');
     setAnnouncement('Wheel reset.');
@@ -160,7 +176,7 @@ export default function WheelStudio({
   const cursorLeft = 80 + Math.cos((pick.hue * Math.PI) / 180) * (pick.sat / 100) * 80;
   const cursorTop = 80 + Math.sin((pick.hue * Math.PI) / 180) * (pick.sat / 100) * 80;
   return (
-    <section aria-label="Colour wheel studio" className="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md sm:p-gutter-lg shadow-[3px_3px_0px_0px_rgba(24,28,30,0.08)] flex flex-col gap-gutter-md">
+    <section aria-label="Colour wheel studio" className="mb-gutter-lg rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md sm:p-gutter-lg shadow-[3px_3px_0px_0px_rgba(24,28,30,0.08)] flex flex-col gap-gutter-md">
       <p role="status" aria-live="polite" className="sr-only">{announcement}</p>
       {collapsed ? (
         <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
@@ -173,7 +189,7 @@ export default function WheelStudio({
             </div>
           </div>
           <div className="flex items-center gap-gutter-xs flex-wrap">
-            <button type="button" className={segmentClass(true)} onClick={showCombos}>
+            <button type="button" aria-pressed={applied} className={segmentClass(applied)} onClick={showCombos}>
               <Icon name="filterAlt" size={16} /> Filter plates
             </button>
             <button type="button" className={segmentClass(false)} onClick={() => setCollapsed(false)}>
@@ -207,8 +223,12 @@ export default function WheelStudio({
                 min={18}
                 max={85}
                 value={pick.tone}
-                onChange={(event) => setPick((current) => ({ ...current, tone: Number(event.target.value) }))}
+                onChange={(event) => {
+                  setTypedHex(null);
+                  setPick((current) => ({ ...current, tone: Number(event.target.value) }));
+                }}
                 aria-label="Adjust colour lightness"
+                style={{ background: `linear-gradient(to right, hsl(${pick.hue} ${pick.sat}% 18%), hsl(${pick.hue} ${pick.sat}% 50%), hsl(${pick.hue} ${pick.sat}% 85%))` }}
                 className="wada-slider w-full border border-light-outline-variant"
               />
             </div>
@@ -260,7 +280,10 @@ export default function WheelStudio({
                 <button
                   key={dot.label}
                   type="button"
-                  onClick={() => setPick(hexToHsl(dot.hex))}
+                  onClick={() => {
+                    setTypedHex(null);
+                    setPick(hexToHsl(dot.hex));
+                  }}
                   aria-label={`Try ${dot.label}`}
                   title={dot.label}
                   className="w-6 h-6 rounded-full border border-light-on-surface hover:scale-110 transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary"
@@ -271,7 +294,7 @@ export default function WheelStudio({
           </div>
 
           <div className="flex flex-col gap-gutter-sm shrink-0">
-            <button type="button" aria-pressed={applied} onClick={showCombos} className="font-label text-label-lg inline-flex items-center justify-center gap-gutter-sm min-h-10 px-gutter-md py-gutter-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border border-light-on-surface dark:border-dark-outline shadow-[2px_2px_0px_0px_#181C1E] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_#181C1E] active:translate-x-0 active:translate-y-0 active:shadow-none transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
+            <button type="button" aria-pressed={applied} onClick={showCombos} className={filterButtonClass(applied)}>
               <Icon name="filterAlt" size={18} /> Filter plates
             </button>
             <button type="button" onClick={() => onMakeCustom(hex)} className={segmentClass(builderPick === hex)}>

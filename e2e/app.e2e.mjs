@@ -294,6 +294,76 @@ describe('colour wheel', () => {
       const text = await page.$eval('section[aria-label="Colour wheel studio"]', (s) => s.textContent);
       assert.match(text, /Nearest ink|Nothing close/);
     }));
+
+  it('keeps the wheel drawn after collapsing and expanding', () =>
+    withPage({}, async (page) => {
+      const canvasSelector = 'section[aria-label="Colour wheel studio"] canvas';
+      const centreAlpha = () => page.$eval(canvasSelector, (c) => c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data[3]);
+      assert.equal(await centreAlpha(), 255, 'the wheel is painted on first render');
+      await pressButton(page, 'Collapse');
+      await settle(150);
+      assert.equal(await page.$(canvasSelector), null, 'collapsing removes the canvas');
+      await pressButton(page, 'Expand wheel');
+      await settle(150);
+      assert.equal(await centreAlpha(), 255, 'the remounted canvas is painted again');
+    }));
+
+  it('shows and uses a typed hex exactly, and the wheel or Tone changes it again', () =>
+    withPage({}, async (page) => {
+      const hexField = 'input[aria-label="Enter a hex colour"]';
+      const hexValue = () => page.$eval(hexField, (i) => i.value);
+      const box = await page.$eval('section[aria-label="Colour wheel studio"] canvas', (c) => {
+        const r = c.getBoundingClientRect();
+        return { x: r.x, y: r.y, w: r.width, h: r.height };
+      });
+      await typeInto(page, hexField, '#123456');
+      await settle(150);
+      assert.equal(await hexValue(), '#123456', 'a valid typed hex is shown as typed');
+      const painted = await page.evaluate(() => [...document.querySelectorAll('section[aria-label="Colour wheel studio"] [style*="background-color"]')].map((el) => getComputedStyle(el).backgroundColor));
+      assert.ok(painted.includes('rgb(18, 52, 86)'), `a swatch paints #123456 exactly, got ${painted.join(', ')}`);
+      await page.mouse.click(box.x + box.w * 0.75, box.y + box.h * 0.4);
+      await settle(200);
+      assert.notEqual(await hexValue(), '#123456', 'moving the wheel updates the hex');
+      await typeInto(page, hexField, '#123456');
+      await settle(150);
+      assert.equal(await hexValue(), '#123456');
+      await page.focus('input[aria-label="Adjust colour lightness"]');
+      await page.keyboard.press('ArrowRight');
+      await settle(150);
+      assert.notEqual(await hexValue(), '#123456', 'moving Tone updates the hex');
+      await typeInto(page, hexField, '#123456');
+      await settle(150);
+      await pressButton(page, 'Make custom from pick');
+      await settle(250);
+      assert.equal(await page.$eval('input[aria-label="Slot 1 hex"]', (i) => i.value), '#123456', 'the custom builder gets the typed hex, not an HSL rounding of it');
+    }));
+
+  it('makes both Filter plates buttons look different on and off with aria-pressed', () =>
+    withPage({}, async (page) => {
+      const look = () => page.evaluate(() => {
+        const button = [...document.querySelectorAll('section[aria-label="Colour wheel studio"] button')].find((b) => b.textContent.trim() === 'Filter plates');
+        const cs = getComputedStyle(button);
+        return { pressed: button.getAttribute('aria-pressed'), bg: cs.backgroundColor, border: cs.borderColor, shadow: cs.boxShadow };
+      });
+      const away = async () => { await page.mouse.move(2, 2); await settle(300); };
+      const off = await look();
+      assert.equal(off.pressed, 'false');
+      await pressButton(page, 'Filter plates');
+      await away();
+      const on = await look();
+      assert.equal(on.pressed, 'true');
+      assert.notDeepEqual(on, off, 'the expanded button looks different when the filter is on');
+      await pressButton(page, 'Collapse');
+      await away();
+      const compactOn = await look();
+      assert.equal(compactOn.pressed, 'true', 'the collapsed button reports the active filter');
+      await pressButton(page, 'Filter plates');
+      await away();
+      const compactOff = await look();
+      assert.equal(compactOff.pressed, 'false');
+      assert.notDeepEqual(compactOn, compactOff, 'the collapsed button looks different when the filter is off');
+      assert.equal(await shownCount(page), 348, 'pressing the collapsed button clears the filter');
+    }));
 });
 
 describe('custom builder', () => {
