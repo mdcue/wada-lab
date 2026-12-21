@@ -9,6 +9,7 @@ import { Icon } from './components/Icon';
 import SavedDesk, { savedKey } from './components/SavedDesk';
 import WheelStudio from './components/WheelStudio';
 import type { Mode } from './lib/color';
+import { applyTheme, readTheme, switchTheme, writeTheme } from './lib/theme';
 import {
   collectionNames,
   combos,
@@ -21,11 +22,9 @@ import {
 } from './lib/data';
 import { MAX_CUSTOM } from './lib/builder';
 import { filterCombos, toggleIn, toggleTone } from './lib/filter';
-import { buildHash, parseHash, type Tab } from './lib/hash';
+import { buildHash, parseHash, type Tab, type Theme } from './lib/hash';
 import { loadSaved, SAVED_KEY, saveSaved, type SavedItem } from './lib/saved';
 import { parseSearch } from './lib/search';
-
-type Chrome = 'paper' | 'ink';
 
 const tabs: Array<{ id: Tab; label: string }> = [
   { id: 'combinations', label: 'Combinations' },
@@ -33,14 +32,6 @@ const tabs: Array<{ id: Tab; label: string }> = [
   { id: 'saved', label: 'Saved & Export' },
   { id: 'custom', label: 'Custom Builder' },
 ];
-
-function readChrome(): Chrome {
-  try {
-    return localStorage.getItem('wada-lab:v1:theme') === 'ink' ? 'ink' : 'paper';
-  } catch {
-    return 'paper';
-  }
-}
 
 const tabClass = (active: boolean) =>
   `px-gutter-sm sm:px-gutter-md py-gutter-xs rounded-full font-label text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary ${
@@ -77,8 +68,11 @@ export default function App() {
   const initial = parseHash(window.location.hash);
   const [tab, setTab] = useState<Tab>(initial.tab);
   const [dialogId, setDialogId] = useState<number | null>(initial.plate);
-  const [mode, setMode] = useState<Mode>(initial.mode);
-  const [chrome, setChrome] = useState<Chrome>(readChrome);
+  const [chrome, setChrome] = useState<Theme>(() => initial.theme ?? readTheme());
+  // The Light and Dark preview inside a plate follows the app theme unless the link says otherwise.
+  const [mode, setMode] = useState<Mode>(() =>
+    /[#&]mode=/.test(window.location.hash) ? initial.mode : chrome === 'ink' ? 'dark' : 'light',
+  );
   const [filters, setFilters] = useState<FilterState>(emptyFilters);
   const [saved, setSaved] = useState<SavedItem[]>(() => {
     try {
@@ -108,21 +102,18 @@ export default function App() {
   }, [saved]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('wada-lab:v1:theme', chrome);
-    } catch {
-      // Storage can be blocked; the choice still applies for this session.
-    }
+    applyTheme(chrome);
+    writeTheme(chrome);
   }, [chrome]);
 
   useEffect(() => {
-    const hash = buildHash({ tab, plate: dialogId, mode });
+    const hash = buildHash({ tab, plate: dialogId, mode, theme: chrome });
     const current = window.location.hash.replace(/^#/, '');
     if (current !== hash.replace(/^#/, '')) {
       const base = `${window.location.pathname}${window.location.search}`;
       history.replaceState(null, '', `${base}${hash}`);
     }
-  }, [tab, dialogId, mode]);
+  }, [tab, dialogId, mode, chrome]);
 
   useEffect(() => {
     const handle = () => {
@@ -130,6 +121,7 @@ export default function App() {
       setTab(next.tab);
       setDialogId(next.plate);
       setMode(next.mode);
+      if (next.theme) setChrome(next.theme);
     };
     window.addEventListener('hashchange', handle);
     return () => window.removeEventListener('hashchange', handle);
@@ -233,7 +225,7 @@ export default function App() {
 
   const share = async () => {
     if (dialogId === null) return;
-    const url = `${window.location.origin}${window.location.pathname}${window.location.search}${buildHash({ tab: 'combinations', plate: dialogId, mode })}`;
+    const url = `${window.location.origin}${window.location.pathname}${window.location.search}${buildHash({ tab: 'combinations', plate: dialogId, mode, theme: chrome })}`;
     try {
       await navigator.clipboard.writeText(url);
       setLinkCopied(true);
@@ -322,8 +314,15 @@ export default function App() {
 
   const selectedCombo = dialogId !== null ? comboById.get(dialogId) : undefined;
 
+  const toggleTheme = () => {
+    switchTheme(chrome === 'paper' ? 'ink' : 'paper', (next) => {
+      setChrome(next);
+      setMode(next === 'ink' ? 'dark' : 'light');
+    });
+  };
+
   return (
-    <div className={`app wada-desk-bg${chrome === 'ink' ? ' dark' : ''}`} data-chrome={chrome}>
+    <div className="app wada-desk-bg min-h-screen">
       <header className="sticky top-0 z-30 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-b border-light-outline-variant dark:border-dark-outline-variant">
         <div className="max-w-[1440px] mx-auto px-gutter-md sm:px-page-margin py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
           <div className="flex items-center gap-gutter-md lg:gap-gutter-lg flex-wrap">
@@ -408,9 +407,9 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => setChrome(chrome === 'paper' ? 'ink' : 'paper')}
+              onClick={toggleTheme}
               aria-label="Switch between Paper and Ink theme"
-              className="inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-gutter-sm rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface dark:hover:border-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary"
+              className="inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-gutter-sm min-h-10 rounded font-label text-label-lg bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface dark:hover:border-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary"
             >
               <Icon name="contrast" size={18} />
               <span className="font-label text-label-lg">{chrome === 'paper' ? 'Paper' : 'Ink'}</span>
@@ -536,8 +535,8 @@ export default function App() {
         />
       )}
 
-      <footer className="footer">
-        <p>
+      <footer className="mt-gutter-xl flex flex-wrap justify-between gap-gutter-md px-gutter-md sm:px-page-margin py-gutter-lg border-t border-light-outline-variant dark:border-dark-outline-variant font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <p className="max-w-3xl">
           Data from <em>A Dictionary of Color Combinations</em> by Sanzo Wada. Screen colours are approximations of
           printed ink. Collection names describe the colours; they are not titles from the book.
         </p>
