@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { ratioText, type Combo, type Mode } from '../lib/color';
 import { Icon } from './Icon';
 import PaletteStudio from './PaletteStudio';
+import { useFloatingDialog } from './useFloatingDialog';
 
 const tierLabel = (value: string) => (value === 'large' ? 'Large' : value === 'none' ? 'None' : value);
 
@@ -30,11 +31,9 @@ export default function DetailDialog({
   onBuilderStub: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const { onHandlePointerDown, onHandlePointerMove, onHandlePointerUp, onDialogClick } = useFloatingDialog(dialog);
 
   useEffect(() => {
-    const node = dialog.current;
-    if (!node) return;
-    if (!node.open) node.showModal();
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
@@ -48,15 +47,20 @@ export default function DetailDialog({
     <dialog
       ref={dialog}
       onClose={onClose}
-      onClick={(event) => {
-        if (event.target === dialog.current) dialog.current?.close();
-      }}
-      aria-labelledby="studio-title"
-      className="w-[min(1100px,calc(100vw-2rem))] max-h-[90vh] overflow-y-auto rounded-md border-2 border-light-on-surface dark:border-dark-outline bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-gutter-lg text-light-on-surface dark:text-dark-on-surface shadow-[6px_6px_0px_0px_#181C1E]"
+      onClick={onDialogClick}
+      aria-labelledby="plate-dialog-title"
+      className="fixed w-[min(1100px,calc(100vw-1rem))] min-w-[min(380px,calc(100vw-1rem))] h-[min(86vh,820px)] min-h-60 max-w-[calc(100vw-0.5rem)] max-h-[calc(100vh-0.5rem)] overflow-auto resize backdrop:bg-black/45 rounded-md border-2 border-light-on-surface dark:border-dark-outline bg-light-surface-container-lowest dark:bg-dark-surface-container-low p-0 text-light-on-surface dark:text-dark-on-surface shadow-[6px_6px_0px_0px_#181C1E]"
     >
-      <div className="sticky top-0 z-10 -mt-gutter-lg -mx-gutter-lg mb-gutter-lg px-gutter-lg py-gutter-sm bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-sm">
+      <div
+        onPointerDown={onHandlePointerDown}
+        onPointerMove={onHandlePointerMove}
+        onPointerUp={onHandlePointerUp}
+        onPointerCancel={onHandlePointerUp}
+        title="Drag this bar to move the plate. Drag the bottom-right corner to resize it."
+        className="sticky top-0 z-10 px-gutter-lg py-gutter-sm bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-sm cursor-grab active:cursor-grabbing touch-none select-none"
+      >
         <div className="flex flex-wrap items-center gap-gutter-sm">
-          <h2 className="font-headline text-headline-md">Plate #{String(combo.id).padStart(3, '0')}</h2>
+          <h2 id="plate-dialog-title" className="font-headline text-headline-md">Plate #{String(combo.id).padStart(3, '0')}</h2>
           <span className="font-label text-label-sm px-gutter-sm py-0.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant">
             {tierLabel(combo.tier)} · {ratioText(combo.bestContrast)}:1
           </span>
@@ -71,6 +75,7 @@ export default function DetailDialog({
         </button>
       </div>
 
+      <div className="p-gutter-lg">
       <PaletteStudio
         combo={combo}
         colors={combo.colors}
@@ -78,6 +83,7 @@ export default function DetailDialog({
         subtitle="Values come from colors.json. Roles, previews and exports follow the swaps you make."
         mode={mode}
         onModeChange={onModeChange}
+        showTitle={false}
         showBands
         showVision
         actions={
@@ -92,6 +98,7 @@ export default function DetailDialog({
           </>
         }
       />
+      </div>
     </dialog>
   );
 }
