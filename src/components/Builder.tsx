@@ -231,7 +231,7 @@ export default function Builder({
           </p>
         </div>
         <div className="flex flex-wrap gap-gutter-sm">
-          <button type="button" className={segmentClass(false)} onClick={onOpenSaved}>Open Saved</button>
+          <button type="button" className={segmentClass(false)} onClick={onOpenSaved}>Open Saved & Export</button>
           <button
             type="button"
             disabled={savedCount >= MAX_CUSTOM}
@@ -456,7 +456,7 @@ export default function Builder({
                 <button key={item.id} type="button" aria-pressed={vision === item.id} onClick={() => setVision(item.id)} className={segmentClass(vision === item.id)}>{item.label}</button>
               ))}
             </div>
-            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Simulation, approximate. Saved values are unchanged.</p>
+            <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Simulation, approximate. Saved values and exports stay original.</p>
             <div className="flex h-16 rounded overflow-hidden border border-light-outline dark:border-dark-outline">
               {slots.map((slot, index) => <span key={index} className="flex-1" style={{ backgroundColor: visible(slot.hex) }} aria-hidden="true" />)}
             </div>

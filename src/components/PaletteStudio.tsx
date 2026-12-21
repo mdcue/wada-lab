@@ -242,7 +242,7 @@ export default function PaletteStudio({
             <span className="font-label text-label-sm">Badge · {tierLabel(combo?.tier ?? 'none')}</span>
             <h4 className="font-headline text-headline-md mt-gutter-xs">Heading in a real interface</h4>
             <p className="font-body text-body-md mt-gutter-xs">Body text shows how the palette behaves when it carries more than a few words.</p>
-            <button type="button" className="min-h-10 mt-gutter-sm px-gutter-md rounded font-label text-label-sm border" style={{ backgroundColor: 'var(--sp-accent)', color: 'var(--sp-text)' }}>Primary Action</button>
+            <button type="button" className="min-h-10 mt-gutter-sm px-gutter-md rounded font-label text-label-sm border" style={{ backgroundColor: 'var(--sp-accent)', color: 'var(--sp-text)' }}>Primary action</button>
           </div>
         </div>
         <p className="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">Text on background: {ratioText(textRatio)} : 1</p>

@@ -45,7 +45,7 @@ function Chip({
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-gutter-sm">
-      <h2 className="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
+      <h2 className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
         {title}
       </h2>
       <div className="flex flex-wrap gap-gutter-xs">{children}</div>
