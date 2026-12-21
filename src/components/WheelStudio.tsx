@@ -56,8 +56,10 @@ export default function WheelStudio({
   onShowCombos,
   onMakeCustom,
   builderPick,
+  activeQuery,
 }: {
-  onShowCombos: (hex: string) => void;
+  onShowCombos: (name: string) => void;
+  activeQuery: string;
   onMakeCustom: (hex: string) => void;
   builderPick: string | null;
 }) {
@@ -65,7 +67,6 @@ export default function WheelStudio({
   const [pick, setPick] = useState<Pick>({ hue: 188, sat: 78, tone: 48 });
   const [hexInput, setHexInput] = useState('#0093a5');
   const [collapsed, setCollapsed] = useState(false);
-  const [applied, setApplied] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState('');
 
   const hex = useMemo(() => rgbToHex(hslToRgb(pick.hue, pick.sat, pick.tone)), [pick]);
@@ -136,22 +137,22 @@ export default function WheelStudio({
     else setAnnouncement('Enter a six-digit hex code, like #0093a5.');
   };
 
-  const showCombos = () => {
-    // Filter by the nearest ink's name: the picked hex itself is usually not in the book.
-    setApplied(match.color.name);
-    onShowCombos(match.color.name);
-    setAnnouncement(`Showing plates with ${match.color.name}. Remove the search pill to clear.`);
-  };
+  /** The filter is just the search box holding the nearest ink's name, so the one pill in the results row owns it. */
+  const applied = activeQuery !== '' && activeQuery === match.color.name;
 
-  const clearApplied = () => {
-    setApplied(null);
-    onShowCombos('');
-    setAnnouncement('Wheel filter cleared.');
+  const showCombos = () => {
+    if (applied) {
+      onShowCombos('');
+      setAnnouncement('Colour filter cleared.');
+      return;
+    }
+    // Filter by the nearest ink's name: the picked hex itself is usually not in the book.
+    onShowCombos(match.color.name);
+    setAnnouncement(`Showing plates with ${match.color.name}. Press the button again, or remove the search pill, to clear.`);
   };
 
   const reset = () => {
     setPick({ hue: 188, sat: 78, tone: 48 });
-    setApplied(null);
     onShowCombos('');
     setAnnouncement('Wheel reset.');
   };
@@ -270,17 +271,9 @@ export default function WheelStudio({
           </div>
 
           <div className="flex flex-col gap-gutter-sm shrink-0">
-            <button type="button" aria-pressed={applied === match.color.name} onClick={showCombos} className="font-label text-label-lg inline-flex items-center justify-center gap-gutter-sm min-h-10 px-gutter-md py-gutter-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border border-light-on-surface dark:border-dark-outline shadow-[2px_2px_0px_0px_#181C1E] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_#181C1E] active:translate-x-0 active:translate-y-0 active:shadow-none transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
+            <button type="button" aria-pressed={applied} onClick={showCombos} className="font-label text-label-lg inline-flex items-center justify-center gap-gutter-sm min-h-10 px-gutter-md py-gutter-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border border-light-on-surface dark:border-dark-outline shadow-[2px_2px_0px_0px_#181C1E] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_#181C1E] active:translate-x-0 active:translate-y-0 active:shadow-none transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
               <Icon name="filterAlt" size={18} /> Show matching combos
             </button>
-            {applied && (
-              <span className="inline-flex items-center gap-gutter-xs self-start pl-gutter-sm pr-gutter-xs py-0.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm">
-                Wheel: {applied}
-                <button type="button" onClick={clearApplied} aria-label={`Remove ${applied} wheel filter`} className="inline-flex items-center justify-center w-5 h-5 rounded-full hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary">
-                  <Icon name="close" size={14} />
-                </button>
-              </span>
-            )}
             <button type="button" onClick={() => onMakeCustom(hex)} className={segmentClass(builderPick === hex)}>
               <Icon name="autoAwesome" size={18} /> Make custom from pick
             </button>

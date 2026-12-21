@@ -276,9 +276,14 @@ describe('colour wheel', () => {
       await pressButton(page, 'Show matching combos');
       const filtered = await shownCount(page);
       assert.ok(filtered > 0 && filtered < 348, `filters the grid (${filtered})`);
-      assert.ok(await page.$('button[aria-label^="Remove"][aria-label$="wheel filter"]'), 'a removable pill appears');
-      await page.click('button[aria-label^="Remove"][aria-label$="wheel filter"]');
-      assert.equal(await shownCount(page), 348);
+      assert.equal((await page.$$('button[aria-label^="Remove Search"]')).length, 1, 'exactly one removable pill appears');
+      await pressButton(page, 'Show matching combos');
+      assert.equal(await shownCount(page), 348, 'pressing the button again clears the filter');
+      await pressButton(page, 'Show matching combos');
+      await page.click('button[aria-label^="Remove Search"]');
+      assert.equal(await shownCount(page), 348, 'removing the pill clears it too');
+      const pressed = await page.$eval('section[aria-label="Colour wheel studio"]', (section) => [...section.querySelectorAll('button[aria-pressed="true"]')].map((b) => b.textContent.trim()));
+      assert.ok(!pressed.includes('Show matching combos'), 'the button no longer looks pressed once the filter is gone');
     }));
 
   it('says nothing is close for a vivid blue or violet', () =>
