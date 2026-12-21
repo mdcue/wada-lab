@@ -8,8 +8,7 @@ import {
   rgbToHex,
   tier,
   toneTags,
-  type WadaColor,
-} from './color';
+  type WadaColor, normaliseHex } from './color';
 
 const color = (name: string, hex: string): WadaColor => ({
   name,
@@ -107,5 +106,20 @@ describe('derived tone tags', () => {
   it('labels saturated sets vivid and grey sets muted', () => {
     expect(toneTags([color('red', '#ff0000'), color('blue', '#0000ff')]).vivid).toBe(true);
     expect(toneTags([color('grey', '#808080'), color('grey2', '#909090')]).vivid).toBe(false);
+  });
+});
+
+describe('normaliseHex', () => {
+  it('accepts six and three digit codes with or without the hash, in any case', () => {
+    expect(normaliseHex('#0093A5')).toBe('#0093a5');
+    expect(normaliseHex('0093a5')).toBe('#0093a5');
+    expect(normaliseHex(' #abc ')).toBe('#aabbcc');
+    expect(normaliseHex('FFF')).toBe('#ffffff');
+  });
+
+  it('rejects anything that is not a colour', () => {
+    for (const text of ['', '#', '#12', '#1234', '#12345', '#1234567', '#gggggg', 'red', '#12 456', '<script>']) {
+      expect(normaliseHex(text)).toBeNull();
+    }
   });
 });

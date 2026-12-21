@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent, MouseEvent } from 'react';
+import type { KeyboardEvent, PointerEvent } from 'react';
 import { hexToRgb, type WadaColor } from '../lib/color';
 import { closenessLabel, findClosestInk } from '../lib/match';
 import { allColors, collectionNames } from '../lib/data';
@@ -106,7 +106,7 @@ export default function WheelStudio({
     setAnnouncement(`Closest ink: ${match.color.name}, ${label.toLowerCase()} at ${match.distance.toFixed(1)}`);
   }, [match.color.name, match.distance, label]);
 
-  const changeFromPoint = (event: MouseEvent<HTMLCanvasElement>) => {
+  const changeFromPoint = (event: PointerEvent<HTMLCanvasElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
     const dx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     const dy = ((event.clientY - rect.top) / rect.height) * 2 - 1;
@@ -191,10 +191,10 @@ export default function WheelStudio({
                   height={SIZE}
                   tabIndex={0}
                   aria-label="Interactive colour wheel. Arrow keys move hue and saturation; hold Shift for bigger steps."
-                  onMouseDown={changeFromPoint}
-                  onMouseMove={(event) => { if (event.buttons === 1) changeFromPoint(event); }}
+                  onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); changeFromPoint(event); }}
+                  onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) changeFromPoint(event); }}
                   onKeyDown={onWheelKeyDown}
-                  className="w-40 h-40 block cursor-crosshair focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+                  className="w-40 h-40 block cursor-crosshair touch-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
                 />
               </div>
               <span className="pointer-events-none absolute w-5 h-5 -ml-2.5 -mt-2.5 rounded-full border-2 border-light-on-surface bg-light-surface-container-lowest shadow-[1px_1px_0px_0px_#181C1E]" style={{ left: cursorLeft, top: cursorTop }} aria-hidden="true" />
@@ -270,7 +270,7 @@ export default function WheelStudio({
           </div>
 
           <div className="flex flex-col gap-gutter-sm shrink-0">
-            <button type="button" aria-pressed={applied === match.color.name} onClick={showCombos} className="inline-flex items-center justify-center gap-gutter-sm min-h-10 px-gutter-md py-gutter-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border border-light-on-surface dark:border-dark-outline shadow-[2px_2px_0px_0px_#181C1E] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_#181C1E] active:translate-x-0 active:translate-y-0 active:shadow-none transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
+            <button type="button" aria-pressed={applied === match.color.name} onClick={showCombos} className="font-label text-label-lg inline-flex items-center justify-center gap-gutter-sm min-h-10 px-gutter-md py-gutter-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border border-light-on-surface dark:border-dark-outline shadow-[2px_2px_0px_0px_#181C1E] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_#181C1E] active:translate-x-0 active:translate-y-0 active:shadow-none transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
               <Icon name="filterAlt" size={18} /> Show matching combos
             </button>
             {applied && (
@@ -285,10 +285,10 @@ export default function WheelStudio({
               <Icon name="autoAwesome" size={18} /> Make custom from pick
             </button>
             <div className="flex items-center gap-gutter-xs">
-              <button type="button" onClick={reset} className="flex-1 min-h-10 px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+              <button type="button" onClick={reset} className="font-label text-label-lg flex-1 min-h-10 px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
                 Reset
               </button>
-              <button type="button" onClick={() => setCollapsed(true)} aria-label="Collapse colour wheel" className="inline-flex items-center gap-gutter-xs min-h-10 px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+              <button type="button" onClick={() => setCollapsed(true)} aria-label="Collapse colour wheel" className="font-label text-label-lg inline-flex items-center gap-gutter-xs min-h-10 px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
                 <Icon name="expandLess" size={16} /> Collapse
               </button>
             </div>

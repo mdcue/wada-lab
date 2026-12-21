@@ -21,6 +21,14 @@ export type RoleName = 'background' | 'surface' | 'text' | 'accent';
 export type Roles = Record<RoleName, WadaColor>;
 export type Tier = 'AAA' | 'AA' | 'large' | 'none';
 
+/** Accepts #rrggbb, rrggbb, #rgb or rgb (any case) and returns lowercase #rrggbb, or null if it is not a colour. */
+export function normaliseHex(text: string): string | null {
+  const raw = text.trim().replace(/^#/, '');
+  if (/^[0-9a-f]{3}$/i.test(raw)) return '#' + raw.split('').map((digit) => digit + digit).join('').toLowerCase();
+  if (/^[0-9a-f]{6}$/i.test(raw)) return '#' + raw.toLowerCase();
+  return null;
+}
+
 export function hexToRgb(hex: string): [number, number, number] {
   const h = hex.replace('#', '');
   return [
