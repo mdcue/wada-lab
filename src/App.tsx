@@ -420,7 +420,7 @@ export default function App() {
 
       <main className="max-w-[1440px] w-full mx-auto px-gutter-md sm:px-page-margin py-gutter-lg">
         <div id="panel-combinations" role="tabpanel" aria-labelledby="tab-combinations" hidden={tab !== 'combinations'}>
-          <WheelStudio onShowCombos={showWheelCombos} onMakeCustom={makeCustom} builderPick={builderPick} />
+          <WheelStudio onShowCombos={showWheelCombos} onMakeCustom={makeCustom} builderPick={builderPick} activeQuery={filters.query} />
           <div className="grid grid-cols-1 lg:grid-cols-[272px_1fr] gap-gutter-lg items-start">
             <Filters filters={filters} onChange={setFilters} dead={dead} onClear={clearAll} />
             <section className="flex flex-col gap-gutter-md min-w-0" aria-label="Combinations">
