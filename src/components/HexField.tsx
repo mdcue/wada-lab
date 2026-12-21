@@ -49,6 +49,7 @@ export default function HexField({
         // Select the whole code so typing replaces it. Deferred, because the click that focused the field would otherwise collapse the selection.
         requestAnimationFrame(() => field.select());
       }}
+      onClick={(event) => event.currentTarget.select()}
       onChange={(event) => {
         const text = event.target.value;
         setDraft(text);

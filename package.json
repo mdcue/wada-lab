@@ -9,7 +9,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "build:data": "node scripts/build-data.mjs"
+    "build:data": "node scripts/build-data.mjs",
+    "e2e": "npm run build && node --test --test-reporter=spec e2e/app.e2e.mjs",
+    "check": "npm test && npm run e2e && npm audit --omit=dev"
   },
   "dependencies": {
     "@fontsource-variable/edu-vic-wa-nt-hand": "^5.3.1",
@@ -24,6 +26,7 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "puppeteer-core": "^26.3.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~5.7.0",
     "vite": "^6.0.0",
