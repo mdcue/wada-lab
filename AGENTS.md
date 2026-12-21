@@ -11,3 +11,9 @@
 - design/stitch/code.html is the visual reference only (it uses CDNs and sample data): copy the look and behaviour, never its links or its data.
 - Never use innerHTML, dangerouslySetInnerHTML, eval or new Function. Validate everything read from the URL hash or localStorage.
 - Run the tests and a production build before saying anything is done.
+- Run `npm run check` (unit tests, browser tests, production audit) before saying anything is done. Keep it green; add or update tests in `e2e/` when behaviour changes.
+- All styling goes through the tokens in `src/styles/theme.css` and Tailwind classes. Never add unlayered CSS that sets font, colour or size on `button`, `input` or `select`: it silently overrides the design's type classes.
+- Light and dark export tokens come from `src/lib/roles.ts`. Never derive one mode from the other.
+- No native `<input type="color">`: the browser decides where its popup opens. Use the wheel, tone slider, ink tray and `HexField`.
+- The plate dialog is placed and moved by `useFloatingDialog`. Do not rely on the browser's automatic dialog centring: Tailwind's reset removes it.
+
