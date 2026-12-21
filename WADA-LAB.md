@@ -253,7 +253,7 @@ These are planning figures from a prototype, not values to assert exactly in a t
 
 - A wheel drawn on a canvas: hue around the circle, saturation outward. A Tone slider (lightness, 18 to 85) redraws it. Dragging or tapping picks "your pick".
 - A readout: your pick (swatch and hex), an arrow, then the closest Wada ink with its name, hex, collection, the number of plates it appears in, and a closeness label.
-- Quick try dots (five starting colours), Show matching combos (a toggle that filters the grid and adds a removable pill such as "Near Benzol Green"), Make custom from pick (opens the Builder with the pick locked in slot 1), Reset, and Collapse to a one-line bar that keeps the match and the filter button.
+- Quick try dots (five starting colours), Show matching combos (a toggle: the filter is the search box holding the nearest ink's name, so the one pill in the results row, "Search: Benzol Green", owns it; pressing the button again or removing the pill clears it), Make custom from pick (opens the Builder with the pick locked in slot 1), Reset, and Collapse to a one-line bar that keeps the match and the filter button.
 - The Colours tab works from the other side: choosing any of the 159 colours filters the Combinations tab to the plates containing it.
 
 **How the match works.** Convert the pick to Lab (D50) and measure CIEDE2000 to each of the 159 displayed colours, converting their hex the same way so that what you see is matched with what you see. The first draft of the design used a weighted RGB distance, which ranks blues and purples poorly, so the app uses CIEDE2000. Write it by hand in `src/lib/lab.ts` and `src/lib/match.ts`, with no dependency, and test it against these published reference pairs (Sharma, Wu and Dalal), each within 0.0005:
@@ -346,7 +346,7 @@ One search box, three kinds of query, decided by its shape. Trim spaces and igno
 
 A full-page workshop for composing a plate of 2 to 4 colours.
 
-- **Slots.** Each slot has a colour, a name (plain text, up to 40 characters) and a lock. Choosing a slot makes it active. The swatch opens the native colour input. Roles follow slot order: 1 background, 2 text, 3 accent, 4 highlight.
+- **Slots.** Each slot has a colour, a name (plain text, up to 40 characters) and a lock. Choosing a slot makes it active. Choosing a swatch makes that slot active and brings the wheel into view. There is no native colour input: the browser decides where its popup opens (often the top-left of the window), and the wheel, Tone slider, ink tray and hex field already do the job in place. The hex field selects its contents when you click into it, applies a colour as soon as six digits make one, expands three-digit shorthand, and puts the last good colour back if you leave it half-typed. Each row's field edits its own slot. Roles follow slot order: 1 background, 2 text, 3 accent, 4 highlight.
 - **Wheel and Tone slider** edit the active slot. Below them, "Closest 1933 Wada ink" shows the nearest ink (section 4.7) and a Snap button replaces the slot with that ink exactly (its real name and hex).
 - **Wada ink tray.** All 159 colours (the design shows 12), filterable by the six collections. Choosing one fills the active slot.
 - **Harmony modes:** Free mix, Complementary, Triadic and Analogous. They apply to unlocked slots only, from the wheel hue, using hue offsets [0, 180, 30, 210], [0, 120, 240, 60] and [0, 30, 330, 60]. Slot 2 gets the opposite lightness to slot 1 (84 if Tone is under 50, otherwise 20) so the pair has contrast.
@@ -384,7 +384,7 @@ A full-page workshop for composing a plate of 2 to 4 colours.
 
 On load, parse inside `try/catch` and validate every item: plate ids are whole numbers 1 to 348; custom ids match `^c-[a-z0-9]{6,12}$`; title is a string up to 60 characters; 2 to 4 colours, each with a hex matching `^#[0-9a-f]{6}$` and a name up to 40 characters; at most 200 items. Drop anything invalid and keep the rest. Anything that does not parse starts empty and never throws. The theme lives under `wada-lab:v1:theme` and accepts only `paper` or `ink`.
 
-**URL hash.** `#tab=<combinations|colours|saved|custom>&plate=<1 to 348>&mode=<light|dark>`. Parse against that whitelist and ignore everything else. Never put free text or custom plates in the hash. A link with `plate` opens the dialog on that plate. Handle `hashchange`.
+**URL hash.** `#tab=<combinations|colours|saved|custom>&plate=<1 to 348>&mode=<light|dark>&theme=<paper|ink>`. `mode` is the Light or Dark preview inside the plate; `theme` is the whole app. A link that only says `mode=dark` opens everything dark, because that is what people expect. Share links carry both. Parse against that whitelist and ignore everything else. Never put free text or custom plates in the hash. A link with `plate` opens the dialog on that plate. Handle `hashchange`.
 
 **Tests (first):** the loader on valid, corrupted, oversized and hostile data; the hash parser on the same; the export sanitiser on hostile names.
 
@@ -425,6 +425,7 @@ The visual source of truth is **`design/stitch/code.html`**. Open it in a browse
 
 **Detail dialog.** Opens over the grid and is shareable by link (`plate=14`):
 
+- It opens centred. The header can be dragged to move it, the bottom-right corner resizes it, it stays on screen, and only a click on the dimmed backdrop (not its padding or resize corner) closes it. Moving and resizing are pointer extras; everything works without them.
 - Title `Plate #014` with the tier and best-pair ratio.
 - Swatches with name, hex and CMYK, each copyable, labelled with their role, plus Swap roles.
 - Controls: Light or Dark; 60 / 30 / 10 UI specimen or Equal bands; Normal, Protan, Deutan, Mono.
@@ -470,10 +471,10 @@ A contrast audit of the design found every text pairing it uses passes AA in bot
 |---|---|---|
 | Wordmark only | Edu VIC WA NT Hand, 600 to 700 | `@fontsource-variable/edu-vic-wa-nt-hand` |
 | Headlines | Syne, 700 to 800 | `@fontsource-variable/syne` |
-| Body and labels | Spline Sans, 400 to 700 (body 14 px, labels 12 to 13 px) | `@fontsource-variable/spline-sans` |
+| Body and labels | Spline Sans, 400 to 700 (body 15 px, labels 13 to 14 px) | `@fontsource-variable/spline-sans` |
 | Hex values and ratios | Space Mono, 400 and 700 | `@fontsource/space-mono` |
 
-If the 12 px text feels small, raise the three 12 px tokens in `theme.css` (`body-sm`, `label-sm`, `mono-sm`); nothing else needs to change.
+The design file sets its smallest text at 12 px. Once the legacy stylesheet that overrode it was removed (section 13), that text finally rendered at its true size and was too small to read comfortably, so the smallest tokens were raised by 1 px (`body-md` 15, `body-sm` 13, `label-lg` 14, `label-sm` 13, `mono-sm` 13, `title-md` 16). To go back to the design's exact sizes, change those six tokens in `theme.css`; nothing else needs to change.
 
 **Icons.** Inline SVG from `design/Icon.tsx` (Material Symbols, Apache 2.0). No icon font and no network request.
 
@@ -502,7 +503,7 @@ Quick and friendly, from the design: state changes take 120 ms with `cubic-bezie
 | Chips, buttons, tabs | Colour change, 120 ms | Instant |
 | Dialog open and close | Fade and rise 8 px, 220 ms | Plain fade |
 | Tab panel switch | Fade in, 220 ms | Instant |
-| Light and dark toggle | Short colour crossfade | Instant |
+| Light and dark toggle | One crossfade of the whole page (View Transitions, about 180 ms) while per-element transitions are muted | Instant, also where View Transitions are not available |
 | Copy confirmation | Label changes; a toast fades in for about 1.4 s | Same, no movement |
 | Wheel cursor | None while dragging | None |
 | Rescue before and after | Colour crossfade, about 200 ms | Instant swap |
@@ -527,6 +528,7 @@ Do **not** add: scroll hijacking, auto-playing loops, parallax, or anything that
 - Contrast of the app's own interface passes AA in both themes
 - Touch targets are at least 40 by 40 px where there is room
 - Vision modes change the preview only, never copied values
+- Hex fields select their contents on focus and click, so typing replaces the code instead of being blocked by it
 
 ### 7.1 Security checklist
 
@@ -535,7 +537,7 @@ This is a static site with no accounts, so the risk is low, but it now has text 
 - **No injection routes.** Render all text through React. No `innerHTML`, `dangerouslySetInnerHTML`, `eval`, `new Function` or `document.write` anywhere in `src/`. A test searches the source for these and fails the build if it finds one.
 - **Validate everything read back.** The URL hash and `localStorage` follow section 4.12: whitelist, limits, safe fallback, never throw.
 - **Safe exports.** Colour names and titles cannot break out of a CSS comment, a key or a JSON string (section 4.12).
-- **Content Security Policy** as a `<meta>` tag, applied to the production build only (the dev server needs a looser one): `default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'`. The `style-src-attr` part is needed because swatch colours are set as style attributes. Add `<meta name="referrer" content="no-referrer">`. Confirm the console shows no violations. GitHub Pages cannot set response headers, so `frame-ancestors` is not available; nothing sensitive can be clicked in this app.
+- **Content Security Policy** as a `<meta>` tag, applied to the production build only (the dev server needs a looser one): `default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'`. The `style-src-attr` part is needed because swatch colours are set as style attributes. Add `<meta name="referrer" content="no-referrer">`. The pre-paint theme script is its own file (`public/theme-init.js`) because the policy allows scripts only from this site, never inline. Confirm the console shows no violations. GitHub Pages cannot set response headers, so `frame-ancestors` is not available; nothing sensitive can be clicked in this app.
 - **Links.** External links use `rel="noopener noreferrer"`.
 - **Dependencies.** The production dependencies are `react` and `react-dom` only. `npm audit --omit=dev` must report nothing. Review `npm audit` for the development tools, apply only non-breaking fixes after the tests pass, never run `npm audit fix --force` blindly, commit the lockfile, and use `npm ci` in the deploy workflow.
 - **Dev server.** Run `npm run dev` on localhost only; never with `--host`.
@@ -844,6 +846,12 @@ MOAS: write the README (what it is, a screenshot, how to run it, the ADRs) and a
 - [ ] Production build passes; browser check at a phone width and a desktop width shows no console errors
 - [ ] README credits the data source and licence, `THIRD_PARTY_NOTICES.md` reproduces the MIT notices; ADRs and a deployed link exist
 
+**After the port (section 13):**
+
+- [ ] `npm run check` passes: unit tests, browser tests and the production dependency audit
+- [ ] README, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `SECURITY.md` and the decision records exist and are accurate
+- [ ] The site is live on GitHub Pages, and the repository has a description, website, topics and a social preview image
+
 **Studio port (section 5.1):**
 
 - [ ] The four tabs work by keyboard with arrow keys, and the theme button shows the current theme
@@ -879,4 +887,27 @@ MOAS: write the README (what it is, a screenshot, how to run it, the ADRs) and a
 - **The design file is a mock.** `design/stitch/code.html` has 16 sample plates with invented hex values and ratios, loads Tailwind and fonts from CDNs, and keeps its state in memory. Take the look and the behaviour from it, never its data or its links.
 - **Scope creep.** The **Could** list is tempting. Ship the **Must** list first.
 - **Time.** Expect several focused sessions for the MVP, plus one more for the video and deployment. This is a rough estimate; free models are slower on larger tasks.
-- **Hosting.** Any free static host works (GitHub Pages or Cloudflare Pages). On GitHub Pages under a repo path, set Vite's `base` to `/wada-lab/`.
+- **Hosting.** Any free static host works (GitHub Pages or Cloudflare Pages). The build uses a relative `base` (`./`), so it works under `/wada-lab/` without any path setting.
+
+---
+
+## 13. After the port: what was found and fixed
+
+After the six-step Studio port, the app was checked in a real browser (Chromium driven by puppeteer-core), which found problems that unit tests and screenshots had not. Each one is now guarded by a test in `e2e/app.e2e.mjs` or `src/lib/`, and each guard was checked by putting the bug back and watching the test fail.
+
+| Problem | Cause | Fix |
+|---|---|---|
+| Plates opened in the top-left corner | Tailwind's reset removes the `margin: auto` that centres a modal `<dialog>` | `useFloatingDialog` centres it, lets the header drag it, keeps it on screen, and the corner resizes it |
+| The colour picker opened at the top-left | The builder used a native `<input type="color">`, and a web page cannot control where the browser places it | Removed. The wheel (now with a marker, pointer events and a sticky panel), Tone slider, ink tray and hex field do the job in place |
+| The dark block of every export was a copy of the light block | Role overrides were filled from the current preview mode and then used for both modes | `src/lib/roles.ts` works out each mode separately; overrides are per mode |
+| `#plate=14&mode=dark` did not look dark | `mode` only changed the preview inside the plate; the app theme was a separate switch | Links carry `theme` too; `mode=dark` alone opens everything dark; the preview follows the app theme |
+| Theme switch was delayed and laggy | Hundreds of elements animated their own colours, and the theme class sat on a wrapper | One class on `<html>`, a pre-paint script, and one crossfade with per-element transitions muted |
+| Fonts and text were inconsistent | An old unlayered `button, input, select { font: inherit }` rule beat the design's type classes, so 769 elements rendered at 16px instead of their token | Deleted the legacy stylesheet; base rules moved into `theme.css`; a test checks every element renders the size its class asks for |
+| Each builder row's hex and colour inputs edited the active slot, and the hex field could not be typed into | The handlers edited `active`, and the field only accepted a full valid code | `editSlot(index)` and a `HexField` with a draft value |
+| Two pills for one wheel filter | The wheel card and the results row both showed one | One pill, owned by the search; the button toggles |
+| Duplicate title and duplicate `id` in the dialog | The dialog and the studio both rendered the plate title with the same id | One title, one id |
+
+Added at the same time: real-browser tests (`npm run e2e`), a one-command check (`npm run check`), a deployment workflow with pinned action versions, Dependabot, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `SECURITY.md`, a README with screenshots, and seven decision records in `docs/adr`.
+
+**Not verified here.** Smoothness of the theme crossfade on real graphics hardware (it was measured with software rendering only), and the first run of the GitHub Actions workflow, which needs your repository settings.
+

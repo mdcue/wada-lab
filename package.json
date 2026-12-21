@@ -2,6 +2,35 @@
   "name": "wada-lab",
   "private": true,
   "version": "0.1.0",
+  "description": "Explore Sanzo Wada's 348 colour combinations: test WCAG contrast, pick colours on a wheel, build palettes and export CSS, Tailwind and JSON tokens.",
+  "license": "MIT",
+  "author": "Muhammad Musaddiq",
+  "homepage": "https://mdcue.github.io/wada-lab/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mdcue/wada-lab.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mdcue/wada-lab/issues"
+  },
+  "keywords": [
+    "color-palette",
+    "colour",
+    "sanzo-wada",
+    "wcag",
+    "accessibility",
+    "contrast-checker",
+    "design-tokens",
+    "tailwindcss",
+    "css-variables",
+    "ciede2000",
+    "react",
+    "typescript",
+    "vite"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite",
