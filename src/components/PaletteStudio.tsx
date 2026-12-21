@@ -1,23 +1,22 @@
 import { useEffect, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import {
-  assignRoles,
   contrast,
   hexToRgb,
   ratioText,
   type Combo,
   type Mode,
   type RoleName,
-  type Roles,
   type WadaColor,
 } from '../lib/color';
-import type { ExportMeta, RoleTokens } from '../lib/export';
+import type { ExportMeta } from '../lib/export';
+import { noOverrides, resolveRoles, ROLE_NAMES, tokensFor, type RoleOverrides } from '../lib/roles';
 import { simulateHex, type VisionMode } from '../lib/vision';
 import ContrastMatrix from './ContrastMatrix';
 import ExportPanel from './ExportPanel';
 import { Icon } from './Icon';
 
-const roleNames: RoleName[] = ['background', 'surface', 'text', 'accent'];
+const roleNames = ROLE_NAMES;
 const roleLabel = (name: RoleName) => name.charAt(0).toUpperCase() + name.slice(1);
 const tierLabel = (value: string) => (value === 'large' ? 'Large' : value === 'none' ? 'None' : value);
 
@@ -59,41 +58,22 @@ export default function PaletteStudio({
   showTitle?: boolean;
   titleId?: string;
 }) {
-  const [overrides, setOverrides] = useState<Record<RoleName, string>>(() => initial(colors, mode));
+  const [overrides, setOverrides] = useState<RoleOverrides>(noOverrides);
   const [swapped, setSwapped] = useState(false);
   const [vision, setVision] = useState<VisionMode>('normal');
   const [bands, setBands] = useState<'60' | 'equal'>('60');
   const [copied, setCopied] = useState('');
 
-  function initial(list: WadaColor[], target: Mode): Record<RoleName, string> {
-    const assigned = assignRoles(list, target);
-    return Object.fromEntries(roleNames.map((name) => [name, assigned[name].name])) as Record<RoleName, string>;
-  }
-
+  // A different plate starts from the automatic roles again. Toggling Light and Dark keeps what you picked.
+  const identity = colors.map((color) => color.hex).join(',');
   useEffect(() => {
-    setOverrides(initial(colors, mode));
+    setOverrides(noOverrides());
     setSwapped(false);
-  }, [colors, mode]);
+  }, [identity]);
 
-  const assigned = assignRoles(colors, mode);
-  const colorFor = (name: string) => colors.find((color) => color.name === name);
-  const resolve = (name: RoleName) => colorFor(overrides[name]) ?? assigned[name];
-  const roles = Object.fromEntries(
-    roleNames.map((name) => {
-      const target = swapped ? { background: 'text', text: 'background', surface: 'accent', accent: 'surface' }[name] as RoleName : name;
-      return [name, resolve(target)];
-    }),
-  ) as Roles;
-
-  const tokensFor = (target: Mode): RoleTokens => {
-    const base = assignRoles(colors, target);
-    return Object.fromEntries(
-      roleNames.map((name) => {
-        const source = swapped ? { background: 'text', text: 'background', surface: 'accent', accent: 'surface' }[name] as RoleName : name;
-        return [name, (colorFor(overrides[source]) ?? base[source]).hex];
-      }),
-    ) as RoleTokens;
-  };
+  const roles = resolveRoles(colors, mode, overrides, swapped);
+  const lightTokens = tokensFor(colors, 'light', overrides, swapped);
+  const darkTokens = tokensFor(colors, 'dark', overrides, swapped);
 
   const visible = (hex: string) => (showVision ? simulateHex(hex, vision) : hex);
   const textRatio = contrast(roles.text.hex, roles.background.hex);
@@ -187,7 +167,7 @@ export default function PaletteStudio({
             </div>
             <button
               type="button"
-              onClick={() => setSwapped((current) => !current)}
+              onClick={() => { setSwapped((current) => !current); setOverrides(noOverrides()); }}
               className="inline-flex items-center gap-gutter-xs min-h-10 px-gutter-sm rounded font-label text-label-sm border border-light-on-surface dark:border-dark-outline bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary"
             >
               <Icon name="swapHoriz" size={18} />
@@ -202,11 +182,11 @@ export default function PaletteStudio({
               <label className="flex flex-col gap-0.5 min-w-0 flex-1">
                 <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{roleLabel(name)}</span>
                 <select
-                  value={roles[name].name}
-                  onChange={(event) => setOverrides((prev) => ({ ...prev, [name]: event.target.value }))}
+                  value={roles[name].hex}
+                  onChange={(event) => setOverrides((prev) => ({ ...prev, [mode]: { ...prev[mode], [name]: event.target.value } }))}
                   className="bg-transparent font-body text-body-sm text-light-on-surface dark:text-dark-on-surface border-b border-light-outline-variant dark:border-dark-outline-variant focus:outline-light-primary"
                 >
-                  {colors.map((color, index) => <option key={`${color.name}-${index}`} value={color.name}>{color.name}</option>)}
+                  {colors.map((color, index) => <option key={`${color.name}-${index}`} value={color.hex}>{color.name}</option>)}
                 </select>
               </label>
               <code className="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">{roles[name].hex}</code>
@@ -288,7 +268,7 @@ export default function PaletteStudio({
         <ContrastMatrix colors={colors} />
       </section>
 
-      <ExportPanel light={tokensFor('light')} dark={tokensFor('dark')} meta={meta} />
+      <ExportPanel light={lightTokens} dark={darkTokens} meta={meta} />
     </div>
   );
 }
