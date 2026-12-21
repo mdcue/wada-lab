@@ -43,6 +43,8 @@ export default function PaletteStudio({
   actions,
   showBands = false,
   showVision = false,
+  showTitle = true,
+  titleId,
 }: {
   combo?: Combo;
   colors: WadaColor[];
@@ -54,6 +56,8 @@ export default function PaletteStudio({
   actions?: ReactNode;
   showBands?: boolean;
   showVision?: boolean;
+  showTitle?: boolean;
+  titleId?: string;
 }) {
   const [overrides, setOverrides] = useState<Record<RoleName, string>>(() => initial(colors, mode));
   const [swapped, setSwapped] = useState(false);
@@ -121,9 +125,11 @@ export default function PaletteStudio({
       <div className="flex flex-wrap items-start justify-between gap-gutter-md">
         <div>
           {header}
-          <h2 id="studio-title" className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-            {title}
-          </h2>
+          {showTitle && (
+            <h2 id={titleId} className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+              {title}
+            </h2>
+          )}
           {subtitle && (
             <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-gutter-xs">
               {subtitle}

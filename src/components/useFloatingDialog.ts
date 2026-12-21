@@ -1,0 +1,91 @@
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import type { PointerEvent as ReactPointerEvent, MouseEvent as ReactMouseEvent, RefObject } from 'react';
+import { centred, clampPosition, isOutside } from '../lib/floating';
+
+type Drag = { id: number; offsetX: number; offsetY: number };
+
+/**
+ * Centres a native <dialog> when it opens, lets people drag it by a handle, and keeps it on screen.
+ * Resizing is plain CSS (`resize: both`). Moving is a pointer-only extra: the dialog stays fully usable without it.
+ */
+export function useFloatingDialog(ref: RefObject<HTMLDialogElement | null>) {
+  const drag = useRef<Drag | null>(null);
+
+  const place = useCallback(
+    (left: number, top: number) => {
+      const node = ref.current;
+      if (!node) return;
+      node.style.inset = 'auto';
+      node.style.margin = '0';
+      node.style.left = `${left}px`;
+      node.style.top = `${top}px`;
+    },
+    [ref],
+  );
+
+  // Tailwind's reset removes the browser's automatic centring, so place the dialog ourselves before it paints.
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    if (!node.open) node.showModal();
+    const rect = node.getBoundingClientRect();
+    const spot = centred(rect.width, rect.height, window.innerWidth, window.innerHeight);
+    place(spot.left, spot.top);
+  }, [ref, place]);
+
+  // Keep it on screen when the window changes size or the user stretches it from the corner.
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const keepOnScreen = () => {
+      const rect = node.getBoundingClientRect();
+      const spot = clampPosition(rect.left, rect.top, rect.width, rect.height, window.innerWidth, window.innerHeight);
+      if (spot.left !== Math.round(rect.left) || spot.top !== Math.round(rect.top)) place(spot.left, spot.top);
+    };
+    window.addEventListener('resize', keepOnScreen);
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(keepOnScreen);
+    observer?.observe(node);
+    return () => {
+      window.removeEventListener('resize', keepOnScreen);
+      observer?.disconnect();
+    };
+  }, [ref, place]);
+
+  const onHandlePointerDown = (event: ReactPointerEvent<HTMLElement>) => {
+    if (event.button !== 0 || (event.target as HTMLElement).closest('button, a, input, select, textarea')) return;
+    const node = ref.current;
+    if (!node) return;
+    const rect = node.getBoundingClientRect();
+    drag.current = { id: event.pointerId, offsetX: event.clientX - rect.left, offsetY: event.clientY - rect.top };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const onHandlePointerMove = (event: ReactPointerEvent<HTMLElement>) => {
+    const state = drag.current;
+    const node = ref.current;
+    if (!state || state.id !== event.pointerId || !node) return;
+    const rect = node.getBoundingClientRect();
+    const spot = clampPosition(
+      event.clientX - state.offsetX,
+      event.clientY - state.offsetY,
+      rect.width,
+      rect.height,
+      window.innerWidth,
+      window.innerHeight,
+    );
+    place(spot.left, spot.top);
+  };
+
+  const onHandlePointerUp = (event: ReactPointerEvent<HTMLElement>) => {
+    if (drag.current?.id === event.pointerId) drag.current = null;
+  };
+
+  /** Close on a click on the dimmed backdrop, but not on padding or the resize corner of the dialog itself. */
+  const onDialogClick = (event: ReactMouseEvent<HTMLDialogElement>) => {
+    const node = ref.current;
+    if (!node || event.target !== node) return;
+    if (isOutside(node.getBoundingClientRect(), event.clientX, event.clientY)) node.close();
+  };
+
+  return { onHandlePointerDown, onHandlePointerMove, onHandlePointerUp, onDialogClick };
+}
