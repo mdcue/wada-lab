@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent, MouseEvent } from 'react';
+import type { KeyboardEvent, PointerEvent } from 'react';
 import {
   addSlot,
   MAX_CUSTOM,
@@ -15,6 +15,7 @@ import { applyHarmony, hexToHsl, hslToHex, type BuilderSlot, type HarmonyMode } 
 import { closenessLabel, findClosestInk } from '../lib/match';
 import type { SavedItem } from '../lib/saved';
 import { simulateHex, type VisionMode } from '../lib/vision';
+import HexField from './HexField';
 import { Icon } from './Icon';
 
 const SIZE = 240;
@@ -60,6 +61,7 @@ export default function Builder({
   savedCount: number;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const wheelPanel = useRef<HTMLElement>(null);
   const [slots, setSlots] = useState<BuilderSlot[]>(() => [
     { hex: '#d96629', name: 'English Red', locked: false },
     { hex: '#0093a5', name: 'Cerulian Blue', locked: false },
@@ -141,15 +143,24 @@ export default function Builder({
   const textRatio = contrast(text, background);
   const visible = (hex: string) => simulateHex(hex, vision);
 
-  function editActive(hex: string) {
-    const slot = slots[active];
+  /** Change one slot's colour. Used by the wheel, the Tone slider and each row's own hex field. */
+  function editSlot(index: number, hex: string) {
+    const slot = slots[index];
     if (!slot) return;
     if (slot.locked) {
-      setAnnouncement(`Slot ${active + 1} is locked.`);
+      setAnnouncement(`Slot ${index + 1} is locked.`);
       return;
     }
-    setSlots((current) => current.map((item, index) => (index === active ? renamed(item, hex) : item)));
+    setSlots((current) => current.map((item, i) => (i === index ? renamed(item, hex) : item)));
+    if (index === active) {
+      const [h, s, l] = hexToHsl(hex);
+      setHue(h);
+      setSat(s);
+      setTone(l);
+    }
   }
+
+  const editActive = (hex: string) => editSlot(active, hex);
 
   function setWheel(nextHue: number, nextSat: number) {
     setHue(nextHue);
@@ -171,7 +182,7 @@ export default function Builder({
     move();
   }
 
-  function onWheelPointer(event: MouseEvent<HTMLCanvasElement>) {
+  function onWheelPointer(event: PointerEvent<HTMLCanvasElement>) {
     const box = event.currentTarget.getBoundingClientRect();
     const dx = ((event.clientX - box.left) / box.width) * 2 - 1;
     const dy = ((event.clientY - box.top) / box.height) * 2 - 1;
@@ -260,7 +271,12 @@ export default function Builder({
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)] gap-gutter-lg items-start">
-        <section aria-label="Wheel picker" className="flex flex-col gap-gutter-sm">
+        <section
+          ref={wheelPanel}
+          aria-label="Wheel picker"
+          className="flex flex-col gap-gutter-sm lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-gutter-xs"
+        >
+          <div className="relative w-full max-w-60 aspect-square">
           <canvas
             ref={canvas}
             width={SIZE}
@@ -272,10 +288,16 @@ export default function Builder({
             aria-valuemax={360}
             aria-valuenow={hue}
             onKeyDown={onWheelKey}
-            onMouseDown={(event) => { onWheelPointer(event); }}
-            onMouseMove={(event) => { if (event.buttons === 1) onWheelPointer(event); }}
-            className="w-full max-w-60 aspect-square rounded-full cursor-crosshair focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary"
+            onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); onWheelPointer(event); }}
+            onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) onWheelPointer(event); }}
+            className="w-full h-full aspect-square rounded-full cursor-crosshair touch-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary"
           />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute w-5 h-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-light-on-surface shadow-[1px_1px_0px_0px_#181C1E]"
+            style={{ left: `${50 + Math.cos((hue * Math.PI) / 180) * (sat / 100) * 50}%`, top: `${50 - Math.sin((hue * Math.PI) / 180) * (sat / 100) * 50}%`, backgroundColor: slots[active]?.hex }}
+          />
+        </div>
           <span className="inline-block w-8 h-8 rounded-sm border-2 border-light-on-surface dark:border-dark-on-surface" style={{ backgroundColor: slots[active]?.hex }} aria-hidden="true" />
           <label htmlFor="builder-tone" className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">Tone</label>
           <input
@@ -367,6 +389,10 @@ export default function Builder({
                       setActive(index);
                       const [h, s, l] = hexToHsl(slot.hex);
                       setHue(h); setSat(s); setTone(l);
+                      if (!window.matchMedia('(min-width: 1024px)').matches) {
+                        const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                        wheelPanel.current?.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+                      }
                     }}
                     className="inline-flex items-center gap-gutter-xs min-h-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary"
                   >
@@ -374,20 +400,11 @@ export default function Builder({
                     <span className="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">Slot {index + 1}</span>
                     {active === index && <span className="font-label text-label-sm text-light-primary dark:text-dark-primary">Active</span>}
                   </button>
-                  <input
-                    type="color"
-                    aria-label={`Slot ${index + 1} colour picker`}
+                  <HexField
+                    label={`Slot ${index + 1} hex`}
                     value={slot.hex}
-                    onChange={(event) => editActive(event.target.value)}
-                    className="w-10 h-10 rounded-sm border border-light-outline dark:border-dark-outline bg-transparent"
-                  />
-                  <input
-                    type="text"
-                    aria-label={`Slot ${index + 1} hex`}
-                    value={slot.hex}
-                    maxLength={7}
-                    onChange={(event) => { if (/^#[0-9a-fA-F]{6}$/.test(event.target.value)) editActive(event.target.value.toLowerCase()); }}
-                    className="w-24 font-mono text-mono-sm bg-transparent border-b border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface"
+                    onCommit={(hex) => editSlot(index, hex)}
+                    className="w-24 min-h-10 font-mono text-mono-sm bg-transparent border-b border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface"
                   />
                   <input
                     type="text"
