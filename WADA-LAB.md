@@ -494,21 +494,30 @@ The design file sets its smallest text at 12 px. Once the legacy stylesheet that
 
 ## 6. Motion plan
 
-Quick and friendly, from the design: state changes take 120 ms with `cubic-bezier(0.2, 0.8, 0.2, 1)`, and surfaces entering take 220 ms with `cubic-bezier(0.2, 0, 0, 1)`. CSS only; GSAP is not used. Animate `transform`, `opacity`, `box-shadow` and colours. Two deliberate exceptions from the design, both small: a plate card lifts with a slight spring (`cubic-bezier(0.34, 1.56, 0.64, 1)`, 220 ms), and the hovered swatch tile in a card grows by animating `flex-grow` from 1 to 1.45 (240 ms).
+Calm, print-studio motion: short, deliberate transitions that never block input, built from CSS and the Web Animations API. No animation library; GSAP is not used. The curves live in `theme.css` and are read by components and WAAPI helpers (`src/lib/motion.ts`):
+
+- `--ease-out` `cubic-bezier(0.23, 1, 0.32, 1)` for entering and settling
+- `--ease-in-out` `cubic-bezier(0.77, 0, 0.175, 1)` for movement on screen
+- `--ease-drawer` `cubic-bezier(0.32, 0.72, 0, 1)` for the theme wash
+- `--ease-hover` `ease` for colour and hover changes
+
+Durations are `--motion-duration-*` tokens: 150 ms hover/state, 180 ms swatch and reduced fade, 200 ms wheel content, 220 ms card settle, 260 ms panel, 300 ms tab and wheel, 320 ms dialog open, 180 ms dialog close, 480 ms theme wash. Animate `transform`, `opacity`, `clip-path`, colours and the measured height of the wheel accordion; avoid `transition: all` and bouncing springs.
 
 | Where | Motion | Reduced motion |
 |---|---|---|
-| Plate card hover | Lifts a little with the spring, border and shadow ease | No movement; border changes |
-| Swatch tile hover | The tile grows inside its card | No growth |
-| Chips, buttons, tabs | Colour change, 120 ms | Instant |
-| Dialog open and close | Fade and rise 8 px, 220 ms | Plain fade |
-| Tab panel switch | Fade in, 220 ms | Instant |
-| Light and dark toggle | One crossfade of the whole page (View Transitions, about 180 ms) while per-element transitions are muted | Instant, also where View Transitions are not available |
+| Plate card hover | Lifts 2 px with a hard 4 px shadow and border change, 150 ms ease-out. Hover effects are gated to `(hover: hover) and (pointer: fine)` | No lift, shadow or growth; border changes |
+| Swatch tile hover | The tile grows from `flex-grow` 1 to 1.3 in 180 ms ease-out | No growth |
+| Chips, buttons, tabs, fields | Colour and border change, 150 ms | Instant (global 0.01 ms rule) |
+| Tab indicator and panels | One pill glides between tabs in 300 ms ease-in-out. Only the incoming panel animates: a 6 px directional slide and fade in 260 ms ease-out; the old panel is hidden immediately, so two panels never stack. Arrow keys, Home/End and keyboard activation switch tabs instantly without panel or pill motion | Instant switch |
+| Filter changes | After a filter chip, Clear all or wheel filter changes (not search typing or first load), cards within 80 px of the viewport fade and rise 6 px over 220 ms ease-out with a non-uniform stagger capped at 125 ms. Pointer events stay live throughout | Cards near the viewport fade over 180 ms with no stagger or movement |
+| Dialog open and close | Grows from the clicked card (clamped scale, 320 ms ease-out). Escape, the backdrop and the close button share the reverse close into the card, 180 ms ease-in-out; a deep link opens and closes from the centre with a 0.96 scale and fade. Clicking another card mid-close opens that plate, cancels the close and moves focus into the new plate; closing then returns focus to that plate's card. Dragging and resizing during the open animation carry on without snapping and leave no transform or clip-path behind | Plain 180 ms opacity fade; no scale or travel |
+| Colour wheel accordion | Height accordion 300 ms ease-in-out with a 200 ms opacity fade on the content. Only one state is rendered at a time, so there are no duplicate controls; focus moves from Collapse to Expand and back, and the canvas repaints on expand | Instant, with the canvas still repainting |
+| Paper and Ink toggle | The theme applies at once, then a circular `clip-path` ink wash is revealed from the theme button over 480 ms ease-drawer by a fixed `pointer-events: none` WAAPI layer, so clicks keep working during the wash. Per-element transitions are muted briefly, and any running wash is cancelled before starting another. Falls back to an instant swap where WAAPI or motion is unavailable | Instant, no wash |
 | Copy confirmation | Label changes; a toast fades in for about 1.4 s | Same, no movement |
 | Wheel cursor | None while dragging | None |
-| Rescue before and after | Colour crossfade, about 200 ms | Instant swap |
+| Rescue before and after (when built) | Colour crossfade using the state token, 150 ms | Instant swap |
 
-The design's global reduced-motion rule (all durations set to 0.01 ms and the card lift removed) is part of `theme.css`. Keep it.
+The global reduced-motion rule in `theme.css` (all CSS durations set to 0.01 ms, hover lift and swatch growth removed) stays. Reduced motion is gentler, not always zero: short opacity fades remain where they help comprehension, while travel, scaling, lift, stagger and the theme wash are removed. WAAPI animations check `prefers-reduced-motion` themselves because CSS media rules do not affect them.
 
 Do **not** add: scroll hijacking, auto-playing loops, parallax, or anything that runs without a user action.
 

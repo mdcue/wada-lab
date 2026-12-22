@@ -2,14 +2,15 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import type { PointerEvent as ReactPointerEvent, MouseEvent as ReactMouseEvent, RefObject } from 'react';
 import { centred, clampPosition, isOutside } from '../lib/floating';
 
-type Drag = { id: number; offsetX: number; offsetY: number };
+type Drag = { id: number; left: number; top: number; lastX: number; lastY: number };
 
 /**
  * Centres a native <dialog> when it opens, lets people drag it by a handle, and keeps it on screen.
  * Resizing is plain CSS (`resize: both`). Moving is a pointer-only extra: the dialog stays fully usable without it.
  */
-export function useFloatingDialog(ref: RefObject<HTMLDialogElement | null>) {
+export function useFloatingDialog(ref: RefObject<HTMLDialogElement | null>, onRequestClose: () => void) {
   const drag = useRef<Drag | null>(null);
+  const backdropPress = useRef(false);
 
   const place = useCallback(
     (left: number, top: number) => {
@@ -23,15 +24,20 @@ export function useFloatingDialog(ref: RefObject<HTMLDialogElement | null>) {
     [ref],
   );
 
+  const centerDialog = useCallback(() => {
+    const node = ref.current;
+    if (!node) return;
+    const spot = centred(node.offsetWidth, node.offsetHeight, window.innerWidth, window.innerHeight);
+    place(spot.left, spot.top);
+  }, [ref, place]);
+
   // Tailwind's reset removes the browser's automatic centring, so place the dialog ourselves before it paints.
   useLayoutEffect(() => {
     const node = ref.current;
     if (!node) return;
     if (!node.open) node.showModal();
-    const rect = node.getBoundingClientRect();
-    const spot = centred(rect.width, rect.height, window.innerWidth, window.innerHeight);
-    place(spot.left, spot.top);
-  }, [ref, place]);
+    centerDialog();
+  }, [ref, centerDialog]);
 
   // Keep it on screen when the window changes size or the user stretches it from the corner.
   useEffect(() => {
@@ -56,7 +62,17 @@ export function useFloatingDialog(ref: RefObject<HTMLDialogElement | null>) {
     const node = ref.current;
     if (!node) return;
     const rect = node.getBoundingClientRect();
-    drag.current = { id: event.pointerId, offsetX: event.clientX - rect.left, offsetY: event.clientY - rect.top };
+    const left = Number.parseFloat(node.style.left);
+    const top = Number.parseFloat(node.style.top);
+    // Track the pointer by its movement from the base position. That keeps dragging exact even
+    // while the open animation's transform is still running.
+    drag.current = {
+      id: event.pointerId,
+      left: Number.isFinite(left) ? left : rect.left,
+      top: Number.isFinite(top) ? top : rect.top,
+      lastX: event.clientX,
+      lastY: event.clientY,
+    };
     event.currentTarget.setPointerCapture(event.pointerId);
   };
 
@@ -64,15 +80,20 @@ export function useFloatingDialog(ref: RefObject<HTMLDialogElement | null>) {
     const state = drag.current;
     const node = ref.current;
     if (!state || state.id !== event.pointerId || !node) return;
-    const rect = node.getBoundingClientRect();
+    const nextLeft = state.left + (event.clientX - state.lastX);
+    const nextTop = state.top + (event.clientY - state.lastY);
+    state.lastX = event.clientX;
+    state.lastY = event.clientY;
     const spot = clampPosition(
-      event.clientX - state.offsetX,
-      event.clientY - state.offsetY,
-      rect.width,
-      rect.height,
+      nextLeft,
+      nextTop,
+      node.offsetWidth,
+      node.offsetHeight,
       window.innerWidth,
       window.innerHeight,
     );
+    state.left = spot.left;
+    state.top = spot.top;
     place(spot.left, spot.top);
   };
 
@@ -80,12 +101,31 @@ export function useFloatingDialog(ref: RefObject<HTMLDialogElement | null>) {
     if (drag.current?.id === event.pointerId) drag.current = null;
   };
 
-  /** Close on a click on the dimmed backdrop, but not on padding or the resize corner of the dialog itself. */
-  const onDialogClick = (event: ReactMouseEvent<HTMLDialogElement>) => {
+  /** Remember whether the press started on the dimmed backdrop, not on the resize corner. */
+  const onDialogPointerDown = (event: ReactPointerEvent<HTMLDialogElement>) => {
     const node = ref.current;
-    if (!node || event.target !== node) return;
-    if (isOutside(node.getBoundingClientRect(), event.clientX, event.clientY)) node.close();
+    backdropPress.current = Boolean(
+      node &&
+        event.target === node &&
+        isOutside(node.getBoundingClientRect(), event.clientX, event.clientY),
+    );
   };
 
-  return { onHandlePointerDown, onHandlePointerMove, onHandlePointerUp, onDialogClick };
+  /** Close on a click on the dimmed backdrop, but not on padding or at the end of a resize drag. */
+  const onDialogClick = (event: ReactMouseEvent<HTMLDialogElement>) => {
+    const node = ref.current;
+    const fromBackdrop = backdropPress.current;
+    backdropPress.current = false;
+    if (!node || !fromBackdrop || event.target !== node) return;
+    if (isOutside(node.getBoundingClientRect(), event.clientX, event.clientY)) onRequestClose();
+  };
+
+  return {
+    onHandlePointerDown,
+    onHandlePointerMove,
+    onHandlePointerUp,
+    onDialogPointerDown,
+    onDialogClick,
+    centerDialog,
+  };
 }

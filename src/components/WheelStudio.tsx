@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { hexToRgb, type WadaColor } from '../lib/color';
 import { closenessLabel, findClosestInk } from '../lib/match';
 import { allColors, collectionNames } from '../lib/data';
+import { motionDuration, motionEasing, prefersReducedMotion } from '../lib/motion';
 import { Icon } from './Icon';
 
 const SIZE = 320;
@@ -54,7 +55,7 @@ const segmentClass = (active: boolean) =>
 
 /** The wheel's filter is a toggle: raised and filled while it is on, quiet while it is off. */
 const filterButtonClass = (active: boolean) =>
-  `font-label text-label-lg inline-flex items-center justify-center gap-gutter-sm min-h-10 px-gutter-md py-gutter-sm rounded border transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary ${
+  `font-label text-label-lg inline-flex items-center justify-center gap-gutter-sm min-h-10 px-gutter-md py-gutter-sm rounded border transition duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary ${
     active
       ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-light-on-surface dark:border-dark-outline shadow-[2px_2px_0px_0px_#181C1E] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_#181C1E] active:translate-x-0 active:translate-y-0 active:shadow-none'
       : 'bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface hover:text-light-on-surface dark:hover:text-dark-on-surface'
@@ -72,6 +73,12 @@ export default function WheelStudio({
   builderPick: string | null;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const heightAnimation = useRef<Animation | null>(null);
+  const contentAnimation = useRef<Animation | null>(null);
+  const pendingHeight = useRef<number | null>(null);
+  const restoreFocus = useRef<'expand' | 'collapse' | null>(null);
   const [pick, setPick] = useState<Pick>({ hue: 188, sat: 78, tone: 48 });
   const [typedHex, setTypedHex] = useState<string | null>(null);
   const [hexInput, setHexInput] = useState('#0093a5');
@@ -113,6 +120,94 @@ export default function WheelStudio({
     }
     context.putImageData(image, 0, 0);
   }, [pick.tone, collapsed]);
+
+  const changeCollapsed = (next: boolean) => {
+    const node = sectionRef.current;
+    pendingHeight.current = node && !prefersReducedMotion() ? node.getBoundingClientRect().height : null;
+    restoreFocus.current = next ? 'expand' : 'collapse';
+    setCollapsed(next);
+  };
+
+  useLayoutEffect(() => {
+    const focusTarget = restoreFocus.current;
+    restoreFocus.current = null;
+    if (focusTarget) {
+      contentRef.current
+        ?.querySelector<HTMLButtonElement>(focusTarget === 'expand' ? '[data-wheel-expand]' : '[data-wheel-collapse]')
+        ?.focus({ preventScroll: true });
+    }
+    const from = pendingHeight.current;
+    pendingHeight.current = null;
+    if (from === null) return;
+    const node = sectionRef.current;
+    if (!node) return;
+    const content = contentRef.current;
+
+    let contentStart = 0;
+    if (content && contentAnimation.current) {
+      const current = Number.parseFloat(getComputedStyle(content).opacity);
+      if (Number.isFinite(current)) contentStart = Math.max(0, Math.min(1, current));
+    }
+    const oldHeight = heightAnimation.current;
+    heightAnimation.current = null;
+    oldHeight?.cancel();
+    const oldContent = contentAnimation.current;
+    contentAnimation.current = null;
+    oldContent?.cancel();
+    node.style.height = '';
+    node.style.overflow = '';
+    if (prefersReducedMotion()) return;
+
+    const target = node.getBoundingClientRect().height;
+    const start = Math.max(0, from);
+    node.style.overflow = 'hidden';
+    const heightAnim = node.animate(
+      [{ height: `${start}px` }, { height: `${target}px` }],
+      {
+        duration: motionDuration('--motion-duration-wheel', 300),
+        easing: motionEasing('--ease-in-out', 'cubic-bezier(0.77, 0, 0.175, 1)'),
+        fill: 'none',
+      },
+    );
+    heightAnimation.current = heightAnim;
+    const finishHeight = () => {
+      if (heightAnimation.current !== heightAnim) return;
+      heightAnimation.current = null;
+      node.style.overflow = '';
+    };
+    heightAnim.addEventListener('finish', finishHeight);
+    heightAnim.addEventListener('cancel', finishHeight);
+
+    if (content) {
+      const contentAnim = content.animate(
+        [{ opacity: contentStart }, { opacity: 1 }],
+        {
+          duration: motionDuration('--motion-duration-wheel-content', 200),
+          easing: motionEasing('--ease-out', 'cubic-bezier(0.23, 1, 0.32, 1)'),
+          fill: 'none',
+        },
+      );
+      contentAnimation.current = contentAnim;
+      const finishContent = () => {
+        if (contentAnimation.current === contentAnim) contentAnimation.current = null;
+      };
+      contentAnim.addEventListener('finish', finishContent);
+      contentAnim.addEventListener('cancel', finishContent);
+    }
+  }, [collapsed]);
+
+  useEffect(
+    () => () => {
+      const runningHeight = heightAnimation.current;
+      heightAnimation.current = null;
+      runningHeight?.cancel();
+      const runningContent = contentAnimation.current;
+      contentAnimation.current = null;
+      runningContent?.cancel();
+      if (sectionRef.current) sectionRef.current.style.overflow = '';
+    },
+    [],
+  );
 
   useEffect(() => {
     setAnnouncement(`Closest ink: ${match.color.name}, ${label.toLowerCase()} at ${match.distance.toFixed(1)}`);
@@ -176,8 +271,9 @@ export default function WheelStudio({
   const cursorLeft = 80 + Math.cos((pick.hue * Math.PI) / 180) * (pick.sat / 100) * 80;
   const cursorTop = 80 + Math.sin((pick.hue * Math.PI) / 180) * (pick.sat / 100) * 80;
   return (
-    <section aria-label="Colour wheel studio" className="mb-gutter-lg rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md sm:p-gutter-lg shadow-[3px_3px_0px_0px_rgba(24,28,30,0.08)] flex flex-col gap-gutter-md">
+    <section ref={sectionRef} aria-label="Colour wheel studio" className="mb-gutter-lg rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md sm:p-gutter-lg shadow-[3px_3px_0px_0px_rgba(24,28,30,0.08)] flex flex-col gap-gutter-md">
       <p role="status" aria-live="polite" className="sr-only">{announcement}</p>
+      <div ref={contentRef}>
       {collapsed ? (
         <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
           <div className="flex items-center gap-gutter-sm min-w-0">
@@ -192,7 +288,7 @@ export default function WheelStudio({
             <button type="button" aria-pressed={applied} className={segmentClass(applied)} onClick={showCombos}>
               <Icon name="filterAlt" size={16} /> Filter plates
             </button>
-            <button type="button" className={segmentClass(false)} onClick={() => setCollapsed(false)}>
+            <button type="button" data-wheel-expand className={segmentClass(false)} onClick={() => changeCollapsed(false)}>
               <Icon name="expandMore" size={16} /> Expand wheel
             </button>
           </div>
@@ -304,13 +400,14 @@ export default function WheelStudio({
               <button type="button" onClick={reset} className="font-label text-label-lg flex-1 min-h-10 px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
                 Reset
               </button>
-              <button type="button" onClick={() => setCollapsed(true)} aria-label="Collapse colour wheel" className="font-label text-label-lg inline-flex items-center gap-gutter-xs min-h-10 px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+              <button type="button" data-wheel-collapse onClick={() => changeCollapsed(true)} aria-label="Collapse colour wheel" className="font-label text-label-lg inline-flex items-center gap-gutter-xs min-h-10 px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
                 <Icon name="expandLess" size={16} /> Collapse
               </button>
             </div>
           </div>
         </div>
       )}
+      </div>
     </section>
   );
 }

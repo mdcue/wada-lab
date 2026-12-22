@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { KeyboardEvent, MouseEvent } from 'react';
 import Builder, { type BuilderSeed } from './components/Builder';
 import ColourIndex from './components/ColourIndex';
 import DetailDialog from './components/DetailDialog';
@@ -23,6 +23,7 @@ import {
 import { MAX_CUSTOM } from './lib/builder';
 import { filterCombos, toggleIn, toggleTone } from './lib/filter';
 import { buildHash, parseHash, type Tab, type Theme } from './lib/hash';
+import { motionDuration, motionEasing, prefersReducedMotion, type MotionOrigin } from './lib/motion';
 import { loadSaved, SAVED_KEY, saveSaved, type SavedItem } from './lib/saved';
 import { parseSearch } from './lib/search';
 
@@ -34,14 +35,14 @@ const tabs: Array<{ id: Tab; label: string }> = [
 ];
 
 const tabClass = (active: boolean) =>
-  `px-gutter-sm sm:px-gutter-md py-gutter-xs rounded-full font-label text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary ${
+  `relative z-10 px-gutter-sm sm:px-gutter-md py-gutter-xs rounded-full font-label text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary ${
     active
-      ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary'
+      ? 'text-light-on-primary dark:text-dark-on-primary'
       : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-lowest dark:hover:bg-dark-surface-container-high'
   }`;
 
 const actionClass =
-  'inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded font-label text-label-lg border border-light-on-surface dark:border-dark-outline shadow-[2px_2px_0px_0px_#181C1E] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_#181C1E] active:translate-x-0 active:translate-y-0 active:shadow-none transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary';
+  'inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded font-label text-label-lg border border-light-on-surface dark:border-dark-outline shadow-[2px_2px_0px_0px_#181C1E] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_#181C1E] active:translate-x-0 active:translate-y-0 active:shadow-none transition duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary';
 
 const searchKindNames: Record<string, string> = {
   plate: 'a plate number',
@@ -86,7 +87,111 @@ export default function App() {
   const [builderPick, setBuilderPick] = useState<string | null>(null);
   const [selectedColor, setSelectedColor] = useState<string | null>(null);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [settleKey, setSettleKey] = useState(0);
+  const [dialogOpenSeq, setDialogOpenSeq] = useState(0);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const tabListRef = useRef<HTMLDivElement>(null);
+  const tabPillRef = useRef<HTMLSpanElement>(null);
+  const activeTab = useRef<Tab>(tab);
+  const pillReady = useRef(false);
+  const pillFrame = useRef<number | null>(null);
+  const previousTab = useRef<Tab | null>(null);
+  const tabMotion = useRef<'animate' | 'snap'>('animate');
+  const panelAnimation = useRef<Animation | null>(null);
+  const dialogOrigin = useRef<MotionOrigin | null>(null);
+  activeTab.current = tab;
+
+  const positionPill = useCallback((animate: boolean) => {
+    const list = tabListRef.current;
+    const pill = tabPillRef.current;
+    const index = tabs.findIndex((item) => item.id === activeTab.current);
+    const button = tabRefs.current[index];
+    if (!list || !pill || !button) return;
+    const place = () => {
+      pill.style.width = `${button.offsetWidth}px`;
+      pill.style.height = `${button.offsetHeight}px`;
+      pill.style.transform = `translate3d(${button.offsetLeft}px, ${button.offsetTop}px, 0)`;
+    };
+    if (animate && pillReady.current) {
+      pill.dataset.ready = 'true';
+      place();
+      return;
+    }
+    pill.dataset.ready = 'false';
+    pillReady.current = false;
+    if (pillFrame.current !== null) cancelAnimationFrame(pillFrame.current);
+    place();
+    // Flush the new position while transitions are off, otherwise re-enabling them next frame
+    // transitions from the old position and the keyboard path still glides.
+    void pill.offsetWidth;
+    pillFrame.current = requestAnimationFrame(() => {
+      pillFrame.current = null;
+      if (!tabPillRef.current) return;
+      tabPillRef.current.dataset.ready = 'true';
+      pillReady.current = true;
+    });
+  }, []);
+
+  useLayoutEffect(() => {
+    const motion = tabMotion.current;
+    tabMotion.current = 'animate';
+    positionPill(previousTab.current !== null && motion === 'animate');
+    const previous = previousTab.current;
+    previousTab.current = tab;
+    if (previous === null || previous === tab) return;
+
+    const running = panelAnimation.current;
+    panelAnimation.current = null;
+    running?.cancel();
+    if (motion === 'snap' || prefersReducedMotion()) return;
+
+    const panel = document.getElementById(`panel-${tab}`);
+    if (!panel) return;
+    const fromIndex = tabs.findIndex((item) => item.id === previous);
+    const toIndex = tabs.findIndex((item) => item.id === tab);
+    let direction = toIndex >= fromIndex ? 1 : -1;
+    if (fromIndex === tabs.length - 1 && toIndex === 0) direction = 1;
+    if (fromIndex === 0 && toIndex === tabs.length - 1) direction = -1;
+    const animation = panel.animate(
+      [
+        { opacity: 0, transform: `translate3d(${direction * 6}px, 0, 0)` },
+        { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+      ],
+      {
+        duration: motionDuration('--motion-duration-panel', 260),
+        easing: motionEasing('--ease-out', 'cubic-bezier(0.23, 1, 0.32, 1)'),
+        fill: 'none',
+      },
+    );
+    panelAnimation.current = animation;
+    const clear = () => {
+      if (panelAnimation.current === animation) panelAnimation.current = null;
+    };
+    animation.addEventListener('finish', clear);
+    animation.addEventListener('cancel', clear);
+  }, [tab, positionPill]);
+
+  useEffect(() => {
+    const reposition = () => positionPill(false);
+    window.addEventListener('resize', reposition);
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(reposition);
+    if (tabListRef.current) observer?.observe(tabListRef.current);
+    tabRefs.current.forEach((node) => {
+      if (node) observer?.observe(node);
+    });
+    void document.fonts.ready.then(reposition);
+    return () => {
+      window.removeEventListener('resize', reposition);
+      observer?.disconnect();
+      if (pillFrame.current !== null) {
+        cancelAnimationFrame(pillFrame.current);
+        pillFrame.current = null;
+      }
+      const running = panelAnimation.current;
+      panelAnimation.current = null;
+      running?.cancel();
+    };
+  }, [positionPill]);
 
   const favourites = useMemo(
     () => saved.flatMap((item) => (item.kind === 'plate' ? [item.id] : [])),
@@ -159,34 +264,46 @@ export default function App() {
     return result;
   }, [filters, favourites]);
 
-  const clearAll = () => setFilters({ ...emptyFilters });
+  const bumpSettle = () => setSettleKey((key) => key + 1);
+  const changeFilters = (next: FilterState) => {
+    setFilters(next);
+    bumpSettle();
+  };
+  const clearAll = () => {
+    setFilters({ ...emptyFilters });
+    bumpSettle();
+  };
+  const removeFilter = (update: (current: FilterState) => FilterState, settle = true) => {
+    setFilters(update);
+    if (settle) bumpSettle();
+  };
 
   const pills: Array<{ key: string; label: string; remove: () => void }> = [
     ...filters.counts.map((n) => ({
       key: `count:${n}`,
       label: `${n} colours`,
-      remove: () => setFilters((f) => ({ ...f, counts: toggleIn(f.counts, n) })),
+      remove: () => removeFilter((f) => ({ ...f, counts: toggleIn(f.counts, n) })),
     })),
     ...filters.tones.map((tone) => ({
       key: `tone:${tone}`,
       label: tone,
-      remove: () => setFilters((f) => ({ ...f, tones: toggleTone(f.tones, tone) })),
+      remove: () => removeFilter((f) => ({ ...f, tones: toggleTone(f.tones, tone) })),
     })),
     ...filters.tiers.map((tier) => ({
       key: `tier:${tier}`,
       label: tierLabels[tier],
-      remove: () => setFilters((f) => ({ ...f, tiers: toggleIn(f.tiers, tier) })),
+      remove: () => removeFilter((f) => ({ ...f, tiers: toggleIn(f.tiers, tier) })),
     })),
     ...filters.collections.map((index) => ({
       key: `collection:${index}`,
       label: collectionNames[index],
-      remove: () => setFilters((f) => ({ ...f, collections: toggleIn(f.collections, index) })),
+      remove: () => removeFilter((f) => ({ ...f, collections: toggleIn(f.collections, index) })),
     })),
     ...(filters.savedOnly
-      ? [{ key: 'saved', label: 'Saved only', remove: () => setFilters((f) => ({ ...f, savedOnly: false })) }]
+      ? [{ key: 'saved', label: 'Saved only', remove: () => removeFilter((f) => ({ ...f, savedOnly: false })) }]
       : []),
     ...(filters.query.trim()
-      ? [{ key: 'query', label: `Search: ${filters.query.trim()}`, remove: () => setFilters((f) => ({ ...f, query: '' })) }]
+      ? [{ key: 'query', label: `Search: ${filters.query.trim()}`, remove: () => removeFilter((f) => ({ ...f, query: '' }), false) }]
       : []),
   ];
 
@@ -210,12 +327,15 @@ export default function App() {
     const next = targets[event.key];
     if (next === undefined) return;
     event.preventDefault();
+    tabMotion.current = 'snap';
     activateTab(next);
   };
 
-  const openCombo = (id: number) => {
+  const openCombo = (id: number, origin?: MotionOrigin | null) => {
     setTab('combinations');
     setDialogId(id);
+    dialogOrigin.current = origin ?? null;
+    setDialogOpenSeq((sequence) => sequence + 1);
   };
 
   const surprise = () => {
@@ -276,6 +396,7 @@ export default function App() {
   };
 
   const showWheelCombos = (hex: string) => {
+    if (hex !== filters.query) bumpSettle();
     setFilters((current) => ({ ...current, query: hex }));
     setTab('combinations');
     setDialogId(null);
@@ -314,11 +435,16 @@ export default function App() {
 
   const selectedCombo = dialogId !== null ? comboById.get(dialogId) : undefined;
 
-  const toggleTheme = () => {
-    switchTheme(chrome === 'paper' ? 'ink' : 'paper', (next) => {
-      setChrome(next);
-      setMode(next === 'ink' ? 'dark' : 'light');
-    });
+  const toggleTheme = (event: MouseEvent<HTMLButtonElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    switchTheme(
+      chrome === 'paper' ? 'ink' : 'paper',
+      (next) => {
+        setChrome(next);
+        setMode(next === 'ink' ? 'dark' : 'light');
+      },
+      { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 },
+    );
   };
 
   return (
@@ -338,7 +464,8 @@ export default function App() {
               </div>
             </div>
 
-            <div role="tablist" aria-label="Primary views" className="inline-flex flex-wrap items-center p-gutter-xs rounded-lg sm:rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant gap-gutter-xs">
+            <div ref={tabListRef} role="tablist" aria-label="Primary views" className="relative inline-flex flex-wrap items-center p-gutter-xs rounded-lg sm:rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant gap-gutter-xs">
+              <span ref={tabPillRef} aria-hidden="true" className="wada-tab-pill" data-ready="false" />
               {tabs.map((item, index) => (
                 <button
                   key={item.id}
@@ -349,7 +476,10 @@ export default function App() {
                   aria-selected={tab === item.id}
                   aria-controls={`panel-${item.id}`}
                   tabIndex={tab === item.id ? 0 : -1}
-                  onClick={() => showTab(item.id)}
+                  onClick={(event) => {
+                    tabMotion.current = event.detail === 0 ? 'snap' : 'animate';
+                    showTab(item.id);
+                  }}
                   onKeyDown={(event) => onTabKeyDown(event, index)}
                   className={tabClass(tab === item.id)}
                 >
@@ -407,7 +537,7 @@ export default function App() {
 
             <button
               type="button"
-              onClick={toggleTheme}
+              onClick={(event) => toggleTheme(event)}
               aria-label="Switch between Paper and Ink theme"
               className="inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-gutter-sm min-h-10 rounded font-label text-label-lg bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface dark:hover:border-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary"
             >
@@ -422,7 +552,7 @@ export default function App() {
         <div id="panel-combinations" role="tabpanel" aria-labelledby="tab-combinations" hidden={tab !== 'combinations'}>
           <WheelStudio onShowCombos={showWheelCombos} onMakeCustom={makeCustom} builderPick={builderPick} activeQuery={filters.query} />
           <div className="grid grid-cols-1 lg:grid-cols-[272px_1fr] gap-gutter-lg items-start">
-            <Filters filters={filters} onChange={setFilters} dead={dead} onClear={clearAll} />
+            <Filters filters={filters} onChange={changeFilters} dead={dead} onClear={clearAll} />
             <section className="flex flex-col gap-gutter-md min-w-0" aria-label="Combinations">
               <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
                 <div className="flex flex-wrap items-center gap-gutter-sm">
@@ -467,6 +597,7 @@ export default function App() {
                   selectedId={dialogId}
                   favourites={favourites}
                   onOpen={openCombo}
+                  settleKey={settleKey}
                 />
               ) : (
                 <div className="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl text-center flex flex-col items-center gap-gutter-md">
@@ -485,7 +616,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => { setBuilderSeed(null); setBuilderPick(null); showTab('custom'); }}
-                      className="inline-flex items-center gap-gutter-xs min-h-10 px-gutter-md py-gutter-sm rounded bg-light-secondary-container text-light-on-secondary-container border border-light-on-surface shadow-[2px_2px_0px_0px_#181C1E] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_#181C1E] active:translate-x-0 active:translate-y-0 active:shadow-none transition-transform duration-state-change ease-state-change font-label text-label-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
+                      className="inline-flex items-center gap-gutter-xs min-h-10 px-gutter-md py-gutter-sm rounded bg-light-secondary-container text-light-on-secondary-container border border-light-on-surface shadow-[2px_2px_0px_0px_#181C1E] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_#181C1E] active:translate-x-0 active:translate-y-0 active:shadow-none transition duration-state-change ease-state-change font-label text-label-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
                     >
                       <Icon name="autoAwesome" size={18} />
                       <span>Create custom palette</span>
@@ -532,6 +663,9 @@ export default function App() {
           onShare={() => void share()}
           onExport={exportTokens}
           onBuilderStub={lockInBuilder}
+          origin={dialogOrigin.current}
+          openSeq={dialogOpenSeq}
+          onOpenPlate={openCombo}
         />
       )}
 
