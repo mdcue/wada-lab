@@ -154,12 +154,12 @@ describe('the plate dialog', () => {
       assert.ok(await page.$('dialog[open]'), 'still open after resizing');
       // a click on the dimmed backdrop closes it
       await page.mouse.click(3, 3);
-      await settle(250);
+      await settle(320);
       assert.equal(await page.$('dialog'), null, 'backdrop click closes');
       // Escape closes and focus goes back to the plate that was opened
       await openFirstPlate(page);
       await page.keyboard.press('Escape');
-      await settle(250);
+      await settle(320);
       assert.equal(await page.$('dialog'), null);
       assert.ok(await page.evaluate(() => document.activeElement?.closest('article') !== null), 'focus returns to the card');
     }));
@@ -169,6 +169,100 @@ describe('the plate dialog', () => {
       await openFirstPlate(page);
       const rect = await dialogRect(page);
       assert.ok(rect.x >= 0 && rect.x + rect.w <= 390 && rect.y >= 0 && rect.y + rect.h <= 844, JSON.stringify(rect));
+    }));
+
+  it('keeps a plate opened from a lower card centred, without a mid-animation jump, and still drags and resizes', () =>
+    withPage({}, async (page) => {
+      await page.evaluate(() => document.querySelector('article[data-combo-id="39"]').scrollIntoView({ block: 'end' }));
+      await settle(80);
+      const lower = await page.$eval('article[data-combo-id="39"]', (card) => {
+        const r = card.getBoundingClientRect();
+        const button = [...card.querySelectorAll('button')].find((item) => /Open plate/.test(item.textContent));
+        const b = button.getBoundingClientRect();
+        return { top: r.top, bottom: r.bottom, x: b.left + b.width / 2, y: b.top + b.height / 2 };
+      });
+      assert.ok(lower.top > 400 && lower.bottom <= 901, `a lower card is visible near the bottom (${JSON.stringify(lower)})`);
+      await page.mouse.click(lower.x, lower.y);
+      await page.waitForSelector('dialog[open]');
+      await settle(60);
+      const mid = await page.evaluate(() => {
+        const dialog = document.querySelector('dialog');
+        return {
+          left: Number.parseFloat(dialog.style.left),
+          top: Number.parseFloat(dialog.style.top),
+          width: dialog.offsetWidth,
+          height: dialog.offsetHeight,
+          transform: getComputedStyle(dialog).transform,
+          vw: window.innerWidth,
+          vh: window.innerHeight,
+        };
+      });
+      assert.ok(mid.transform !== 'none', 'the open animation is still running mid-sample');
+      assert.ok(Math.abs(mid.left - (mid.vw - mid.width) / 2) <= 4, `layout left stays centred (${mid.left})`);
+      assert.ok(Math.abs(mid.top - (mid.vh - mid.height) / 2) <= 4, `layout top stays centred (${mid.top})`);
+      await settle(320);
+      const settled = await page.evaluate(() => {
+        const dialog = document.querySelector('dialog');
+        return {
+          left: Number.parseFloat(dialog.style.left),
+          top: Number.parseFloat(dialog.style.top),
+          animations: dialog.getAnimations().length,
+        };
+      });
+      assert.equal(settled.left, mid.left, 'no second positional jump after the animation');
+      assert.equal(settled.top, mid.top, 'no second positional jump after the animation');
+      assert.equal(settled.animations, 0);
+      const rect = await dialogRect(page);
+      assert.ok(Math.abs(rect.x + rect.w / 2 - 720) <= 3 && Math.abs(rect.y + rect.h / 2 - 450) <= 3, `plate ends centred (${JSON.stringify(rect)})`);
+      assert.ok(rect.x >= 0 && rect.y >= 0 && rect.x + rect.w <= 1440 && rect.y + rect.h <= 900, 'plate stays on screen');
+
+      // Dragging and resizing still work after opening from a lower card.
+      const before = await dialogRect(page);
+      await page.mouse.move(before.x + 400, before.y + 24);
+      await page.mouse.down();
+      await page.mouse.move(before.x + 490, before.y + 54, { steps: 5 });
+      await page.mouse.up();
+      const moved = await dialogRect(page);
+      assert.equal(moved.x - before.x, 90, 'dragging moves the plate');
+      assert.ok(moved.y - before.y >= 25, 'dragging works vertically');
+      await page.mouse.move(moved.x + moved.w - 4, moved.y + moved.h - 4);
+      await page.mouse.down();
+      await page.mouse.move(moved.x + moved.w - 204, moved.y + moved.h - 104, { steps: 8 });
+      await page.mouse.up();
+      await settle(150);
+      const small = await dialogRect(page);
+      assert.ok(small.w < moved.w - 100 && small.h < moved.h - 50, 'resizing still works');
+      await page.mouse.click(3, 3);
+      await page.waitForFunction(() => !document.querySelector('dialog'), { timeout: 1000 });
+    }));
+
+  it('reserves the scrollbar gutter so the page does not shift when a plate opens', () =>
+    withPage({}, async (page) => {
+      const readLayout = () => page.evaluate(() => {
+        const main = document.querySelector('main').getBoundingClientRect();
+        return {
+          gutter: getComputedStyle(document.documentElement).scrollbarGutter,
+          left: main.left,
+          width: main.width,
+          clientWidth: document.documentElement.clientWidth,
+          bodyOverflow: getComputedStyle(document.body).overflow,
+        };
+      });
+      const before = await readLayout();
+      assert.equal(before.gutter, 'stable', 'the root reserves the scrollbar gutter');
+      assert.equal(before.bodyOverflow, 'visible');
+      await openFirstPlate(page);
+      const during = await readLayout();
+      assert.equal(during.left, before.left, 'content does not move sideways when the plate opens');
+      assert.equal(during.width, before.width, 'content keeps its width when the plate opens');
+      assert.equal(during.clientWidth, before.clientWidth, 'the layout viewport keeps its width');
+      assert.equal(during.bodyOverflow, 'hidden');
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !document.querySelector('dialog'), { timeout: 1000 });
+      const after = await readLayout();
+      assert.equal(after.left, before.left);
+      assert.equal(after.width, before.width);
+      assert.equal(after.clientWidth, before.clientWidth);
     }));
 
   it('has one title, labelled properly, and no duplicate ids on the page', () =>
@@ -253,7 +347,7 @@ describe('share links and themes', () => {
       const label = () => page.$eval('button[aria-label*="Paper and Ink"]', (b) => b.textContent.trim());
       assert.equal(await label(), 'Paper');
       await page.click('button[aria-label*="Paper and Ink"]');
-      await settle(500);
+      await settle(600);
       assert.equal(await label(), 'Ink');
       assert.equal(await page.evaluate(() => document.documentElement.classList.contains('dark')), true);
       assert.equal(await page.evaluate(() => document.documentElement.classList.contains('theme-switching')), false, 'the muting class is removed afterwards');
@@ -269,7 +363,7 @@ describe('saved plates', () => {
       await openFirstPlate(page);
       await pressButton(page, 'Save', { within: 'dialog' });
       await page.keyboard.press('Escape');
-      await settle(250);
+      await settle(320);
       const stored = await page.evaluate(() => localStorage.getItem('wada-lab:v1:saved'));
       assert.match(stored, /"id":1/);
       await page.reload({ waitUntil: 'networkidle0' });
@@ -841,52 +935,37 @@ describe('motion', () => {
       assert.equal(wheel.overflow, '');
     }));
 
-  it('keeps the theme wash clickable, passes clicks through, and cancels cleanly on rapid toggles', () =>
+  it('reveals the new theme with a circular View Transition, cleans up, and accepts clicks right after', () =>
     withPage({}, async (page) => {
       const themeSel = 'button[aria-label="Switch between Paper and Ink theme"]';
-      await page.click(themeSel);
-      await settle(80);
-      const wash = await page.evaluate(() => {
-        const overlay = document.querySelector('.wada-theme-wash');
-        const chip = [...document.querySelectorAll('aside[aria-label="Filters"] button')].find((button) => button.textContent.trim() === 'Warm');
-        const r = chip.getBoundingClientRect();
-        return {
-          overlay: Boolean(overlay),
-          pointerEvents: overlay ? getComputedStyle(overlay).pointerEvents : null,
-          x: r.left + r.width / 2,
-          y: r.top + r.height / 2,
-        };
-      });
-      assert.equal(wash.overlay, true, 'the wash layer is visible while it runs');
-      assert.equal(wash.pointerEvents, 'none', 'the wash layer never catches pointer events');
-
-      const before = await shownCount(page);
-      await page.mouse.click(wash.x, wash.y);
-      await settle(60);
-      const filtered = await page.evaluate(() => ({
-        warm: [...document.querySelectorAll('aside[aria-label="Filters"] button')].find((button) => button.textContent.trim() === 'Warm')?.getAttribute('aria-pressed'),
-        active: document.activeElement?.textContent?.trim(),
-      }));
-      assert.equal(filtered.warm, 'true', 'a filter click during the wash is not blocked');
-      assert.equal(filtered.active, 'Warm');
-      assert.ok((await shownCount(page)) < before, 'the filter results changed during the wash');
-
-      const tab = await page.$eval('#tab-colours', (button) => {
+      const origin = await page.$eval(themeSel, (button) => {
         const r = button.getBoundingClientRect();
         return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
       });
-      await page.mouse.click(tab.x, tab.y);
-      await settle(60);
-      const tabbed = await page.evaluate(() => ({
-        active: document.querySelector('[role="tab"][aria-selected="true"]')?.id,
-        focused: document.activeElement?.id,
-        visible: [...document.querySelectorAll('[role="tabpanel"]')].filter((panel) => !panel.hidden).map((panel) => panel.id),
-      }));
-      assert.equal(tabbed.active, 'tab-colours', 'a tab click during the wash is not blocked');
-      assert.equal(tabbed.focused, 'tab-colours');
-      assert.deepEqual(tabbed.visible, ['panel-colours']);
+      await installAnimationLog(page);
+      await page.click(themeSel);
+      await page.waitForFunction(
+        () => window.__motionLog.some((entry) => entry.timing?.pseudoElement === '::view-transition-new(root)'),
+        { timeout: 1000 },
+      );
+      const reveals = (await motionLog(page)).filter((entry) => entry.timing?.pseudoElement === '::view-transition-new(root)');
+      const reveal = reveals.at(-1);
+      assert.equal(reveal.timing.duration, 480, 'the reveal lasts 480ms');
+      assert.match(String(reveal.timing.easing), /\.23\b/, 'the reveal uses the strong ease-out curve');
+      assert.equal(reveal.keyframes.length, 2);
+      assert.match(String(reveal.keyframes[0].clipPath), /^circle\(0px at [\d.]+px [\d.]+px\)$/);
+      assert.match(String(reveal.keyframes[1].clipPath), /^circle\([\d.]+px at [\d.]+px [\d.]+px\)$/);
+      const at = /at ([\d.]+)px ([\d.]+)px/.exec(String(reveal.keyframes[0].clipPath));
+      assert.ok(at, 'the circle starts at a point');
+      assert.ok(Math.abs(Number(at[1]) - origin.x) <= 1 && Math.abs(Number(at[2]) - origin.y) <= 1, 'the circle grows from the theme button');
+      assert.equal(await page.$eval(themeSel, (button) => button.textContent.trim()), 'Ink');
+      assert.equal(await page.evaluate(() => document.documentElement.classList.contains('dark')), true);
+      assert.equal(await page.$('.wada-theme-wash'), null, 'the old overlay layer is gone');
 
-      await settle(520);
+      await page.waitForFunction(
+        () => document.getAnimations().length === 0 && !document.documentElement.classList.contains('theme-switching'),
+        { timeout: 2500 },
+      );
       const clean = await page.evaluate(() => {
         const root = document.documentElement;
         return {
@@ -896,29 +975,68 @@ describe('motion', () => {
           animations: document.getAnimations().length,
         };
       });
-      assert.equal(clean.overlays, 0, 'the wash layer is removed after it finishes');
+      assert.equal(clean.overlays, 0, 'the reveal layer is gone after it finishes');
       assert.equal(clean.switching, false);
       assert.equal(clean.styleAttr, null);
       assert.equal(clean.animations, 0);
 
-      // Two same-task toggles must land where they started, with one wash cancelled by the next.
+      // A brief click block during the transition is fine; clicks must work again right after it.
+      const chip = await page.evaluate(() => {
+        const button = [...document.querySelectorAll('aside[aria-label="Filters"] button')].find((item) => item.textContent.trim() === 'Warm');
+        const r = button.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      });
+      const before = await shownCount(page);
+      await page.mouse.click(chip.x, chip.y);
+      await settle(60);
+      const filtered = await page.evaluate(() => ({
+        warm: [...document.querySelectorAll('aside[aria-label="Filters"] button')].find((button) => button.textContent.trim() === 'Warm')?.getAttribute('aria-pressed'),
+        active: document.activeElement?.textContent?.trim(),
+      }));
+      assert.equal(filtered.warm, 'true', 'a filter click right after the transition works');
+      assert.equal(filtered.active, 'Warm');
+      assert.ok((await shownCount(page)) < before, 'the filter results changed');
+
+      const tab = await page.$eval('#tab-colours', (button) => {
+        const r = button.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      });
+      await page.mouse.click(tab.x, tab.y);
+      await settle(320);
+      const tabbed = await page.evaluate(() => ({
+        active: document.querySelector('[role="tab"][aria-selected="true"]')?.id,
+        focused: document.activeElement?.id,
+        visible: [...document.querySelectorAll('[role="tabpanel"]')].filter((panel) => !panel.hidden).map((panel) => panel.id),
+      }));
+      assert.equal(tabbed.active, 'tab-colours', 'a tab click right after the transition works');
+      assert.equal(tabbed.focused, 'tab-colours');
+      assert.deepEqual(tabbed.visible, ['panel-colours']);
+
+      // Two same-task toggles must land where they started, with the first transition skipped and only the newest reveal run.
       const dark = await page.evaluate(() => document.documentElement.classList.contains('dark'));
       assert.equal(dark, true);
       await page.evaluate((selector) => {
+        window.__motionLog = [];
         const button = document.querySelector(selector);
         button.click();
         button.click();
       }, themeSel);
-      await settle(60);
+      await page.waitForFunction(
+        () => window.__motionLog.some((entry) => entry.timing?.pseudoElement === '::view-transition-new(root)'),
+        { timeout: 1000 },
+      );
       const paired = await page.evaluate((selector) => ({
         dark: document.documentElement.classList.contains('dark'),
         label: document.querySelector(selector).textContent.trim(),
-        overlays: document.querySelectorAll('.wada-theme-wash').length,
+        reveals: window.__motionLog.filter((entry) => entry.timing?.pseudoElement === '::view-transition-new(root)').length,
       }), themeSel);
       assert.equal(paired.dark, true, 'two fast toggles cancel out');
       assert.equal(paired.label, 'Ink');
-      assert.equal(paired.overlays, 1, 'only the newest wash layer remains');
-      await settle(520);
+      assert.equal(paired.reveals, 1, 'only the newest transition reveals');
+      await page.waitForFunction(
+        () => document.getAnimations().length === 0 && !document.documentElement.classList.contains('theme-switching'),
+        { timeout: 2500 },
+      );
       const afterPair = await page.evaluate(() => ({
         overlays: document.querySelectorAll('.wada-theme-wash').length,
         switching: document.documentElement.classList.contains('theme-switching'),
@@ -927,6 +1045,26 @@ describe('motion', () => {
       assert.equal(afterPair.overlays, 0);
       assert.equal(afterPair.switching, false);
       assert.equal(afterPair.animations, 0);
+
+      // Without View Transitions the theme still switches at once and cleans up.
+      await page.evaluate(() => {
+        Object.defineProperty(document, 'startViewTransition', { value: undefined, configurable: true });
+        window.__motionLog = [];
+      });
+      await page.click(themeSel);
+      await settle(100);
+      const fallback = await page.evaluate((selector) => ({
+        dark: document.documentElement.classList.contains('dark'),
+        label: document.querySelector(selector).textContent.trim(),
+        switching: document.documentElement.classList.contains('theme-switching'),
+        animations: document.getAnimations().length,
+        themeAnimations: window.__motionLog.filter((entry) => entry.tag === 'HTML').length,
+      }), themeSel);
+      assert.equal(fallback.dark, false, 'the fallback still applies the theme');
+      assert.equal(fallback.label, 'Paper');
+      assert.equal(fallback.switching, false);
+      assert.equal(fallback.animations, 0);
+      assert.equal(fallback.themeAnimations, 0, 'the fallback does not animate');
     }));
 
   it('moves focus with a plate opened mid-close and closes deep links from the centre', () =>
@@ -1089,6 +1227,106 @@ describe('layout and type', () => {
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         assert.ok(overflow <= 1, `${tab} overflows by ${overflow}px`);
       }
+    }));
+
+  it('keeps only a single-row tab bar sticky on small screens, with the three actions on one row', () =>
+    withPage({ width: 390, height: 844 }, async (page) => {
+      const readHeader = () => page.evaluate(() => {
+        const box = (el) => {
+          const r = el.getBoundingClientRect();
+          return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height };
+        };
+        const tabs = [...document.querySelectorAll('[role="tab"]')];
+        const tablist = document.querySelector('[role="tablist"]');
+        const search = document.querySelector('input[type="search"]').closest('form');
+        const theme = document.querySelector('button[aria-label="Switch between Paper and Ink theme"]');
+        const actions = [
+          [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Create palette'),
+          [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Surprise me'),
+          theme,
+        ];
+        const header = document.querySelector('header');
+        return {
+          header: { position: getComputedStyle(header).position, display: getComputedStyle(header).display },
+          logo: box(document.querySelector('h1')),
+          search: box(search),
+          tablist: {
+            ...box(tablist),
+            position: getComputedStyle(tablist).position,
+            overflowX: getComputedStyle(tablist).overflowX,
+            flexWrap: getComputedStyle(tablist).flexWrap,
+          },
+          tabs: tabs.map((tab) => ({ ...box(tab), whiteSpace: getComputedStyle(tab).whiteSpace })),
+          actions: actions.map(box),
+          pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
+        };
+      });
+
+      const mobile = await readHeader();
+      assert.equal(mobile.header.display, 'contents', 'the header wrapper lets only the tab bar stick on mobile');
+      assert.equal(mobile.tablist.position, 'sticky');
+      assert.equal(mobile.tablist.flexWrap, 'nowrap');
+      assert.equal(mobile.tablist.overflowX, 'auto');
+      assert.equal(mobile.tabs.length, 4);
+      const tabTops = mobile.tabs.map((tab) => tab.top);
+      assert.ok(Math.max(...tabTops) - Math.min(...tabTops) <= 1, `all four tabs are on one row (${tabTops.join(', ')})`);
+      assert.ok(mobile.tabs.every((tab) => tab.height <= 36 && tab.whiteSpace === 'nowrap'), 'each tab is one line tall');
+      const actionTops = mobile.actions.map((action) => action.top);
+      assert.ok(Math.max(...actionTops) - Math.min(...actionTops) <= 1, `the three action buttons share one row (${actionTops.join(', ')})`);
+      assert.ok(mobile.actions.every((action) => action.right <= 390), 'all three action buttons stay on screen');
+      assert.ok(mobile.pageOverflow <= 1, `no sideways scroll (${mobile.pageOverflow}px)`);
+
+      await page.evaluate(() => window.scrollTo(0, 700));
+      await settle(80);
+      const scrolled = await readHeader();
+      assert.ok(Math.abs(scrolled.tablist.top) <= 1, `the tab bar sticks to the top (${scrolled.tablist.top})`);
+      assert.ok(scrolled.logo.bottom <= 0, 'the logo scrolls away');
+      assert.ok(scrolled.search.bottom <= 0, 'search scrolls away');
+      assert.ok(scrolled.actions.every((action) => action.bottom <= 0), 'the action buttons scroll away');
+
+      await page.setViewport({ width: 320, height: 844 });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await settle(120);
+      const narrow = await readHeader();
+      const narrowTabTops = narrow.tabs.map((tab) => tab.top);
+      assert.ok(Math.max(...narrowTabTops) - Math.min(...narrowTabTops) <= 1, 'tabs stay on one row at 320px');
+      const narrowActionTops = narrow.actions.map((action) => action.top);
+      assert.ok(Math.max(...narrowActionTops) - Math.min(...narrowActionTops) <= 1, 'the three action buttons still share one row at 320px');
+      assert.ok(narrow.actions.every((action) => action.right <= 320), 'all three action buttons fit at 320px');
+      assert.ok(narrow.pageOverflow <= 1, `no sideways scroll at 320px (${narrow.pageOverflow}px)`);
+    }));
+
+  it('keeps the full header sticky on desktop', () =>
+    withPage({}, async (page) => {
+      const readHeader = () => page.evaluate(() => {
+        const box = (el) => {
+          const r = el.getBoundingClientRect();
+          return { top: r.top, bottom: r.bottom };
+        };
+        const header = document.querySelector('header');
+        const tablist = document.querySelector('[role="tablist"]');
+        const search = document.querySelector('input[type="search"]').closest('form');
+        return {
+          headerPosition: getComputedStyle(header).position,
+          headerDisplay: getComputedStyle(header).display,
+          tabPosition: getComputedStyle(tablist).position,
+          tabDisplay: getComputedStyle(tablist).display,
+          header: box(header),
+          logo: box(document.querySelector('h1')),
+          search: box(search),
+        };
+      });
+      const top = await readHeader();
+      assert.equal(top.headerPosition, 'sticky');
+      assert.equal(top.headerDisplay, 'block');
+      assert.equal(top.tabPosition, 'relative');
+      assert.ok(top.tabDisplay === 'inline-flex' || top.tabDisplay === 'flex', 'tabs flow inline in the desktop header');
+      await page.evaluate(() => window.scrollTo(0, 700));
+      await settle(80);
+      const scrolled = await readHeader();
+      assert.ok(Math.abs(scrolled.header.top) <= 1, `the desktop header sticks to the top (${scrolled.header.top})`);
+      assert.ok(scrolled.logo.bottom > scrolled.header.top, 'the logo stays visible in the sticky header');
+      assert.ok(scrolled.search.bottom > scrolled.header.top, 'search stays visible in the sticky header');
     }));
 
   it('gives every element the type size its own class asks for (no stylesheet overriding the scale)', () =>

@@ -138,8 +138,8 @@
   --motion-duration-surface: 300ms;
   --motion-duration-tab: 300ms;
   --motion-duration-panel: 260ms;
-  --motion-duration-dialog-open: 320ms;
-  --motion-duration-dialog-close: 180ms;
+  --motion-duration-dialog-open: 340ms;
+  --motion-duration-dialog-close: 250ms;
   --motion-duration-wash: 480ms;
   --motion-duration-wheel: 300ms;
   --motion-duration-wheel-content: 200ms;
@@ -313,6 +313,7 @@ input[type="range"].wada-slider:focus-visible {
     background-color: var(--color-light-background);
     color: var(--color-light-on-surface);
     color-scheme: light;
+    scrollbar-gutter: stable;
   }
   html.dark {
     background-color: var(--color-dark-background);
@@ -335,22 +336,24 @@ input[type="range"].wada-slider:focus-visible {
   }
 }
 
-/* ---- Theme switch: a non-blocking ink wash revealed from the theme button, with per-element transitions muted meanwhile ---- */
+/* ---- Theme switch: a circular View Transition reveal from the theme button, with per-element transitions muted meanwhile ---- */
 .theme-switching,
 .theme-switching *,
 .theme-switching *::before,
 .theme-switching *::after {
   transition: none !important;
 }
-/* A plain fixed layer (not a View Transition) so Chrome never suspends hit testing while the wash runs. */
-.wada-theme-wash {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  pointer-events: none;
-  background-color: var(--color-light-surface);
-  will-change: clip-path, opacity;
+::view-transition-group(root),
+::view-transition-image-pair(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
 }
-.dark .wada-theme-wash {
-  background-color: var(--color-dark-surface);
+::view-transition-old(root) {
+  z-index: 0;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  z-index: 1;
+  mix-blend-mode: normal;
 }

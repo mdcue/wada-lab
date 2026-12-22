@@ -1,5 +1,5 @@
 import { tierClass, tierLabel } from './tier';
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { ratioText, type Combo } from '../lib/color';
 import { motionDuration, motionEasing, prefersReducedMotion, type MotionOrigin } from '../lib/motion';
 import { Icon } from './Icon';
@@ -29,7 +29,7 @@ export default function Grid({
   const gridRef = useRef<HTMLDivElement>(null);
   const settling = useRef<Set<Animation>>(new Set());
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const grid = gridRef.current;
     if (settleKey === 0 || !grid) return;
     settling.current.forEach((animation) => animation.cancel());
