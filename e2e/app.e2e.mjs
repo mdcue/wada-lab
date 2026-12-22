@@ -21,6 +21,28 @@ async function withPage(options, body) {
 
 const cssTokens = (code) => [...code.matchAll(/--bg: (#[0-9a-f]{6});[\s\S]*?--text: (#[0-9a-f]{6});/g)].map((m) => ({ bg: m[1], text: m[2] }));
 
+/** Record Web Animations calls so a test can inspect what actually ran, even after an animation finishes. */
+async function installAnimationLog(page) {
+  await page.evaluate(() => {
+    window.__motionLog = [];
+    const original = Element.prototype.animate;
+    Element.prototype.animate = function (keyframes, options) {
+      const rect = this.getBoundingClientRect();
+      window.__motionLog.push({
+        tag: this.tagName,
+        id: this.id || '',
+        comboId: this.dataset?.comboId ?? '',
+        near: rect.bottom >= -80 && rect.top <= window.innerHeight + 80 && rect.right >= -80 && rect.left <= window.innerWidth + 80,
+        keyframes: Array.isArray(keyframes) ? keyframes.map((frame) => ({ ...frame })) : keyframes,
+        timing: typeof options === 'number' ? { duration: options } : { ...options },
+      });
+      return original.call(this, keyframes, options);
+    };
+  });
+}
+
+const motionLog = (page) => page.evaluate(() => window.__motionLog);
+
 describe('loading and safety', () => {
   it('shows all 348 plates with no console problems', () =>
     withPage({}, async (page) => {
@@ -455,6 +477,606 @@ describe('keyboard and accessibility', () => {
         );
         assert.deepEqual(unnamed, [], `unnamed controls on ${tab}`);
       }
+    }));
+});
+
+describe('motion', () => {
+  it('handles rapid tab switching without stacking panels or stranding the tab indicator', () =>
+    withPage({}, async (page) => {
+      const readTabs = () =>
+        page.evaluate(() => {
+          const active = document.querySelector('[role="tab"][aria-selected="true"]');
+          const panels = [...document.querySelectorAll('[role="tabpanel"]')];
+          return {
+            active: active.textContent.trim(),
+            controls: active.getAttribute('aria-controls'),
+            visible: panels.filter((panel) => !panel.hidden).map((panel) => panel.id),
+            hidden: panels.filter((panel) => panel.hidden).map((panel) => panel.id),
+          };
+        });
+
+      for (const label of ['Colours', 'Custom Builder', 'Saved & Export', 'Combinations', 'Colours']) {
+        await page.evaluate((text) => {
+          [...document.querySelectorAll('[role="tab"]')].find((tab) => tab.textContent.trim() === text).click();
+        }, label);
+        await settle(15);
+        const state = await readTabs();
+        assert.equal(state.active, label);
+        assert.deepEqual(state.visible, [state.controls], `${label} is the only visible panel`);
+        assert.equal(state.hidden.length, 3, 'the other panels are hidden, not stacked');
+      }
+
+      await settle(350);
+      const settled = await page.evaluate(() => {
+        const pill = document.querySelector('.wada-tab-pill');
+        const active = document.querySelector('[role="tab"][aria-selected="true"]');
+        const panel = document.getElementById(active.getAttribute('aria-controls'));
+        const p = pill.getBoundingClientRect();
+        const b = active.getBoundingClientRect();
+        const cs = getComputedStyle(panel);
+        return {
+          ready: pill.dataset.ready,
+          pillGap: Math.max(Math.abs(p.left - b.left), Math.abs(p.top - b.top), Math.abs(p.width - b.width), Math.abs(p.height - b.height)),
+          pillAnimations: pill.getAnimations().length,
+          panelOpacity: cs.opacity,
+          panelTransform: cs.transform,
+          panelAnimations: panel.getAnimations().length,
+        };
+      });
+      assert.equal(settled.ready, 'true');
+      assert.ok(settled.pillGap <= 1.5, `the pill rests on the active tab (gap ${settled.pillGap}px)`);
+      assert.equal(settled.pillAnimations, 0);
+      assert.equal(settled.panelOpacity, '1');
+      assert.ok(
+        settled.panelTransform === 'none' || settled.panelTransform === 'matrix(1, 0, 0, 1, 0, 0)',
+        `no leftover panel transform (${settled.panelTransform})`,
+      );
+      assert.equal(settled.panelAnimations, 0);
+    }));
+
+  it('handles rapid plate opens and closes, including all three close paths and opening another plate mid-close', () =>
+    withPage({}, async (page) => {
+      await page.evaluate(() => document.querySelector('article[data-combo-id="2"]').scrollIntoView({ block: 'center' }));
+      await settle(50);
+      const card2 = await page.$eval('article[data-combo-id="2"]', (card) => {
+        const r = card.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      });
+      assert.ok(card2.x > 0 && card2.x < 1440 && card2.y > 0 && card2.y < 900, 'the second plate is visible');
+
+      await page.click('article[data-combo-id="1"] ::-p-text(Open plate)');
+      await page.waitForSelector('dialog[open]');
+      await settle(20);
+      await page.keyboard.press('Escape');
+      const escaping = await page.evaluate(() => {
+        const dialog = document.querySelector('dialog');
+        return {
+          closing: dialog?.classList.contains('wada-dialog-closing') ?? false,
+          open: dialog?.open ?? false,
+          animations: dialog?.getAnimations().length ?? 0,
+        };
+      });
+      assert.equal(escaping.closing, true, 'Escape runs the closing animation');
+      assert.equal(escaping.open, true, 'the dialog stays mounted while closing');
+      assert.ok(escaping.animations > 0, 'closing is animated');
+
+      await page.mouse.click(card2.x, card2.y);
+      await page.waitForFunction(() => document.getElementById('plate-dialog-title')?.textContent?.includes('002'), { timeout: 1000 });
+      const reopened = await page.evaluate(() => {
+        const dialog = document.querySelector('dialog');
+        return {
+          open: dialog.open,
+          closing: dialog.classList.contains('wada-dialog-closing'),
+          title: document.getElementById('plate-dialog-title').textContent,
+        };
+      });
+      assert.equal(reopened.open, true, 'opening another plate mid-close keeps one dialog open');
+      assert.equal(reopened.closing, false, 'the close is cancelled when the other plate opens');
+      assert.match(reopened.title, /Plate #002/);
+
+      await settle(380);
+      const settled = await page.evaluate(() => {
+        const dialog = document.querySelector('dialog');
+        const cs = getComputedStyle(dialog);
+        return {
+          transform: cs.transform,
+          clipPath: cs.clipPath,
+          styleTransform: dialog.style.transform,
+          styleClipPath: dialog.style.clipPath,
+          animations: dialog.getAnimations().length,
+        };
+      });
+      assert.ok(settled.transform === 'none' || settled.transform === 'matrix(1, 0, 0, 1, 0, 0)', `no leftover transform (${settled.transform})`);
+      assert.equal(settled.clipPath, 'none');
+      assert.equal(settled.styleTransform, '');
+      assert.equal(settled.styleClipPath, '');
+      assert.equal(settled.animations, 0);
+
+      const before = await dialogRect(page);
+      await page.mouse.move(before.x + 400, before.y + 24);
+      await page.mouse.down();
+      await page.mouse.move(before.x + 500, before.y + 24, { steps: 5 });
+      await page.mouse.up();
+      const after = await dialogRect(page);
+      assert.equal(after.x - before.x, 100, 'dragging still moves the plate exactly after the motion settles');
+
+      await page.evaluate(() => document.querySelector('button[aria-label="Close plate"]').click());
+      const buttonClosing = await page.evaluate(() => document.querySelector('dialog')?.classList.contains('wada-dialog-closing') ?? false);
+      assert.equal(buttonClosing, true, 'the close button uses the same closing animation');
+      await page.waitForFunction(() => !document.querySelector('dialog'), { timeout: 1000 });
+
+      await openFirstPlate(page);
+      await page.mouse.click(3, 3);
+      await page.waitForFunction(() => document.querySelector('dialog')?.classList.contains('wada-dialog-closing') === true, { timeout: 500 });
+      await page.waitForFunction(() => !document.querySelector('dialog'), { timeout: 1000 });
+    }));
+
+  it('settles only cards near the viewport after a filter change, and never while typing a search', () =>
+    withPage({}, async (page) => {
+      await installAnimationLog(page);
+      const articleAnimations = async () => (await motionLog(page)).filter((entry) => entry.tag === 'ARTICLE');
+
+      await typeInto(page, 'input[type="search"]', 'a');
+      await settle(220);
+      assert.equal((await articleAnimations()).length, 0, 'typing a search does not animate the cards');
+
+      await pressButton(page, 'AAA · 7:1 or more', { pressed: true });
+      const entries = await articleAnimations();
+      assert.ok(entries.length > 0, 'filtering settles the cards');
+      assert.ok(entries.length < 348, `only cards near the viewport settle (${entries.length} of 348)`);
+      for (const entry of entries) {
+        assert.ok(entry.near, `card ${entry.comboId} was near the viewport`);
+        assert.equal(entry.timing.duration, 220);
+        assert.ok(entry.timing.delay >= 0 && entry.timing.delay <= 125, `stagger capped at 125ms (got ${entry.timing.delay})`);
+        assert.match(String(entry.timing.easing), /\.23\b/);
+        assert.ok(entry.keyframes.every((frame) => typeof frame.opacity === 'number'), 'each keyframe has opacity');
+        assert.ok(entry.keyframes.some((frame) => typeof frame.transform === 'string' && frame.transform.includes('6px')), 'cards rise 6px');
+      }
+      assert.ok(entries.some((entry) => entry.timing.delay > 0), 'cards stagger rather than moving in lockstep');
+    }));
+
+  it('honours prefers-reduced-motion with opacity-only fades and no travel', () =>
+    withPage({}, async (page) => {
+      await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+      await page.reload({ waitUntil: 'networkidle0' });
+      assert.equal(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches), true);
+      await installAnimationLog(page);
+
+      await pressButton(page, 'Colours');
+      assert.equal(await page.$eval('[role="tab"][aria-selected="true"]', (tab) => tab.textContent.trim()), 'Colours');
+      assert.equal((await motionLog(page)).length, 0, 'tabs and panels switch without WAAPI movement');
+
+      await pressButton(page, 'Combinations');
+      const readWheel = () =>
+        page.evaluate(() => {
+          const section = document.querySelector('section[aria-label="Colour wheel studio"]');
+          return {
+            hasCanvas: Boolean(section.querySelector('canvas')),
+            labels: [...section.querySelectorAll('button')].map((button) => button.textContent.trim()),
+            animations: section.getAnimations().length,
+            overflow: section.style.overflow,
+            height: section.style.height,
+          };
+        });
+      await pressButton(page, 'Collapse');
+      const collapsed = await readWheel();
+      assert.equal(collapsed.hasCanvas, false, 'collapsed removes the canvas');
+      assert.equal(collapsed.labels.filter((label) => label === 'Filter plates').length, 1, 'one Filter plates button');
+      assert.equal(collapsed.labels.filter((label) => label === 'Expand wheel').length, 1, 'one Expand wheel button');
+      assert.equal(collapsed.labels.includes('Collapse'), false, 'the hidden state leaves no duplicate controls');
+      assert.equal(collapsed.animations, 0);
+      assert.equal(collapsed.overflow, '');
+      assert.equal(collapsed.height, '');
+      await pressButton(page, 'Expand wheel');
+      const expanded = await readWheel();
+      assert.equal(expanded.hasCanvas, true, 'expanding repaints the canvas');
+      assert.equal(expanded.labels.filter((label) => label === 'Filter plates').length, 1);
+      assert.equal(expanded.labels.filter((label) => label === 'Collapse').length, 1);
+      assert.equal(expanded.labels.includes('Expand wheel'), false);
+      assert.equal(expanded.animations, 0);
+      assert.equal(expanded.overflow, '');
+      assert.equal(expanded.height, '');
+      assert.equal((await motionLog(page)).filter((entry) => entry.tag === 'SECTION').length, 0, 'the wheel accordion snaps instantly');
+
+      await page.click('button[aria-label*="Paper and Ink"]');
+      await page.waitForFunction(() => document.querySelector('button[aria-label*="Paper and Ink"]').textContent.trim() === 'Ink');
+      await settle(100);
+      const theme = await page.evaluate(() => {
+        const html = document.documentElement;
+        return {
+          dark: html.classList.contains('dark'),
+          switching: html.classList.contains('theme-switching'),
+          washX: html.style.getPropertyValue('--wada-wash-x'),
+          washY: html.style.getPropertyValue('--wada-wash-y'),
+          washRadius: html.style.getPropertyValue('--wada-wash-radius'),
+        };
+      });
+      assert.equal(theme.dark, true);
+      assert.equal(theme.switching, false, 'the muting class is cleaned up');
+      assert.equal(theme.washX, '');
+      assert.equal(theme.washY, '');
+      assert.equal(theme.washRadius, '');
+      assert.equal((await motionLog(page)).length, 0, 'the theme switches without the ink wash');
+
+      await pressButton(page, 'AAA · 7:1 or more', { pressed: true });
+      const settledCards = (await motionLog(page)).filter((entry) => entry.tag === 'ARTICLE');
+      assert.ok(settledCards.length > 0 && settledCards.length < 348, 'only cards near the viewport fade');
+      for (const entry of settledCards) {
+        assert.ok(entry.near);
+        assert.equal(entry.timing.duration, 180);
+        assert.equal(entry.timing.delay, 0);
+        assert.ok(entry.keyframes.every((frame) => !('transform' in frame) && !('clipPath' in frame)), 'cards only fade');
+        assert.ok(entry.keyframes.some((frame) => 'opacity' in frame));
+      }
+
+      await page.click('article ::-p-text(Open plate)');
+      await page.waitForSelector('dialog[open]');
+      await settle(230);
+      const cleanOpen = await page.evaluate(() => {
+        const dialog = document.querySelector('dialog');
+        const cs = getComputedStyle(dialog);
+        return {
+          transform: cs.transform,
+          clipPath: cs.clipPath,
+          styleTransform: dialog.style.transform,
+          styleClipPath: dialog.style.clipPath,
+          animations: dialog.getAnimations().length,
+        };
+      });
+      assert.ok(cleanOpen.transform === 'none' || cleanOpen.transform === 'matrix(1, 0, 0, 1, 0, 0)', `the dialog does not travel (${cleanOpen.transform})`);
+      assert.equal(cleanOpen.clipPath, 'none');
+      assert.equal(cleanOpen.styleTransform, '');
+      assert.equal(cleanOpen.styleClipPath, '');
+      assert.equal(cleanOpen.animations, 0);
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !document.querySelector('dialog'), { timeout: 1000 });
+
+      const dialogAnimations = (await motionLog(page)).filter((entry) => entry.tag === 'DIALOG');
+      assert.equal(dialogAnimations.length, 2, 'opening and closing both use a plain fade');
+      for (const entry of dialogAnimations) {
+        assert.equal(entry.timing.duration, 180);
+        assert.ok(entry.keyframes.every((frame) => !('transform' in frame) && !('clipPath' in frame)), 'dialog keyframes are opacity only');
+        assert.ok(entry.keyframes.some((frame) => 'opacity' in frame));
+      }
+    }));
+
+  it('switches tabs instantly from the keyboard and moves focus with the wheel toggle', () =>
+    withPage({}, async (page) => {
+      const readTab = () =>
+        page.evaluate(() => {
+          const active = document.querySelector('[role="tab"][aria-selected="true"]');
+          const panels = [...document.querySelectorAll('[role="tabpanel"]')];
+          const visible = panels.filter((panel) => !panel.hidden);
+          const panel = document.getElementById(active.getAttribute('aria-controls'));
+          const cs = getComputedStyle(panel);
+          const pill = document.querySelector('.wada-tab-pill');
+          const p = pill.getBoundingClientRect();
+          const b = active.getBoundingClientRect();
+          return {
+            active: active.id,
+            focused: document.activeElement?.id,
+            visible: visible.map((item) => item.id),
+            opacity: cs.opacity,
+            transform: cs.transform,
+            panelAnimations: panel.getAnimations().length,
+            pillAnimations: pill.getAnimations().length,
+            pillGap: Math.max(Math.abs(p.left - b.left), Math.abs(p.top - b.top), Math.abs(p.width - b.width), Math.abs(p.height - b.height)),
+          };
+        });
+
+      await page.focus('#tab-combinations');
+      for (const expected of ['tab-colours', 'tab-saved', 'tab-custom', 'tab-combinations']) {
+        await page.keyboard.press('ArrowRight');
+        const state = await readTab();
+        assert.equal(state.active, expected);
+        assert.equal(state.focused, expected, 'focus follows the arrow keys');
+        assert.deepEqual(state.visible, [`panel-${expected.replace('tab-', '')}`]);
+        assert.equal(state.opacity, '1', 'keyboard switching does not fade in the panel');
+        assert.ok(state.transform === 'none' || state.transform === 'matrix(1, 0, 0, 1, 0, 0)');
+        assert.equal(state.panelAnimations, 0, 'no panel animation is started by the arrow keys');
+        assert.equal(state.pillAnimations, 0, 'the pill snaps with the keyboard');
+      }
+      await page.keyboard.press('End');
+      let end = await readTab();
+      assert.equal(end.active, 'tab-custom');
+      await page.keyboard.press('Home');
+      end = await readTab();
+      assert.equal(end.active, 'tab-combinations');
+
+      // A real mouse click still gets the calm glide and incoming-panel entrance.
+      await page.click('#tab-colours');
+      const clicked = await page.evaluate(() => {
+        const active = document.querySelector('[role="tab"][aria-selected="true"]');
+        const panel = document.getElementById(active.getAttribute('aria-controls'));
+        return {
+          visible: [...document.querySelectorAll('[role="tabpanel"]')].filter((item) => !item.hidden).map((item) => item.id),
+          panelAnimations: panel.getAnimations().length,
+        };
+      });
+      assert.deepEqual(clicked.visible, ['panel-colours']);
+      assert.ok(clicked.panelAnimations > 0, 'mouse tab changes still animate the incoming panel');
+      await settle(350);
+      const settled = await readTab();
+      assert.equal(settled.panelAnimations, 0);
+      assert.ok(settled.pillGap <= 1.5);
+
+      // Wheel collapse/expand keeps focus on the replacement control, even when toggled rapidly.
+      await pressButton(page, 'Combinations');
+      await pressButton(page, 'Collapse');
+      let focus = await page.evaluate(() => ({
+        label: document.activeElement?.textContent?.trim(),
+        canvas: Boolean(document.querySelector('section[aria-label="Colour wheel studio"] canvas')),
+        labels: [...document.querySelectorAll('section[aria-label="Colour wheel studio"] button')].map((button) => button.textContent.trim()),
+      }));
+      assert.equal(focus.label, 'Expand wheel', 'collapse moves focus to Expand wheel');
+      assert.equal(focus.canvas, false);
+      assert.deepEqual(focus.labels, ['Filter plates', 'Expand wheel']);
+
+      await page.keyboard.press('Enter');
+      focus = await page.evaluate(() => ({
+        label: document.activeElement?.getAttribute('aria-label'),
+        canvas: Boolean(document.querySelector('section[aria-label="Colour wheel studio"] canvas')),
+      }));
+      assert.equal(focus.label, 'Collapse colour wheel', 'expand moves focus to Collapse');
+      assert.equal(focus.canvas, true);
+
+      await page.keyboard.press('Enter');
+      await settle(360);
+      const wheel = await page.evaluate(() => {
+        const section = document.querySelector('section[aria-label="Colour wheel studio"]');
+        return {
+          active: document.activeElement?.textContent?.trim(),
+          canvas: Boolean(section.querySelector('canvas')),
+          labels: [...section.querySelectorAll('button')].map((button) => button.textContent.trim()),
+          animations: section.getAnimations().length,
+          height: section.style.height,
+          overflow: section.style.overflow,
+        };
+      });
+      assert.equal(wheel.active, 'Expand wheel');
+      assert.equal(wheel.canvas, false);
+      assert.deepEqual(wheel.labels, ['Filter plates', 'Expand wheel']);
+      assert.equal(wheel.animations, 0);
+      assert.equal(wheel.height, '');
+      assert.equal(wheel.overflow, '');
+    }));
+
+  it('keeps the theme wash clickable, passes clicks through, and cancels cleanly on rapid toggles', () =>
+    withPage({}, async (page) => {
+      const themeSel = 'button[aria-label="Switch between Paper and Ink theme"]';
+      await page.click(themeSel);
+      await settle(80);
+      const wash = await page.evaluate(() => {
+        const overlay = document.querySelector('.wada-theme-wash');
+        const chip = [...document.querySelectorAll('aside[aria-label="Filters"] button')].find((button) => button.textContent.trim() === 'Warm');
+        const r = chip.getBoundingClientRect();
+        return {
+          overlay: Boolean(overlay),
+          pointerEvents: overlay ? getComputedStyle(overlay).pointerEvents : null,
+          x: r.left + r.width / 2,
+          y: r.top + r.height / 2,
+        };
+      });
+      assert.equal(wash.overlay, true, 'the wash layer is visible while it runs');
+      assert.equal(wash.pointerEvents, 'none', 'the wash layer never catches pointer events');
+
+      const before = await shownCount(page);
+      await page.mouse.click(wash.x, wash.y);
+      await settle(60);
+      const filtered = await page.evaluate(() => ({
+        warm: [...document.querySelectorAll('aside[aria-label="Filters"] button')].find((button) => button.textContent.trim() === 'Warm')?.getAttribute('aria-pressed'),
+        active: document.activeElement?.textContent?.trim(),
+      }));
+      assert.equal(filtered.warm, 'true', 'a filter click during the wash is not blocked');
+      assert.equal(filtered.active, 'Warm');
+      assert.ok((await shownCount(page)) < before, 'the filter results changed during the wash');
+
+      const tab = await page.$eval('#tab-colours', (button) => {
+        const r = button.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      });
+      await page.mouse.click(tab.x, tab.y);
+      await settle(60);
+      const tabbed = await page.evaluate(() => ({
+        active: document.querySelector('[role="tab"][aria-selected="true"]')?.id,
+        focused: document.activeElement?.id,
+        visible: [...document.querySelectorAll('[role="tabpanel"]')].filter((panel) => !panel.hidden).map((panel) => panel.id),
+      }));
+      assert.equal(tabbed.active, 'tab-colours', 'a tab click during the wash is not blocked');
+      assert.equal(tabbed.focused, 'tab-colours');
+      assert.deepEqual(tabbed.visible, ['panel-colours']);
+
+      await settle(520);
+      const clean = await page.evaluate(() => {
+        const root = document.documentElement;
+        return {
+          overlays: document.querySelectorAll('.wada-theme-wash').length,
+          switching: root.classList.contains('theme-switching'),
+          styleAttr: root.getAttribute('style'),
+          animations: document.getAnimations().length,
+        };
+      });
+      assert.equal(clean.overlays, 0, 'the wash layer is removed after it finishes');
+      assert.equal(clean.switching, false);
+      assert.equal(clean.styleAttr, null);
+      assert.equal(clean.animations, 0);
+
+      // Two same-task toggles must land where they started, with one wash cancelled by the next.
+      const dark = await page.evaluate(() => document.documentElement.classList.contains('dark'));
+      assert.equal(dark, true);
+      await page.evaluate((selector) => {
+        const button = document.querySelector(selector);
+        button.click();
+        button.click();
+      }, themeSel);
+      await settle(60);
+      const paired = await page.evaluate((selector) => ({
+        dark: document.documentElement.classList.contains('dark'),
+        label: document.querySelector(selector).textContent.trim(),
+        overlays: document.querySelectorAll('.wada-theme-wash').length,
+      }), themeSel);
+      assert.equal(paired.dark, true, 'two fast toggles cancel out');
+      assert.equal(paired.label, 'Ink');
+      assert.equal(paired.overlays, 1, 'only the newest wash layer remains');
+      await settle(520);
+      const afterPair = await page.evaluate(() => ({
+        overlays: document.querySelectorAll('.wada-theme-wash').length,
+        switching: document.documentElement.classList.contains('theme-switching'),
+        animations: document.getAnimations().length,
+      }));
+      assert.equal(afterPair.overlays, 0);
+      assert.equal(afterPair.switching, false);
+      assert.equal(afterPair.animations, 0);
+    }));
+
+  it('moves focus with a plate opened mid-close and closes deep links from the centre', () =>
+    withPage({}, async (page) => {
+      await page.evaluate(() => document.querySelector('article[data-combo-id="2"]').scrollIntoView({ block: 'center' }));
+      await settle(50);
+      const card2 = await page.$eval('article[data-combo-id="2"]', (card) => {
+        const r = card.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      });
+      assert.ok(card2.x > 0 && card2.x < 1440 && card2.y > 0 && card2.y < 900);
+      await page.click('article[data-combo-id="1"] ::-p-text(Open plate)');
+      await page.waitForSelector('dialog[open]');
+      assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Close plate');
+      await page.click('dialog button[aria-label="Close plate"]');
+      await settle(40);
+      await page.mouse.click(card2.x, card2.y);
+      await page.waitForFunction(() => document.getElementById('plate-dialog-title')?.textContent?.includes('002'), { timeout: 1000 });
+      const focusIn = await page.evaluate(() => ({
+        label: document.activeElement?.getAttribute('aria-label'),
+        inside: Boolean(document.activeElement?.closest?.('dialog')),
+      }));
+      assert.equal(focusIn.label, 'Close plate', 'the new plate receives focus mid-close');
+      assert.equal(focusIn.inside, true);
+      await settle(380);
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !document.querySelector('dialog'), { timeout: 1000 });
+      const focusOut = await page.evaluate(() => ({
+        article: document.activeElement?.closest?.('article')?.dataset?.comboId ?? null,
+        label: document.activeElement?.textContent?.trim(),
+      }));
+      assert.equal(focusOut.article, '2', 'focus returns to the plate that actually just closed');
+      assert.match(focusOut.label, /Open plate/);
+      assert.deepEqual(page.problems, []);
+
+      const deep = await newPage(app, { path: '#plate=14&mode=dark' });
+      try {
+        await deep.waitForSelector('dialog[open]');
+        await settle(360);
+        await deep.click('dialog button[aria-label="Close plate"]');
+        await settle(30);
+        const closing = await deep.evaluate(() => {
+          const dialog = document.querySelector('dialog');
+          const animation = dialog?.getAnimations()[0];
+          return animation ? animation.effect.getKeyframes().map((frame) => ({ transform: frame.transform, opacity: frame.opacity })) : null;
+        });
+        assert.ok(closing && closing.length >= 2, 'a deep link uses the closing animation');
+        assert.match(String(closing.at(-1).transform), /scale\(0\.96\)/, 'deep links close from the centre without flying to a card');
+        assert.match(String(closing.at(-1).transform), /translate\(0px, 0px\)/);
+        await deep.waitForFunction(() => !document.querySelector('dialog'), { timeout: 1000 });
+        assert.deepEqual(deep.problems, []);
+      } finally {
+        await deep.closeAll();
+      }
+    }));
+
+  it('keeps brief drags and resizes continuous without snapping or closing the plate', () =>
+    withPage({}, async (page) => {
+      const pauseOpen = () => page.evaluate(() => {
+        const dialog = document.querySelector('dialog');
+        for (const animation of dialog.getAnimations()) {
+          animation.pause();
+          animation.currentTime = 100;
+        }
+        return {
+          transform: getComputedStyle(dialog).transform,
+          left: Number.parseFloat(dialog.style.left),
+          top: Number.parseFloat(dialog.style.top),
+        };
+      });
+      const dialogState = () => page.evaluate(() => {
+        const dialog = document.querySelector('dialog');
+        return {
+          open: Boolean(dialog?.open),
+          left: dialog ? Number.parseFloat(dialog.style.left) : null,
+          top: dialog ? Number.parseFloat(dialog.style.top) : null,
+          width: dialog?.offsetWidth ?? 0,
+          height: dialog?.offsetHeight ?? 0,
+          transform: dialog ? getComputedStyle(dialog).transform : null,
+        };
+      });
+
+      await page.click('article ::-p-text(Open plate)');
+      await page.waitForSelector('dialog[open]');
+      await settle(90);
+      const paused = await pauseOpen();
+      const header = await page.evaluate(() => {
+        const handle = document.querySelector('[data-plate-handle]');
+        const r = handle.getBoundingClientRect();
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        return { x, y, inHandle: Boolean(document.elementFromPoint(x, y)?.closest?.('[data-plate-handle]')) };
+      });
+      assert.equal(header.inHandle, true);
+      await page.mouse.move(header.x, header.y);
+      await page.mouse.down();
+      const down = await dialogState();
+      assert.equal(down.left, paused.left);
+      assert.equal(down.top, paused.top);
+      assert.equal(down.transform, paused.transform, 'pressing the header does not snap the opening animation');
+      await page.mouse.move(header.x - 100, header.y + 40, { steps: 5 });
+      await page.mouse.up();
+      const dragged = await dialogState();
+      assert.equal(dragged.left, paused.left - 100, 'a drag during the opening still moves exactly');
+      assert.equal(dragged.top, paused.top + 40);
+      assert.equal(dragged.transform, paused.transform, 'the open animation keeps its position while dragging');
+      await page.evaluate(() => document.querySelector('dialog').getAnimations().forEach((animation) => animation.finish()));
+      await settle(30);
+      const draggedEnd = await dialogState();
+      assert.equal(draggedEnd.transform, 'none');
+      assert.equal(draggedEnd.left, paused.left - 100);
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !document.querySelector('dialog'), { timeout: 1000 });
+
+      await page.click('article ::-p-text(Open plate)');
+      await page.waitForSelector('dialog[open]');
+      await settle(90);
+      const pausedResize = await pauseOpen();
+      const corner = await page.evaluate(() => {
+        const dialog = document.querySelector('dialog');
+        const r = dialog.getBoundingClientRect();
+        const x = r.right - 4;
+        const y = r.bottom - 4;
+        return { x, y, isDialog: document.elementFromPoint(x, y) === dialog };
+      });
+      assert.equal(corner.isDialog, true, 'the visible corner is grabbable during the open animation');
+      await page.mouse.move(corner.x, corner.y);
+      await page.mouse.down();
+      await page.mouse.move(corner.x - 120, corner.y - 90, { steps: 6 });
+      await page.mouse.up();
+      await settle(60);
+      const resized = await dialogState();
+      assert.equal(resized.open, true, 'releasing a resize during the opening does not close the plate');
+      assert.ok(resized.width < 1100 && resized.height < 774, `the corner resized the dialog (${resized.width}x${resized.height})`);
+      assert.equal(resized.left, pausedResize.left);
+      assert.equal(resized.top, pausedResize.top);
+      assert.equal(resized.transform, pausedResize.transform, 'resizing during the opening does not snap the transform');
+      await page.evaluate(() => document.querySelector('dialog').getAnimations().forEach((animation) => animation.finish()));
+      await settle(40);
+      const clean = await page.evaluate(() => {
+        const dialog = document.querySelector('dialog');
+        const cs = getComputedStyle(dialog);
+        return { open: Boolean(dialog?.open), transform: cs.transform, clipPath: cs.clipPath, styleTransform: dialog?.style.transform ?? '' };
+      });
+      assert.equal(clean.open, true);
+      assert.equal(clean.transform, 'none');
+      assert.equal(clean.clipPath, 'none');
+      assert.equal(clean.styleTransform, '');
+      await page.mouse.click(3, 3);
+      await page.waitForFunction(() => !document.querySelector('dialog'), { timeout: 1000 });
     }));
 });
 

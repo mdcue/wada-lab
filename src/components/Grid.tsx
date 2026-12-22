@@ -1,20 +1,79 @@
 import { tierClass, tierLabel } from './tier';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ratioText, type Combo } from '../lib/color';
+import { motionDuration, motionEasing, prefersReducedMotion, type MotionOrigin } from '../lib/motion';
 import { Icon } from './Icon';
+
+const originOf = (node: Element | null): MotionOrigin | undefined => {
+  if (!node) return undefined;
+  const rect = node.getBoundingClientRect();
+  return { x: rect.left, y: rect.top, width: rect.width, height: rect.height };
+};
+
+const staggerDelays = [0, 30, 55, 85, 110, 125];
 
 export default function Grid({
   items,
   selectedId,
   favourites,
   onOpen,
+  settleKey,
 }: {
   items: Combo[];
   selectedId: number | null;
   favourites: number[];
-  onOpen: (id: number) => void;
+  onOpen: (id: number, origin?: MotionOrigin | null) => void;
+  settleKey: number;
 }) {
   const [copied, setCopied] = useState('');
+  const gridRef = useRef<HTMLDivElement>(null);
+  const settling = useRef<Set<Animation>>(new Set());
+
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (settleKey === 0 || !grid) return;
+    settling.current.forEach((animation) => animation.cancel());
+    settling.current.clear();
+
+    const reduced = prefersReducedMotion();
+    const duration = motionDuration(
+      reduced ? '--motion-duration-reduced-fade' : '--motion-duration-settle',
+      reduced ? 180 : 220,
+    );
+    const easing = motionEasing('--ease-out', 'cubic-bezier(0.23, 1, 0.32, 1)');
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    const nearby = [...grid.querySelectorAll<HTMLElement>('article[data-combo-id]')].filter((node) => {
+      const rect = node.getBoundingClientRect();
+      return rect.bottom >= -80 && rect.top <= height + 80 && rect.right >= -80 && rect.left <= width + 80;
+    });
+
+    nearby.forEach((node, index) => {
+      const animation = node.animate(
+        reduced
+          ? [{ opacity: 0 }, { opacity: 1 }]
+          : [
+              { opacity: 0, transform: 'translate3d(0, 6px, 0)' },
+              { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+            ],
+        {
+          duration,
+          delay: reduced ? 0 : staggerDelays[Math.min(index, staggerDelays.length - 1)],
+          easing,
+          fill: 'none',
+        },
+      );
+      settling.current.add(animation);
+      const done = () => settling.current.delete(animation);
+      animation.addEventListener('finish', done);
+      animation.addEventListener('cancel', done);
+    });
+
+    return () => {
+      settling.current.forEach((animation) => animation.cancel());
+      settling.current.clear();
+    };
+  }, [settleKey]);
 
   const copy = async (hex: string, name: string) => {
     try {
@@ -28,13 +87,14 @@ export default function Grid({
   return (
     <>
       <p role="status" aria-live="polite" className="sr-only">{copied}</p>
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-md items-stretch" role="list" aria-label="Colour combinations">
+      <div ref={gridRef} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-md items-stretch" role="list" aria-label="Colour combinations">
         {items.map((combo) => (
         <article
           key={combo.id}
           role="listitem"
-          onClick={() => onOpen(combo.id)}
-          className={`group wada-card-flair flex flex-col justify-between rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md hover:border-light-on-surface dark:hover:border-dark-on-surface hover:-translate-y-1 odd:hover:-rotate-1 even:hover:rotate-1 hover:shadow-[4px_4px_0px_0px_#181C1E] dark:hover:shadow-[4px_4px_0px_0px_#0B0F10] cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-light-primary dark:focus-within:outline-dark-primary ${
+          data-combo-id={combo.id}
+          onClick={(event) => onOpen(combo.id, originOf(event.currentTarget))}
+          className={`group wada-card-flair flex flex-col justify-between rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-light-primary dark:focus-within:outline-dark-primary ${
             selectedId === combo.id ? ' border-light-on-surface dark:border-dark-on-surface' : ''
           }`}
         >
@@ -80,7 +140,7 @@ export default function Grid({
               className="inline-flex items-center gap-gutter-xs min-h-10 shrink-0 px-gutter-sm py-gutter-xs rounded font-label text-label-sm bg-light-surface-container-low dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary"
               onClick={(event) => {
                 event.stopPropagation();
-                onOpen(combo.id);
+                onOpen(combo.id, originOf(event.currentTarget.closest('article')));
               }}
             >
               <span>Open plate</span>
