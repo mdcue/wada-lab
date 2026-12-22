@@ -35,14 +35,14 @@ const tabs: Array<{ id: Tab; label: string }> = [
 ];
 
 const tabClass = (active: boolean) =>
-  `relative z-10 px-gutter-sm sm:px-gutter-md py-gutter-xs rounded-full font-label text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary ${
+  `relative z-10 shrink-0 whitespace-nowrap px-gutter-sm sm:px-gutter-md py-gutter-xs rounded-full font-label text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary ${
     active
       ? 'text-light-on-primary dark:text-dark-on-primary'
       : 'text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-lowest dark:hover:bg-dark-surface-container-high'
   }`;
 
 const actionClass =
-  'inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded font-label text-label-lg border border-light-on-surface dark:border-dark-outline shadow-[2px_2px_0px_0px_#181C1E] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_#181C1E] active:translate-x-0 active:translate-y-0 active:shadow-none transition duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary';
+  'inline-flex items-center justify-center gap-gutter-sm whitespace-nowrap px-gutter-md max-sm:px-gutter-xs py-gutter-sm rounded font-label text-label-lg border border-light-on-surface dark:border-dark-outline shadow-[2px_2px_0px_0px_#181C1E] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_#181C1E] active:translate-x-0 active:translate-y-0 active:shadow-none transition duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary';
 
 const searchKindNames: Record<string, string> = {
   plate: 'a plate number',
@@ -99,6 +99,7 @@ export default function App() {
   const tabMotion = useRef<'animate' | 'snap'>('animate');
   const panelAnimation = useRef<Animation | null>(null);
   const dialogOrigin = useRef<MotionOrigin | null>(null);
+  const themeTarget = useRef<Theme>(chrome);
   activeTab.current = tab;
 
   const positionPill = useCallback((animate: boolean) => {
@@ -226,7 +227,10 @@ export default function App() {
       setTab(next.tab);
       setDialogId(next.plate);
       setMode(next.mode);
-      if (next.theme) setChrome(next.theme);
+      if (next.theme) {
+        themeTarget.current = next.theme;
+        setChrome(next.theme);
+      }
     };
     window.addEventListener('hashchange', handle);
     return () => window.removeEventListener('hashchange', handle);
@@ -437,11 +441,14 @@ export default function App() {
 
   const toggleTheme = (event: MouseEvent<HTMLButtonElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
+    const next = themeTarget.current === 'paper' ? 'ink' : 'paper';
+    themeTarget.current = next;
     switchTheme(
-      chrome === 'paper' ? 'ink' : 'paper',
-      (next) => {
-        setChrome(next);
-        setMode(next === 'ink' ? 'dark' : 'light');
+      next,
+      (applied) => {
+        themeTarget.current = applied;
+        setChrome(applied);
+        setMode(applied === 'ink' ? 'dark' : 'light');
       },
       { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 },
     );
@@ -449,10 +456,10 @@ export default function App() {
 
   return (
     <div className="app wada-desk-bg min-h-screen">
-      <header className="sticky top-0 z-30 bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-b border-light-outline-variant dark:border-dark-outline-variant">
-        <div className="max-w-[1440px] mx-auto px-gutter-md sm:px-page-margin py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
-          <div className="flex items-center gap-gutter-md lg:gap-gutter-lg flex-wrap">
-            <div className="flex items-center gap-gutter-sm">
+      <header className="sticky top-0 z-30 max-sm:contents bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-b border-light-outline-variant dark:border-dark-outline-variant">
+        <div className="max-w-[1440px] mx-auto px-gutter-md sm:px-page-margin py-gutter-md max-sm:contents flex flex-wrap items-center justify-between gap-gutter-md">
+          <div className="flex items-center gap-gutter-md lg:gap-gutter-lg max-sm:contents flex-wrap">
+            <div className="flex items-center gap-gutter-sm max-sm:bg-light-surface-container-lowest dark:max-sm:bg-dark-surface-container-low max-sm:px-gutter-md max-sm:pt-gutter-md max-sm:pb-gutter-sm">
               <div className="flex items-center -space-x-1" aria-hidden="true">
                 <span className="w-4 h-5 rounded-sm border border-light-on-surface dark:border-dark-on-surface bg-light-primary inline-block -rotate-6" />
                 <span className="w-4 h-5 rounded-sm border border-light-on-surface dark:border-dark-on-surface bg-light-secondary-container inline-block rotate-3" />
@@ -464,7 +471,7 @@ export default function App() {
               </div>
             </div>
 
-            <div ref={tabListRef} role="tablist" aria-label="Primary views" className="relative inline-flex flex-wrap items-center p-gutter-xs rounded-lg sm:rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant gap-gutter-xs">
+            <div ref={tabListRef} role="tablist" aria-label="Primary views" className="relative inline-flex flex-wrap items-center p-gutter-xs rounded-lg sm:rounded-full max-sm:sticky max-sm:top-0 max-sm:z-30 max-sm:flex max-sm:w-full max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:rounded-none max-sm:border-x-0 max-sm:border-t-0 max-sm:px-gutter-md max-sm:py-gutter-sm max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant gap-gutter-xs">
               <span ref={tabPillRef} aria-hidden="true" className="wada-tab-pill" data-ready="false" />
               {tabs.map((item, index) => (
                 <button
@@ -489,7 +496,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex items-center gap-gutter-sm flex-wrap w-full xl:w-auto">
+          <div className="flex items-center gap-gutter-sm flex-wrap w-full xl:w-auto max-sm:bg-light-surface-container-lowest dark:max-sm:bg-dark-surface-container-low max-sm:px-gutter-md max-sm:pb-gutter-md max-sm:pt-gutter-sm max-sm:border-b max-sm:border-light-outline-variant dark:max-sm:border-dark-outline-variant">
             <form
               role="search"
               onSubmit={(event) => event.preventDefault()}
@@ -522,7 +529,7 @@ export default function App() {
               onClick={() => { setBuilderSeed(null); setBuilderPick(null); showTab('custom'); }}
               className={`${actionClass} bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface`}
             >
-              <Icon name="addCircle" size={18} />
+              <Icon name="addCircle" size={18} className="max-sm:hidden" />
               <span>Create palette</span>
             </button>
 
@@ -531,7 +538,7 @@ export default function App() {
               onClick={surprise}
               className={`${actionClass} bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary`}
             >
-              <Icon name="shuffle" size={18} />
+              <Icon name="shuffle" size={18} className="max-sm:hidden" />
               <span>Surprise me</span>
             </button>
 
@@ -539,9 +546,9 @@ export default function App() {
               type="button"
               onClick={(event) => toggleTheme(event)}
               aria-label="Switch between Paper and Ink theme"
-              className="inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-gutter-sm min-h-10 rounded font-label text-label-lg bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface dark:hover:border-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary"
+              className="inline-flex items-center justify-center gap-gutter-xs whitespace-nowrap px-gutter-sm max-sm:px-gutter-xs py-gutter-sm min-h-10 rounded font-label text-label-lg bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface dark:hover:border-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary"
             >
-              <Icon name="contrast" size={18} />
+              <Icon name="contrast" size={18} className="max-sm:hidden" />
               <span className="font-label text-label-lg">{chrome === 'paper' ? 'Paper' : 'Ink'}</span>
             </button>
           </div>

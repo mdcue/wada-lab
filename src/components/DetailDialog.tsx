@@ -73,11 +73,11 @@ export default function DetailDialog({
     const reduced = prefersReducedMotion();
     const duration = motionDuration(
       reduced ? '--motion-duration-reduced-fade' : '--motion-duration-dialog-close',
-      180,
+      reduced ? 180 : 250,
     );
     const easing = reduced
       ? motionEasing('--ease-hover', 'ease')
-      : motionEasing('--ease-in-out', 'cubic-bezier(0.77, 0, 0.175, 1)');
+      : motionEasing('--ease-out', 'cubic-bezier(0.23, 1, 0.32, 1)');
 
     let keyframes: Keyframe[];
     if (reduced) {
@@ -213,7 +213,7 @@ export default function DetailDialog({
     const reduced = prefersReducedMotion();
     const duration = motionDuration(
       reduced ? '--motion-duration-reduced-fade' : '--motion-duration-dialog-open',
-      reduced ? 180 : 320,
+      reduced ? 180 : 340,
     );
     const easing = motionEasing('--ease-out', 'cubic-bezier(0.23, 1, 0.32, 1)');
     let keyframes: Keyframe[];

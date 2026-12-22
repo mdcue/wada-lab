@@ -98,7 +98,7 @@ export const cardCount = (page) => page.$$eval('article', (cards) => cards.lengt
 export const openFirstPlate = async (page) => {
   await page.click('article ::-p-text(Open plate)');
   await page.waitForSelector('dialog[open]');
-  await settle(300);
+  await settle(360);
 };
 export const dialogRect = (page) =>
   page.$eval('dialog', (dialog) => {

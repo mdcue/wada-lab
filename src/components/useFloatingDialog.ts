@@ -44,9 +44,17 @@ export function useFloatingDialog(ref: RefObject<HTMLDialogElement | null>, onRe
     const node = ref.current;
     if (!node) return;
     const keepOnScreen = () => {
+      // Measure the layout box, not the visual rect: the open/close animation scales and
+      // translates the dialog with a transform, and getBoundingClientRect would include it.
       const rect = node.getBoundingClientRect();
-      const spot = clampPosition(rect.left, rect.top, rect.width, rect.height, window.innerWidth, window.innerHeight);
-      if (spot.left !== Math.round(rect.left) || spot.top !== Math.round(rect.top)) place(spot.left, spot.top);
+      const styleLeft = Number.parseFloat(node.style.left);
+      const styleTop = Number.parseFloat(node.style.top);
+      const left = Number.isFinite(styleLeft) ? styleLeft : rect.left;
+      const top = Number.isFinite(styleTop) ? styleTop : rect.top;
+      const width = node.offsetWidth;
+      const height = node.offsetHeight;
+      const spot = clampPosition(left, top, width, height, window.innerWidth, window.innerHeight);
+      if (spot.left !== Math.round(left) || spot.top !== Math.round(top)) place(spot.left, spot.top);
     };
     window.addEventListener('resize', keepOnScreen);
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(keepOnScreen);
