@@ -45,7 +45,7 @@ const actionClass =
   'inline-flex items-center justify-center gap-gutter-sm whitespace-nowrap px-gutter-md max-sm:px-gutter-xs py-gutter-sm rounded font-label text-label-lg border border-light-on-surface dark:border-dark-outline shadow-[2px_2px_0px_0px_#181C1E] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_#181C1E] active:translate-x-0 active:translate-y-0 active:shadow-none transition duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary';
 
 const searchKindNames: Record<string, string> = {
-  plate: 'a plate number',
+  plate: 'a palette number',
   hex: 'part of a hex value',
   name: 'part of a colour name',
   ignored: 'a search shorter than two characters',
@@ -385,7 +385,7 @@ export default function App() {
     const combo = selectedCombo;
     if (combo) {
       setBuilderSeed({
-        title: `Plate #${String(combo.id).padStart(3, '0')} remix`,
+        title: `Palette #${String(combo.id).padStart(3, '0')} remix`,
         slots: combo.colors.slice(0, 4).map((color, index) => ({
           hex: color.hex,
           name: color.name,
@@ -465,9 +465,10 @@ export default function App() {
                 <span className="w-4 h-5 rounded-sm border border-light-on-surface dark:border-dark-on-surface bg-light-secondary-container inline-block rotate-3" />
                 <span className="w-4 h-5 rounded-sm border border-light-on-surface dark:border-dark-on-surface bg-light-tertiary inline-block rotate-12" />
               </div>
-              <div className="flex items-center gap-gutter-sm">
+              <div className="flex flex-wrap items-center gap-gutter-sm">
                 <h1 className="wada-brand-title font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-dark-on-surface">wada Lab</h1>
-                <span className="hidden sm:inline-block font-mono text-mono-sm px-gutter-sm py-0.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant -rotate-1">1933 · 348 plates</span>
+                <span className="inline-block font-mono text-mono-sm px-gutter-sm py-0.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant -rotate-1">1933 · 348 palettes</span>
+                <a href="https://github.com/mdcue" target="_blank" rel="noopener noreferrer" className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary">by mdcue</a>
               </div>
             </div>
 
@@ -504,9 +505,9 @@ export default function App() {
             >
               <input
                 type="search"
-                aria-label="Search hex, plate number, or colour name"
+                aria-label="Search hex, palette number, or colour name"
                 placeholder="Search hex, #014, or name..."
-                title="1 to 3 digits find a plate; an all-digit hex needs 4 or more digits; anything else is read as a colour name."
+                title="1 to 3 digits find a palette; an all-digit hex needs 4 or more digits; anything else is read as a colour name."
                 value={filters.query}
                 onChange={(event) => {
                   setTab('combinations');
@@ -613,10 +614,10 @@ export default function App() {
                   </span>
                   <div>
                     <h2 className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
-                      No Wada plates match all those filters
+                      No Wada palettes match all those filters
                     </h2>
                     <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-gutter-xs">
-                      Wada's 1933 book doesn't have every hue. {filters.query.trim() ? searchHint(filters.query) : 'Create a custom plate, or clear the filters.'}
+                      Wada's 1933 book doesn't have every hue. {filters.query.trim() ? searchHint(filters.query) : 'Create a custom palette, or clear the filters.'}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center justify-center gap-gutter-sm">

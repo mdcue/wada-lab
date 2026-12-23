@@ -11,6 +11,7 @@ const forbidden: Array<[string, RegExp]> = [
 ];
 const externalUrl = /https?:\/\/[^\s'"`)]+/g;
 const svgNamespace = 'http://www.w3.org/2000/svg';
+const creditUrl = 'https://github.com/mdcue';
 
 /** Blank out comments while keeping newlines so findings still report the right line. */
 function stripComments(source: string): string {
@@ -57,7 +58,7 @@ export function scanSources(files: Record<string, string>): Finding[] {
         if (regex.test(line)) findings.push({ file, pattern, line: index + 1 });
       }
       for (const match of line.matchAll(externalUrl)) {
-        if (match[0]) findings.push({ file, pattern: 'external URL', line: index + 1 });
+        if (match[0] && match[0] !== creditUrl) findings.push({ file, pattern: 'external URL', line: index + 1 });
       }
     });
   }

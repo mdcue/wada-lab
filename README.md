@@ -7,23 +7,23 @@
 
 **[Open the live app](https://mdcue.github.io/wada-lab/)**
 
-![Wada Lab in the Paper theme: the colour wheel, the filters and the first plates](docs/screenshots/home-paper.jpg)
+![Wada Lab in the Paper theme: the colour wheel, the filters and the first palettes](docs/screenshots/home-paper.jpg)
 
 In the 1930s the Japanese designer Sanzo Wada published *A Dictionary of Color Combinations*: 159 inks and 348 combinations of two to four. They are beautiful, and a designer's first question is always the same: *this looks great, but can I ship it?*
 
-Wada Lab answers that. Every combination gets a real WCAG contrast check, a live preview, colour-vision simulation, and paste-ready CSS variables, Tailwind config and JSON. You can also pick any colour on a wheel to find the closest Wada ink, or build your own plate.
+Wada Lab answers that. Every combination gets a real WCAG contrast check, a live preview, colour-vision simulation, and paste-ready CSS variables, Tailwind config and JSON. You can also pick any colour on a wheel to find the closest Wada ink, or build your own palette.
 
 No account, no server, no tracking. It is one static page.
 
 ## What you can do
 
 **Explore**
-- Browse all 348 plates. Filter by number of colours, tone (warm or cool, light or dark, vivid or muted), best-pair contrast and the six swatch collections. Filters combine, and chips that would lead to nothing are dimmed.
-- Search by plate number (`14`), hex (`#00978d`) or colour name (`benzol`).
-- Browse the 159 inks and see every plate each one appears in.
+- Browse all 348 palettes. Filter by number of colours, tone (warm or cool, light or dark, vivid or muted), best-pair contrast and the six swatch collections. Filters combine, and chips that would lead to nothing are dimmed.
+- Search by palette number (`14`), hex (`#00978d`) or colour name (`benzol`).
+- Browse the 159 inks and see every palette each one appears in.
 
 **Test**
-- A WCAG contrast badge on every plate, and a full matrix of every pair inside the plate dialog.
+- A WCAG contrast badge on every palette, and a full matrix of every pair inside the palette dialog.
 - A live specimen in Light and Dark, as a 60 / 30 / 10 interface or as equal bands, with roles for background, surface, text and accent that you can swap or change.
 - Colour-vision preview: protanopia, deuteranopia and monochrome.
 
@@ -31,15 +31,15 @@ No account, no server, no tracking. It is one static page.
 - No hex codes needed: tap the wheel, and Wada Lab finds the closest Wada ink and tells you honestly how close it is, including when the 1930s palette has nothing near it.
 
 **Build and export**
-- Compose your own two to four colour plate from the wheel, colour-harmony rules or Wada's inks, lock the colours you like, and check its contrast.
-- Save plates, then export them as CSS variables, a Tailwind v3 config, a Tailwind v4 `@theme` block or JSON, with separate light and dark tokens.
-- Share any plate by link; the link carries the plate and the theme.
+- Compose your own two to four colour palette from the wheel, colour-harmony rules or Wada's inks, lock the colours you like, and check its contrast.
+- Save palettes, then export them as CSS variables, a Tailwind v3 config, a Tailwind v4 `@theme` block or JSON, with separate light and dark tokens.
+- Share any palette by link; the link carries the palette and the theme.
 
 | | |
 |---|---|
-| ![The plate dialog with roles, preview and contrast](docs/screenshots/plate-dialog.jpg) | ![Saved plates and export code](docs/screenshots/saved-export.jpg) |
-| ![Pick a colour on the wheel and filter the plates](docs/screenshots/colour-wheel.jpg) | ![The custom builder](docs/screenshots/custom-builder.jpg) |
-| ![The Ink theme](docs/screenshots/home-ink.jpg) | ![On a phone](docs/screenshots/phone-plate.jpg) |
+| ![The palette dialog with roles, preview and contrast](docs/screenshots/palette-dialog.jpg) | ![Saved palettes and export code](docs/screenshots/saved-export.jpg) |
+| ![Pick a colour on the wheel and filter the palettes](docs/screenshots/colour-wheel.jpg) | ![The custom builder](docs/screenshots/custom-builder.jpg) |
+| ![The Ink theme](docs/screenshots/home-ink.jpg) | ![On a phone](docs/screenshots/phone-palette.jpg) |
 
 ## How it works
 
@@ -54,13 +54,13 @@ The full plan, with the reasoning behind each decision, is in [`WADA-LAB.md`](WA
 ## Privacy and security
 
 - No accounts, cookies, analytics or network requests after the page loads. Fonts, icons and styles are bundled; nothing comes from another site.
-- Your theme and saved plates stay in your browser's `localStorage`. They are validated every time they load, and corrupted data is ignored, not trusted.
+- Your theme and saved palettes stay in your browser's `localStorage`. They are validated every time they load, and corrupted data is ignored, not trusted.
 - Share links are read against a whitelist. Colour names and titles are text and can never become code in an export.
 - The production build ships a strict Content-Security-Policy. See [`SECURITY.md`](SECURITY.md) and section 7.1 of `WADA-LAB.md`.
 
 ## Accessibility
 
-Keyboard use throughout, visible focus, an ARIA tab pattern, a native dialog with focus return, a colour wheel with arrow-key control and a hex field, a live region for announcements, no information carried by colour alone, and `prefers-reduced-motion` honoured everywhere. The plate dialog can be moved and resized with the pointer, which is an extra, never a requirement.
+Keyboard use throughout, visible focus, an ARIA tab pattern, a native dialog with focus return, a colour wheel with arrow-key control and a hex field, a live region for announcements, no information carried by colour alone, and `prefers-reduced-motion` honoured everywhere. The palette dialog can be moved and resized with the pointer, which is an extra, never a requirement.
 
 ## Getting started
 
@@ -105,6 +105,6 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: install, unit tests, buil
 
 ## Credits and licence
 
-The colour data comes from *A Dictionary of Color Combinations* by Sanzo Wada (Seigensha), through the open-source work of [Dain Blodorn](https://github.com/dblodorn/sanzo-wada), [Matt DesLauriers](https://github.com/mattdesl/dictionary-of-colour-combinations) and [Benjamin Elwyn](https://github.com/bravokiloecho/color-combinations-sanzo-wada-public). The book's plates and text are not reproduced here; please buy the book.
+The colour data comes from *A Dictionary of Color Combinations* by Sanzo Wada (Seigensha), through the open-source work of [Dain Blodorn](https://github.com/dblodorn/sanzo-wada), [Matt DesLauriers](https://github.com/mattdesl/dictionary-of-colour-combinations) and [Benjamin Elwyn](https://github.com/bravokiloecho/color-combinations-sanzo-wada-public). The book's palettes and text are not reproduced here; please buy the book.
 
 The app's code is [MIT](LICENSE). Fonts (Syne, Spline Sans, Space Mono, Edu VIC WA NT Hand), icons (Material Symbols) and libraries each keep their own licence; see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

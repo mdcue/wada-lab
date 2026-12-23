@@ -141,11 +141,11 @@ export default function DetailDialog({
     const reduced = prefersReducedMotion();
     const duration = motionDuration(
       reduced ? '--motion-duration-reduced-fade' : '--motion-duration-dialog-close',
-      reduced ? 180 : 250,
+      reduced ? 180 : 300,
     );
     const easing = reduced
       ? motionEasing('--ease-hover', 'ease')
-      : motionEasing('--ease-out', 'cubic-bezier(0.23, 1, 0.32, 1)');
+      : motionEasing('--ease-drawer', 'cubic-bezier(0.32, 0.72, 0, 1)');
 
     let keyframes: Keyframe[];
     if (reduced) {
@@ -197,7 +197,7 @@ export default function DetailDialog({
         const article = document.querySelector<HTMLElement>(`article[data-combo-id="${combo.id}"]`);
         const opener = article
           ? [...article.querySelectorAll<HTMLButtonElement>('button')].find((button) =>
-              button.textContent?.includes('Open plate'),
+              button.textContent?.includes('Open palette'),
             )
           : null;
         opener?.focus({ preventScroll: true });
@@ -312,14 +312,16 @@ export default function DetailDialog({
     centerDialog();
     // When another plate replaces a closing one the dialog is already open, so showModal does not
     // move focus into it. Focus the close button explicitly on every new plate.
-    node.querySelector<HTMLButtonElement>('button[aria-label="Close plate"]')?.focus({ preventScroll: true });
+    node.querySelector<HTMLButtonElement>('button[aria-label="Close palette"]')?.focus({ preventScroll: true });
 
     const reduced = prefersReducedMotion();
     const duration = motionDuration(
       reduced ? '--motion-duration-reduced-fade' : '--motion-duration-dialog-open',
-      reduced ? 180 : 340,
+      reduced ? 180 : 420,
     );
-    const easing = motionEasing('--ease-out', 'cubic-bezier(0.23, 1, 0.32, 1)');
+    const easing = reduced
+      ? motionEasing('--ease-hover', 'ease')
+      : motionEasing('--ease-drawer', 'cubic-bezier(0.32, 0.72, 0, 1)');
     let keyframes: Keyframe[];
     if (reduced) {
       keyframes = [{ opacity: 0 }, { opacity: 1 }];
@@ -416,11 +418,11 @@ export default function DetailDialog({
         onPointerMove={onHandlePointerMove}
         onPointerUp={onHandlePointerUp}
         onPointerCancel={onHandlePointerUp}
-        title="Drag this bar to move the plate. Drag the bottom-right corner to resize it."
+        title="Drag this bar to move the palette. Drag the bottom-right corner to resize it."
         className="sticky top-0 z-10 px-gutter-lg py-gutter-sm bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-sm cursor-grab active:cursor-grabbing touch-none select-none"
       >
         <div className="flex flex-wrap items-center gap-gutter-sm">
-          <h2 id="plate-dialog-title" className="font-headline text-headline-md">Plate #{String(combo.id).padStart(3, '0')}</h2>
+          <h2 id="plate-dialog-title" className="font-headline text-headline-md">Palette #{String(combo.id).padStart(3, '0')}</h2>
           <span className="font-label text-label-sm px-gutter-sm py-0.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant">
             {tierLabel(combo.tier)} · {ratioText(combo.bestContrast)}:1
           </span>
@@ -428,7 +430,7 @@ export default function DetailDialog({
         <button
           type="button"
           onClick={requestClose}
-          aria-label="Close plate"
+          aria-label="Close palette"
           className="inline-flex items-center justify-center min-h-10 w-10 rounded border border-light-outline-variant dark:border-dark-outline-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary"
         >
           <Icon name="close" size={20} />
@@ -439,7 +441,7 @@ export default function DetailDialog({
       <PaletteStudio
         combo={combo}
         colors={combo.colors}
-        title={`Plate #${String(combo.id).padStart(3, '0')}`}
+        title={`Palette #${String(combo.id).padStart(3, '0')}`}
         subtitle="Values come from colors.json. Roles, previews and exports follow the swaps you make."
         mode={mode}
         onModeChange={onModeChange}

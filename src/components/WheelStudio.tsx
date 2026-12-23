@@ -258,7 +258,7 @@ export default function WheelStudio({
     }
     // Filter by the nearest ink's name: the picked hex itself is usually not in the book.
     onShowCombos(match.color.name);
-    setAnnouncement(`Showing plates with ${match.color.name}. Press the button again, or remove the search pill, to clear.`);
+    setAnnouncement(`Showing palettes with ${match.color.name}. Press the button again, or remove the search pill, to clear.`);
   };
 
   const reset = () => {
@@ -286,7 +286,7 @@ export default function WheelStudio({
           </div>
           <div className="flex items-center gap-gutter-xs flex-wrap">
             <button type="button" aria-pressed={applied} className={segmentClass(applied)} onClick={showCombos}>
-              <Icon name="filterAlt" size={16} /> Filter plates
+              <Icon name="filterAlt" size={16} /> Filter palettes
             </button>
             <button type="button" data-wheel-expand className={segmentClass(false)} onClick={() => changeCollapsed(false)}>
               <Icon name="expandMore" size={16} /> Expand wheel
@@ -345,7 +345,7 @@ export default function WheelStudio({
             <div>
               <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Pick any colour on the wheel</h2>
               <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">
-                No hex codes needed · tap the wheel to find the closest Sanzo Wada ink and every plate it appears in.
+                No hex codes needed · tap the wheel to find the closest Sanzo Wada ink and every palette it appears in.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-gutter-md p-gutter-md rounded bg-light-surface-container-low dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant">
@@ -365,7 +365,7 @@ export default function WheelStudio({
                     <span className="font-label text-label-sm px-gutter-sm py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container">{label}</span>
                   </div>
                   <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {match.color.hex} · {collectionNames[match.color.swatch]} · {match.plates.length} {match.plates.length === 1 ? 'plate' : 'plates'} · ΔE {match.distance.toFixed(1)}
+                    {match.color.hex} · {collectionNames[match.color.swatch]} · {match.plates.length} {match.plates.length === 1 ? 'palette' : 'palettes'} · ΔE {match.distance.toFixed(1)}
                   </span>
                 </div>
               </div>
@@ -391,7 +391,7 @@ export default function WheelStudio({
 
           <div className="flex flex-col gap-gutter-sm shrink-0">
             <button type="button" aria-pressed={applied} onClick={showCombos} className={filterButtonClass(applied)}>
-              <Icon name="filterAlt" size={18} /> Filter plates
+              <Icon name="filterAlt" size={18} /> Filter palettes
             </button>
             <button type="button" onClick={() => onMakeCustom(hex)} className={segmentClass(builderPick === hex)}>
               <Icon name="autoAwesome" size={18} /> Make custom from pick
