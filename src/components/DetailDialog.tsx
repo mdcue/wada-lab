@@ -15,6 +15,33 @@ const clearInline = (node: HTMLDialogElement) => {
   node.style.clipPath = '';
 };
 
+type PseudoKeyframeOptions = KeyframeAnimationOptions & { pseudoElement: string };
+
+const backdropOpacity = (node: HTMLDialogElement) => {
+  const value = Number.parseFloat(getComputedStyle(node, '::backdrop').opacity);
+  return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 1;
+};
+
+const animateBackdrop = (
+  node: HTMLDialogElement,
+  from: number,
+  to: number,
+  timing: { duration: number; easing: string },
+) => {
+  try {
+    const options: PseudoKeyframeOptions = {
+      duration: timing.duration,
+      easing: timing.easing,
+      fill: 'none',
+      pseudoElement: '::backdrop',
+    };
+    return node.animate([{ opacity: from }, { opacity: to }], options);
+  } catch {
+    // Very old browsers cannot target a pseudo element from WAAPI; the backdrop simply stays solid.
+    return null;
+  }
+};
+
 const cardRectFor = (id: number): DOMRect | null => {
   const card = document.querySelector<HTMLElement>(`article[data-combo-id="${id}"]`);
   return card ? card.getBoundingClientRect() : null;
@@ -50,11 +77,45 @@ export default function DetailDialog({
   const dialog = useRef<HTMLDialogElement>(null);
   const openAnimation = useRef<Animation | null>(null);
   const closeAnimation = useRef<Animation | null>(null);
+  const backdropAnimation = useRef<Animation | null>(null);
+  const backdropResume = useRef<number | null>(null);
+  const bandAnimations = useRef<Animation[]>([]);
+  const bookmarkIcon = useRef<HTMLSpanElement>(null);
+  const stampAnimation = useRef<Animation | null>(null);
   const closing = useRef(false);
   const originRef = useRef(origin);
   const onOpenPlateRef = useRef(onOpenPlate);
   originRef.current = origin;
   onOpenPlateRef.current = onOpenPlate;
+
+  const handleToggleSave = () => {
+    const saving = !isSaved;
+    onToggleSave();
+    const previous = stampAnimation.current;
+    stampAnimation.current = null;
+    previous?.cancel();
+    if (!saving || prefersReducedMotion()) return;
+    const icon = bookmarkIcon.current;
+    if (!icon) return;
+    const animation = icon.animate(
+      [
+        { transform: 'scale(1.14) rotate(-6deg)', opacity: 0.7 },
+        { transform: 'scale(0.95) rotate(2deg)', opacity: 1, offset: 0.6 },
+        { transform: 'scale(1) rotate(0deg)', opacity: 1 },
+      ],
+      {
+        duration: motionDuration('--motion-duration-stamp', 240),
+        easing: motionEasing('--ease-out', 'cubic-bezier(0.23, 1, 0.32, 1)'),
+        fill: 'none',
+      },
+    );
+    stampAnimation.current = animation;
+    const clear = () => {
+      if (stampAnimation.current === animation) stampAnimation.current = null;
+    };
+    animation.addEventListener('finish', clear);
+    animation.addEventListener('cancel', clear);
+  };
 
   const requestClose = () => {
     const node = dialog.current;
@@ -63,10 +124,17 @@ export default function DetailDialog({
     const fromOpacity = computed.opacity;
     const fromTransform =
       computed.transform === 'none' ? 'translate(0px, 0px) scale(1)' : computed.transform;
+    const fromBackdrop = backdropOpacity(node);
 
     const runningOpen = openAnimation.current;
     openAnimation.current = null;
     runningOpen?.cancel();
+    const runningBackdrop = backdropAnimation.current;
+    backdropAnimation.current = null;
+    runningBackdrop?.cancel();
+    const runningBands = bandAnimations.current;
+    bandAnimations.current = [];
+    runningBands.forEach((animation) => animation.cancel());
     clearInline(node);
 
     const base = node.getBoundingClientRect();
@@ -104,12 +172,24 @@ export default function DetailDialog({
     node.classList.add('wada-dialog-closing');
     const animation = node.animate(keyframes, { duration, easing, fill: 'none' });
     closeAnimation.current = animation;
+    const backdrop = animateBackdrop(node, fromBackdrop, 0, { duration, easing });
+    backdropAnimation.current = backdrop;
+    if (backdrop) {
+      const clearBackdrop = () => {
+        if (backdropAnimation.current === backdrop) backdropAnimation.current = null;
+      };
+      backdrop.addEventListener('finish', clearBackdrop);
+      backdrop.addEventListener('cancel', clearBackdrop);
+    }
     animation.addEventListener('finish', () => {
       if (closeAnimation.current !== animation) return;
       closeAnimation.current = null;
       closing.current = false;
       node.classList.remove('wada-dialog-closing');
       clearInline(node);
+      const stillClosingBackdrop = backdropAnimation.current;
+      backdropAnimation.current = null;
+      stillClosingBackdrop?.cancel();
       if (node.open) node.close();
       // If another plate replaced this one mid-close, native close restores focus to the first
       // opener instead. Put focus on the card for the plate that actually just closed.
@@ -183,6 +263,16 @@ export default function DetailDialog({
       const runningClose = closeAnimation.current;
       closeAnimation.current = null;
       runningClose?.cancel();
+      const runningBackdrop = backdropAnimation.current;
+      backdropAnimation.current = null;
+      runningBackdrop?.cancel();
+      backdropResume.current = null;
+      const runningBands = bandAnimations.current;
+      bandAnimations.current = [];
+      runningBands.forEach((animation) => animation.cancel());
+      const runningStamp = stampAnimation.current;
+      stampAnimation.current = null;
+      runningStamp?.cancel();
       closing.current = false;
       const node = dialog.current;
       if (node) {
@@ -197,6 +287,20 @@ export default function DetailDialog({
     const node = dialog.current;
     if (!node) return;
     const runningClose = closeAnimation.current;
+    const resumeBackdrop = backdropResume.current;
+    const fromBackdrop =
+      resumeBackdrop !== null
+        ? resumeBackdrop
+        : closing.current || Boolean(runningClose) || Boolean(backdropAnimation.current)
+          ? backdropOpacity(node)
+          : 0;
+    backdropResume.current = null;
+    const runningBackdrop = backdropAnimation.current;
+    backdropAnimation.current = null;
+    runningBackdrop?.cancel();
+    const runningBands = bandAnimations.current;
+    bandAnimations.current = [];
+    runningBands.forEach((animation) => animation.cancel());
     closeAnimation.current = null;
     runningClose?.cancel();
     closing.current = false;
@@ -245,10 +349,50 @@ export default function DetailDialog({
     };
     animation.addEventListener('finish', clear);
     animation.addEventListener('cancel', clear);
+
+    const backdrop = animateBackdrop(node, fromBackdrop, 1, { duration, easing });
+    backdropAnimation.current = backdrop;
+    if (backdrop) {
+      const clearBackdrop = () => {
+        if (backdropAnimation.current === backdrop) backdropAnimation.current = null;
+      };
+      backdrop.addEventListener('finish', clearBackdrop);
+      backdrop.addEventListener('cancel', clearBackdrop);
+    }
+
+    const startedBands: Animation[] = [];
+    if (!reduced) {
+      const bandDuration = motionDuration('--motion-duration-band', 200);
+      const bandStagger = motionDuration('--motion-duration-band-stagger', 40);
+      node.querySelectorAll<HTMLElement>('[data-plate-band]').forEach((band, index) => {
+        startedBands.push(
+          band.animate(
+            [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+            {
+              duration: bandDuration,
+              delay: index * bandStagger,
+              easing,
+              fill: 'backwards',
+            },
+          ),
+        );
+      });
+    }
+    bandAnimations.current = startedBands;
+
     return () => {
       if (openAnimation.current === animation) {
         openAnimation.current = null;
         animation.cancel();
+      }
+      if (backdrop && backdropAnimation.current === backdrop) {
+        backdropResume.current = backdropOpacity(node);
+        backdropAnimation.current = null;
+        backdrop.cancel();
+      }
+      if (bandAnimations.current === startedBands) {
+        bandAnimations.current = [];
+        startedBands.forEach((bandAnimation) => bandAnimation.cancel());
       }
     };
   }, [combo.id, openSeq, centerDialog]);
@@ -304,8 +448,10 @@ export default function DetailDialog({
         showVision
         actions={
           <>
-            <button type="button" className={actionClass} aria-pressed={isSaved} onClick={onToggleSave}>
-              <Icon name={isSaved ? 'bookmarkFill' : 'bookmarkAdd'} size={18} />
+            <button type="button" className={actionClass} aria-pressed={isSaved} onClick={handleToggleSave}>
+              <span ref={bookmarkIcon} data-bookmark-icon className="inline-flex">
+                <Icon name={isSaved ? 'bookmarkFill' : 'bookmarkAdd'} size={18} />
+              </span>
               <span>{isSaved ? 'Saved' : 'Save'}</span>
             </button>
             <button type="button" className={actionClass} onClick={onShare}>Copy share link</button>

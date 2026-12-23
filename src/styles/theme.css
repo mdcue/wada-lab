@@ -135,6 +135,7 @@
 :root {
   --motion-duration-hover: 150ms;
   --motion-duration-state: 150ms;
+  --motion-duration-press: 140ms;
   --motion-duration-surface: 300ms;
   --motion-duration-tab: 300ms;
   --motion-duration-panel: 260ms;
@@ -143,7 +144,10 @@
   --motion-duration-wash: 480ms;
   --motion-duration-wheel: 300ms;
   --motion-duration-wheel-content: 200ms;
+  --motion-duration-band: 200ms;
+  --motion-duration-band-stagger: 40ms;
   --motion-duration-settle: 220ms;
+  --motion-duration-stamp: 240ms;
   --motion-duration-swatch: 180ms;
   --motion-duration-card: 150ms;
   --motion-duration-reduced-fade: 180ms;
@@ -164,6 +168,31 @@
 }
 .wada-swatch-tile {
   transition: flex-grow var(--motion-duration-swatch) var(--ease-out);
+}
+/* Buttons: subtle press feedback with named properties so colour and translate transitions stay intact. */
+button:not(:disabled) {
+  transition-property: scale, color, background-color, border-color, box-shadow, transform, translate, opacity;
+  transition-duration:
+    var(--motion-duration-press),
+    var(--motion-duration-state),
+    var(--motion-duration-state),
+    var(--motion-duration-state),
+    var(--motion-duration-state),
+    var(--motion-duration-state),
+    var(--motion-duration-state),
+    var(--motion-duration-state);
+  transition-timing-function:
+    var(--ease-out),
+    var(--ease-hover),
+    var(--ease-hover),
+    var(--ease-hover),
+    var(--ease-out),
+    var(--ease-out),
+    var(--ease-out),
+    var(--ease-hover);
+}
+button:not(:disabled):active {
+  scale: 0.98;
 }
 @media (hover: hover) and (pointer: fine) {
   .wada-card-flair:hover {
@@ -219,6 +248,9 @@
   }
   .wada-tab-pill[data-ready="true"] {
     transition: none;
+  }
+  button:not(:disabled):active {
+    scale: 1;
   }
 }
 .wada-brand-title {
