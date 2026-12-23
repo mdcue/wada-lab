@@ -43,6 +43,14 @@ async function installAnimationLog(page) {
 
 const motionLog = (page) => page.evaluate(() => window.__motionLog);
 
+const readCard = (page, id) =>
+  page.evaluate((id) => {
+    const card = document.querySelector(`article[data-combo-id="${id}"]`);
+    const cs = getComputedStyle(card);
+    const m = new DOMMatrixReadOnly(cs.transform);
+    return { transform: cs.transform, a: m.a, b: m.b, f: m.f, shadow: cs.boxShadow };
+  }, id);
+
 describe('loading and safety', () => {
   it('shows all 348 plates with no console problems', () =>
     withPage({}, async (page) => {
@@ -154,12 +162,12 @@ describe('the plate dialog', () => {
       assert.ok(await page.$('dialog[open]'), 'still open after resizing');
       // a click on the dimmed backdrop closes it
       await page.mouse.click(3, 3);
-      await settle(320);
+      await settle(360);
       assert.equal(await page.$('dialog'), null, 'backdrop click closes');
       // Escape closes and focus goes back to the plate that was opened
       await openFirstPlate(page);
       await page.keyboard.press('Escape');
-      await settle(320);
+      await settle(360);
       assert.equal(await page.$('dialog'), null);
       assert.ok(await page.evaluate(() => document.activeElement?.closest('article') !== null), 'focus returns to the card');
     }));
@@ -177,7 +185,7 @@ describe('the plate dialog', () => {
       await settle(80);
       const lower = await page.$eval('article[data-combo-id="39"]', (card) => {
         const r = card.getBoundingClientRect();
-        const button = [...card.querySelectorAll('button')].find((item) => /Open plate/.test(item.textContent));
+        const button = [...card.querySelectorAll('button')].find((item) => /Open palette/.test(item.textContent));
         const b = button.getBoundingClientRect();
         return { top: r.top, bottom: r.bottom, x: b.left + b.width / 2, y: b.top + b.height / 2 };
       });
@@ -200,7 +208,7 @@ describe('the plate dialog', () => {
       assert.ok(mid.transform !== 'none', 'the open animation is still running mid-sample');
       assert.ok(Math.abs(mid.left - (mid.vw - mid.width) / 2) <= 4, `layout left stays centred (${mid.left})`);
       assert.ok(Math.abs(mid.top - (mid.vh - mid.height) / 2) <= 4, `layout top stays centred (${mid.top})`);
-      await settle(320);
+      await settle(400);
       const settled = await page.evaluate(() => {
         const dialog = document.querySelector('dialog');
         return {
@@ -274,7 +282,7 @@ describe('the plate dialog', () => {
         const ids = [...document.querySelectorAll('[id]')].map((el) => el.id);
         return { title: labelled?.textContent, duplicates: ids.filter((id, i) => ids.indexOf(id) !== i) };
       });
-      assert.match(result.title, /Plate #\d{3}/);
+      assert.match(result.title, /Palette #\d{3}/);
       assert.deepEqual(result.duplicates, []);
     }));
 });
@@ -305,7 +313,7 @@ describe('exports', () => {
   it('cannot be broken out of by a hostile colour name', () =>
     withPage({ path: '#tab=custom' }, async (page) => {
       await typeInto(page, 'input[aria-label="Slot 1 name"]', '*/ body{display:none} /*');
-      await pressButton(page, 'Save custom plate');
+      await pressButton(page, 'Save custom palette');
       await settle(400);
       assert.equal(await page.$eval('[role="tab"][aria-selected="true"]', (t) => t.textContent.trim()), 'Saved & Export', 'saving opens the Saved & Export desk');
       const code = await page.$eval('pre code', (c) => c.textContent);
@@ -363,13 +371,13 @@ describe('saved plates', () => {
       await openFirstPlate(page);
       await pressButton(page, 'Save', { within: 'dialog' });
       await page.keyboard.press('Escape');
-      await settle(320);
+      await page.waitForFunction(() => !document.querySelector('dialog'), { timeout: 1500 });
       const stored = await page.evaluate(() => localStorage.getItem('wada-lab:v1:saved'));
       assert.match(stored, /"id":1/);
       await page.reload({ waitUntil: 'networkidle0' });
       await pressButton(page, 'Saved & Export');
       await settle(250);
-      assert.match(await page.evaluate(() => document.body.innerText), /Plate #001/);
+      assert.match(await page.evaluate(() => document.body.innerText), /Palette #001/);
       await page.evaluate(() => localStorage.setItem('wada-lab:v1:saved', '{bad json'));
       await page.reload({ waitUntil: 'networkidle0' });
       assert.equal(await cardCount(page), 348, 'the app still loads');
@@ -389,17 +397,17 @@ describe('colour wheel', () => {
       await settle(200);
       assert.notEqual(await hex(), first, 'clicking the wheel changes the pick');
       assert.match(await page.$eval('section[aria-label="Colour wheel studio"]', (s) => s.textContent), /Nearest ink|Very close|Close match|Nothing close/);
-      await pressButton(page, 'Filter plates');
+      await pressButton(page, 'Filter palettes');
       const filtered = await shownCount(page);
       assert.ok(filtered > 0 && filtered < 348, `filters the grid (${filtered})`);
       assert.equal((await page.$$('button[aria-label^="Remove Search"]')).length, 1, 'exactly one removable pill appears');
-      await pressButton(page, 'Filter plates');
+      await pressButton(page, 'Filter palettes');
       assert.equal(await shownCount(page), 348, 'pressing the button again clears the filter');
-      await pressButton(page, 'Filter plates');
+      await pressButton(page, 'Filter palettes');
       await page.click('button[aria-label^="Remove Search"]');
       assert.equal(await shownCount(page), 348, 'removing the pill clears it too');
       const pressed = await page.$eval('section[aria-label="Colour wheel studio"]', (section) => [...section.querySelectorAll('button[aria-pressed="true"]')].map((b) => b.textContent.trim()));
-      assert.ok(!pressed.includes('Filter plates'), 'the button no longer looks pressed once the filter is gone');
+      assert.ok(!pressed.includes('Filter palettes'), 'the button no longer looks pressed once the filter is gone');
     }));
 
   it('says nothing is close for a vivid blue or violet', () =>
@@ -454,17 +462,17 @@ describe('colour wheel', () => {
       assert.equal(await page.$eval('input[aria-label="Slot 1 hex"]', (i) => i.value), '#123456', 'the custom builder gets the typed hex, not an HSL rounding of it');
     }));
 
-  it('makes both Filter plates buttons look different on and off with aria-pressed', () =>
+  it('makes both Filter palettes buttons look different on and off with aria-pressed', () =>
     withPage({}, async (page) => {
       const look = () => page.evaluate(() => {
-        const button = [...document.querySelectorAll('section[aria-label="Colour wheel studio"] button')].find((b) => b.textContent.trim() === 'Filter plates');
+        const button = [...document.querySelectorAll('section[aria-label="Colour wheel studio"] button')].find((b) => b.textContent.trim() === 'Filter palettes');
         const cs = getComputedStyle(button);
         return { pressed: button.getAttribute('aria-pressed'), bg: cs.backgroundColor, border: cs.borderColor, shadow: cs.boxShadow };
       });
       const away = async () => { await page.mouse.move(2, 2); await settle(300); };
       const off = await look();
       assert.equal(off.pressed, 'false');
-      await pressButton(page, 'Filter plates');
+      await pressButton(page, 'Filter palettes');
       await away();
       const on = await look();
       assert.equal(on.pressed, 'true');
@@ -473,7 +481,7 @@ describe('colour wheel', () => {
       await away();
       const compactOn = await look();
       assert.equal(compactOn.pressed, 'true', 'the collapsed button reports the active filter');
-      await pressButton(page, 'Filter plates');
+      await pressButton(page, 'Filter palettes');
       await away();
       const compactOff = await look();
       assert.equal(compactOff.pressed, 'false');
@@ -525,7 +533,7 @@ describe('custom builder', () => {
       const locked = await hexOf(1);
       await pressButton(page, 'Triadic', { pressed: true });
       assert.equal(await hexOf(1), locked, 'the locked slot is untouched');
-      await pressButton(page, 'Save custom plate');
+      await pressButton(page, 'Save custom palette');
       await settle(400);
       assert.equal(await page.$eval('[role="tab"][aria-selected="true"]', (t) => t.textContent.trim()), 'Saved & Export', 'saving opens the Saved & Export desk');
       assert.match(await page.evaluate(() => document.body.innerText), /My mix/);
@@ -547,12 +555,12 @@ describe('keyboard and accessibility', () => {
       assert.equal(await page.$eval('[role="tab"][aria-selected="true"]', (t) => t.textContent.trim()), 'Custom Builder');
     }));
 
-  it('gives a card one "Open plate" stop and never nests a button in a button', () =>
+  it('gives a card one "Open palette" stop and never nests a button in a button', () =>
     withPage({}, async (page) => {
       const nested = await page.$$eval('button button, [role="button"] button, article[role="button"]', (n) => n.length);
       assert.equal(nested, 0);
       const stops = await page.$eval('article', (a) => [...a.querySelectorAll('button')].map((b) => b.textContent.trim() || b.getAttribute('aria-label')));
-      assert.equal(stops.filter((s) => /Open plate/.test(s)).length, 1);
+      assert.equal(stops.filter((s) => /Open palette/.test(s)).length, 1);
     }));
 
   it('gives every button and field a name, on every tab', () =>
@@ -638,7 +646,7 @@ describe('motion', () => {
       });
       assert.ok(card2.x > 0 && card2.x < 1440 && card2.y > 0 && card2.y < 900, 'the second plate is visible');
 
-      await page.click('article[data-combo-id="1"] ::-p-text(Open plate)');
+      await page.click('article[data-combo-id="1"] ::-p-text(Open palette)');
       await page.waitForSelector('dialog[open]');
       await settle(20);
       await page.keyboard.press('Escape');
@@ -666,9 +674,9 @@ describe('motion', () => {
       });
       assert.equal(reopened.open, true, 'opening another plate mid-close keeps one dialog open');
       assert.equal(reopened.closing, false, 'the close is cancelled when the other plate opens');
-      assert.match(reopened.title, /Plate #002/);
+      assert.match(reopened.title, /Palette #002/);
 
-      await settle(380);
+      await settle(460);
       const settled = await page.evaluate(() => {
         const dialog = document.querySelector('dialog');
         const cs = getComputedStyle(dialog);
@@ -694,7 +702,7 @@ describe('motion', () => {
       const after = await dialogRect(page);
       assert.equal(after.x - before.x, 100, 'dragging still moves the plate exactly after the motion settles');
 
-      await page.evaluate(() => document.querySelector('button[aria-label="Close plate"]').click());
+      await page.evaluate(() => document.querySelector('button[aria-label="Close palette"]').click());
       const buttonClosing = await page.evaluate(() => document.querySelector('dialog')?.classList.contains('wada-dialog-closing') ?? false);
       assert.equal(buttonClosing, true, 'the close button uses the same closing animation');
       await page.waitForFunction(() => !document.querySelector('dialog'), { timeout: 1000 });
@@ -732,7 +740,7 @@ describe('motion', () => {
   it('fades the backdrop in step with the plate and reveals its colour bands 40ms apart', () =>
     withPage({}, async (page) => {
       await installAnimationLog(page);
-      await page.click('article ::-p-text(Open plate)');
+      await page.click('article ::-p-text(Open palette)');
       await page.waitForSelector('dialog[open]');
       const running = await page.evaluate(() => {
         const dialog = document.querySelector('dialog');
@@ -768,16 +776,18 @@ describe('motion', () => {
       const openPlate = dialogs.find((entry) => !entry.timing.pseudoElement);
       const openBackdrop = dialogs.find((entry) => entry.timing.pseudoElement === '::backdrop');
       assert.ok(openPlate && openBackdrop, 'the plate and backdrop both animate on open');
-      assert.equal(openPlate.timing.duration, 340);
-      assert.equal(openBackdrop.timing.duration, 340, 'the backdrop shares the plate open duration');
+      assert.equal(openPlate.timing.duration, 420);
+      assert.equal(openBackdrop.timing.duration, 420, 'the backdrop shares the plate open duration');
+      assert.match(String(openPlate.timing.easing), /\.32\b.*\.72\b/, 'the open uses the gentle drawer curve');
       assert.equal(openBackdrop.timing.easing, openPlate.timing.easing, 'the backdrop shares the plate open curve');
       assert.deepEqual(openBackdrop.keyframes, [{ opacity: 0 }, { opacity: 1 }], 'the backdrop fades in from transparent');
 
       const closePlate = dialogs.find((entry) => !entry.timing.pseudoElement && entry !== openPlate);
       const closeBackdrop = dialogs.find((entry) => entry.timing.pseudoElement === '::backdrop' && entry !== openBackdrop);
       assert.ok(closePlate && closeBackdrop, 'the plate and backdrop both animate on close');
-      assert.equal(closePlate.timing.duration, 250);
-      assert.equal(closeBackdrop.timing.duration, 250, 'the backdrop shares the plate close duration');
+      assert.equal(closePlate.timing.duration, 300);
+      assert.equal(closeBackdrop.timing.duration, 300, 'the backdrop shares the plate close duration');
+      assert.match(String(closePlate.timing.easing), /\.32\b.*\.72\b/, 'the close uses the gentle drawer curve');
       assert.equal(closeBackdrop.timing.easing, closePlate.timing.easing, 'the backdrop shares the plate close curve');
       assert.equal(closeBackdrop.keyframes.length, 2);
       assert.equal(closeBackdrop.keyframes.at(-1).opacity, 0, 'the backdrop fades out');
@@ -797,7 +807,7 @@ describe('motion', () => {
       for (const band of bands) {
         assert.equal(band.tag, 'DIV');
         assert.equal(band.timing.duration, 200);
-        assert.match(String(band.timing.easing), /\.23\b/);
+        assert.match(String(band.timing.easing), /\.32\b.*\.72\b/);
         assert.equal(band.timing.fill, 'backwards', 'a delayed band stays hidden until its turn');
         assert.equal(band.keyframes[0].clipPath, 'inset(0 100% 0 0)');
         assert.equal(band.keyframes[1].clipPath, 'inset(0 0 0 0)');
@@ -821,7 +831,7 @@ describe('motion', () => {
       assert.equal(pressedScale, '0.98', 'buttons scale to 0.98 while pressed');
       await page.mouse.move(5, 5);
       await page.mouse.up();
-      await settle(170);
+      await settle(250);
       const releasedScale = await page.$eval(themeSelector, (button) => getComputedStyle(button).scale);
       assert.ok(releasedScale === 'none' || releasedScale === '1', `the press scale releases (${releasedScale})`);
       assert.equal(
@@ -879,7 +889,7 @@ describe('motion', () => {
       await pressButton(page, 'Collapse');
       const collapsed = await readWheel();
       assert.equal(collapsed.hasCanvas, false, 'collapsed removes the canvas');
-      assert.equal(collapsed.labels.filter((label) => label === 'Filter plates').length, 1, 'one Filter plates button');
+      assert.equal(collapsed.labels.filter((label) => label === 'Filter palettes').length, 1, 'one Filter palettes button');
       assert.equal(collapsed.labels.filter((label) => label === 'Expand wheel').length, 1, 'one Expand wheel button');
       assert.equal(collapsed.labels.includes('Collapse'), false, 'the hidden state leaves no duplicate controls');
       assert.equal(collapsed.animations, 0);
@@ -888,7 +898,7 @@ describe('motion', () => {
       await pressButton(page, 'Expand wheel');
       const expanded = await readWheel();
       assert.equal(expanded.hasCanvas, true, 'expanding repaints the canvas');
-      assert.equal(expanded.labels.filter((label) => label === 'Filter plates').length, 1);
+      assert.equal(expanded.labels.filter((label) => label === 'Filter palettes').length, 1);
       assert.equal(expanded.labels.filter((label) => label === 'Collapse').length, 1);
       assert.equal(expanded.labels.includes('Expand wheel'), false);
       assert.equal(expanded.animations, 0);
@@ -927,7 +937,7 @@ describe('motion', () => {
         assert.ok(entry.keyframes.some((frame) => 'opacity' in frame));
       }
 
-      await page.click('article ::-p-text(Open plate)');
+      await page.click('article ::-p-text(Open palette)');
       await page.waitForSelector('dialog[open]');
       await settle(230);
       const cleanOpen = await page.evaluate(() => {
@@ -1063,7 +1073,7 @@ describe('motion', () => {
       }));
       assert.equal(focus.label, 'Expand wheel', 'collapse moves focus to Expand wheel');
       assert.equal(focus.canvas, false);
-      assert.deepEqual(focus.labels, ['Filter plates', 'Expand wheel']);
+      assert.deepEqual(focus.labels, ['Filter palettes', 'Expand wheel']);
 
       await page.keyboard.press('Enter');
       focus = await page.evaluate(() => ({
@@ -1088,7 +1098,7 @@ describe('motion', () => {
       });
       assert.equal(wheel.active, 'Expand wheel');
       assert.equal(wheel.canvas, false);
-      assert.deepEqual(wheel.labels, ['Filter plates', 'Expand wheel']);
+      assert.deepEqual(wheel.labels, ['Filter palettes', 'Expand wheel']);
       assert.equal(wheel.animations, 0);
       assert.equal(wheel.height, '');
       assert.equal(wheel.overflow, '');
@@ -1235,10 +1245,10 @@ describe('motion', () => {
         return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
       });
       assert.ok(card2.x > 0 && card2.x < 1440 && card2.y > 0 && card2.y < 900);
-      await page.click('article[data-combo-id="1"] ::-p-text(Open plate)');
+      await page.click('article[data-combo-id="1"] ::-p-text(Open palette)');
       await page.waitForSelector('dialog[open]');
-      assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Close plate');
-      await page.click('dialog button[aria-label="Close plate"]');
+      assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Close palette');
+      await page.click('dialog button[aria-label="Close palette"]');
       await settle(40);
       await page.mouse.click(card2.x, card2.y);
       await page.waitForFunction(() => document.getElementById('plate-dialog-title')?.textContent?.includes('002'), { timeout: 1000 });
@@ -1246,9 +1256,9 @@ describe('motion', () => {
         label: document.activeElement?.getAttribute('aria-label'),
         inside: Boolean(document.activeElement?.closest?.('dialog')),
       }));
-      assert.equal(focusIn.label, 'Close plate', 'the new plate receives focus mid-close');
+      assert.equal(focusIn.label, 'Close palette', 'the new plate receives focus mid-close');
       assert.equal(focusIn.inside, true);
-      await settle(380);
+      await settle(460);
       await page.keyboard.press('Escape');
       await page.waitForFunction(() => !document.querySelector('dialog'), { timeout: 1000 });
       const focusOut = await page.evaluate(() => ({
@@ -1256,14 +1266,14 @@ describe('motion', () => {
         label: document.activeElement?.textContent?.trim(),
       }));
       assert.equal(focusOut.article, '2', 'focus returns to the plate that actually just closed');
-      assert.match(focusOut.label, /Open plate/);
+      assert.match(focusOut.label, /Open palette/);
       assert.deepEqual(page.problems, []);
 
       const deep = await newPage(app, { path: '#plate=14&mode=dark' });
       try {
         await deep.waitForSelector('dialog[open]');
-        await settle(360);
-        await deep.click('dialog button[aria-label="Close plate"]');
+        await settle(460);
+        await deep.click('dialog button[aria-label="Close palette"]');
         await settle(30);
         const closing = await deep.evaluate(() => {
           const dialog = document.querySelector('dialog');
@@ -1308,7 +1318,7 @@ describe('motion', () => {
         };
       });
 
-      await page.click('article ::-p-text(Open plate)');
+      await page.click('article ::-p-text(Open palette)');
       await page.waitForSelector('dialog[open]');
       await settle(90);
       const paused = await pauseOpen();
@@ -1340,7 +1350,7 @@ describe('motion', () => {
       await page.keyboard.press('Escape');
       await page.waitForFunction(() => !document.querySelector('dialog'), { timeout: 1000 });
 
-      await page.click('article ::-p-text(Open plate)');
+      await page.click('article ::-p-text(Open palette)');
       await page.waitForSelector('dialog[open]');
       await settle(90);
       const pausedResize = await pauseOpen();
@@ -1376,6 +1386,81 @@ describe('motion', () => {
       assert.equal(clean.styleTransform, '');
       await page.mouse.click(3, 3);
       await page.waitForFunction(() => !document.querySelector('dialog'), { timeout: 1000 });
+    }));
+
+  it('lifts and tilts cards on fine pointers with a soft spring and stretches hovered bands', () =>
+    withPage({}, async (page) => {
+      const readStyles = () =>
+        page.evaluate(() => {
+          const card = document.querySelector('article[data-combo-id="1"]');
+          const tile = card.querySelector('.wada-swatch-tile');
+          const cardCs = getComputedStyle(card);
+          const tileCs = getComputedStyle(tile);
+          const header = card.querySelector('header').getBoundingClientRect();
+          const swatch = tile.getBoundingClientRect();
+          return {
+            fine: matchMedia('(hover: hover) and (pointer: fine)').matches,
+            cardDuration: cardCs.transitionDuration,
+            cardEasing: cardCs.transitionTimingFunction,
+            tileDuration: tileCs.transitionDuration,
+            tileEasing: tileCs.transitionTimingFunction,
+            header: { x: header.left + header.width / 2, y: header.top + header.height / 2 },
+            swatch: { x: swatch.left + swatch.width / 2, y: swatch.top + swatch.height / 2 },
+          };
+        });
+      const styles = await readStyles();
+      assert.equal(styles.fine, true, 'the test browser has a fine pointer');
+      assert.ok(styles.cardDuration.includes('0.28s'), `the card transition lasts 280ms (${styles.cardDuration})`);
+      assert.ok(styles.cardEasing.includes('cubic-bezier(0.34, 1.4, 0.64, 1)'), `the card uses the soft spring (${styles.cardEasing})`);
+      assert.equal(styles.tileDuration, '0.32s', 'the bands transition lasts 320ms');
+      assert.ok(styles.tileEasing.includes('cubic-bezier(0.34, 1.4, 0.64, 1)'), 'the bands use the soft spring');
+
+      await page.mouse.move(styles.header.x, styles.header.y);
+      await settle(360);
+      const odd = await readCard(page, 1);
+      assert.ok(odd.f >= -4.5 && odd.f <= -3.5, `the card lifts 4px (${odd.f})`);
+      assert.ok(odd.b <= -0.015, `an odd card tilts -1deg (${odd.b})`);
+      assert.ok(odd.shadow.includes('4px 4px'), `the card keeps its hard 4px shadow (${odd.shadow})`);
+
+      await page.mouse.move(styles.swatch.x, styles.swatch.y);
+      await settle(400);
+      const grow = await page.evaluate(() => getComputedStyle(document.querySelector('article[data-combo-id="1"] .wada-swatch-tile')).flexGrow);
+      assert.equal(grow, '1.45', 'the hovered band stretches');
+      await page.mouse.move(2, 2);
+      await settle(360);
+      const evenHeader = await page.$eval('article[data-combo-id="2"] header', (header) => {
+        const r = header.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      });
+      await page.mouse.move(evenHeader.x, evenHeader.y);
+      await settle(360);
+      const even = await readCard(page, 2);
+      assert.ok(even.f >= -4.5 && even.f <= -3.5, `an even card lifts 4px (${even.f})`);
+      assert.ok(even.b >= 0.015, `an even card tilts +1deg (${even.b})`);
+    }));
+
+  it('switches off the card hover lift and band stretch for reduced motion', () =>
+    withPage({}, async (page) => {
+      await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+      await page.reload({ waitUntil: 'networkidle0' });
+      const points = await page.evaluate(() => {
+        const card = document.querySelector('article[data-combo-id="1"]');
+        const header = card.querySelector('header').getBoundingClientRect();
+        const swatch = card.querySelector('.wada-swatch-tile').getBoundingClientRect();
+        return {
+          header: { x: header.left + header.width / 2, y: header.top + header.height / 2 },
+          swatch: { x: swatch.left + swatch.width / 2, y: swatch.top + swatch.height / 2 },
+        };
+      });
+      await page.mouse.move(points.header.x, points.header.y);
+      await settle(60);
+      const card = await readCard(page, 1);
+      assert.equal(card.transform, 'none', 'reduced motion removes the card lift and tilt');
+      assert.equal(card.shadow, 'none', 'reduced motion removes the hover shadow');
+      await page.mouse.move(points.swatch.x, points.swatch.y);
+      await settle(60);
+      const grow = await page.evaluate(() => getComputedStyle(document.querySelector('article[data-combo-id="1"] .wada-swatch-tile')).flexGrow);
+      assert.equal(grow, '1', 'reduced motion removes the band stretch');
     }));
 });
 
@@ -1528,5 +1613,46 @@ describe('layout and type', () => {
         return [...bad].slice(0, 8);
       });
       assert.deepEqual(offenders, []);
+    }));
+
+  it('shows a quiet by mdcue credit beside the 1933 badge, including on phones', () =>
+    withPage({ width: 390, height: 844 }, async (page) => {
+      const readCredit = () =>
+        page.evaluate(() => {
+          const link = [...document.querySelectorAll('a')].find((a) => a.textContent.trim() === 'by mdcue');
+          const badge = [...document.querySelectorAll('span')].find((s) => s.textContent.trim() === '1933 · 348 palettes');
+          if (!link || !badge) return null;
+          const r = link.getBoundingClientRect();
+          const cs = getComputedStyle(link);
+          return {
+            href: link.getAttribute('href'),
+            target: link.getAttribute('target'),
+            rel: link.getAttribute('rel'),
+            display: cs.display,
+            fontFamily: cs.fontFamily,
+            fontSize: parseFloat(cs.fontSize),
+            sameParent: link.parentElement === badge.parentElement,
+            followsBadge: link.compareDocumentPosition(badge) === Node.DOCUMENT_POSITION_PRECEDING,
+            visible: r.width > 0 && r.height > 0,
+            overflow: document.documentElement.scrollWidth - window.innerWidth,
+          };
+        });
+      const credit = await readCredit();
+      assert.ok(credit, 'the badge and by mdcue credit are present');
+      assert.equal(credit.href, 'https://github.com/mdcue');
+      assert.equal(credit.target, '_blank');
+      assert.equal(credit.rel, 'noopener noreferrer');
+      assert.equal(credit.visible, true, 'the credit is visible on a phone');
+      assert.equal(credit.sameParent, true, 'the credit sits beside the badge');
+      assert.equal(credit.followsBadge, true, 'the credit follows the badge');
+      assert.notEqual(credit.display, 'none', 'the credit is not hidden');
+      assert.ok(credit.fontSize <= 13, `the credit uses the small label size (${credit.fontSize}px)`);
+      assert.ok(credit.overflow <= 1, `no sideways scroll on a phone (${credit.overflow}px)`);
+
+      await page.setViewport({ width: 320, height: 844 });
+      await settle(80);
+      const narrow = await readCredit();
+      assert.equal(narrow.visible, true, 'the credit stays visible at 320px');
+      assert.ok(narrow.overflow <= 1, `no sideways scroll at 320px (${narrow.overflow}px)`);
     }));
 });

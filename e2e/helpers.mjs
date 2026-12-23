@@ -96,9 +96,9 @@ export async function typeInto(page, selector, text) {
 
 export const cardCount = (page) => page.$$eval('article', (cards) => cards.length);
 export const openFirstPlate = async (page) => {
-  await page.click('article ::-p-text(Open plate)');
+  await page.click('article ::-p-text(Open palette)');
   await page.waitForSelector('dialog[open]');
-  await settle(360);
+  await settle(440);
 };
 export const dialogRect = (page) =>
   page.$eval('dialog', (dialog) => {

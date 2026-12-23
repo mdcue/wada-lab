@@ -10,7 +10,7 @@ export default function ContrastMatrix({ colors }: { colors: WadaColor[] }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-collapse font-body text-body-sm text-light-on-surface dark:text-dark-on-surface">
-        <caption className="text-left font-headline text-headline-md mb-gutter-sm">WCAG contrast for every pair in this plate</caption>
+        <caption className="text-left font-headline text-headline-md mb-gutter-sm">WCAG contrast for every pair in this palette</caption>
         <thead>
           <tr className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
             <th scope="col" className={cell}>Pair</th>

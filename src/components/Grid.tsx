@@ -143,7 +143,7 @@ export default function Grid({
                 onOpen(combo.id, originOf(event.currentTarget.closest('article')));
               }}
             >
-              <span>Open plate</span>
+              <span>Open palette</span>
               <Icon name="arrowForward" size={16} />
             </button>
           </div>

@@ -39,7 +39,7 @@ export default function ColourIndex({
                   <span className="w-full h-10 rounded-sm border border-light-outline dark:border-dark-outline" style={{ backgroundColor: color.hex }} aria-hidden="true" />
                   <span className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface leading-tight">{color.name}</span>
                   <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {color.hex} · {plates} {plates === 1 ? 'plate' : 'plates'}
+                    {color.hex} · {plates} {plates === 1 ? 'palette' : 'palettes'}
                   </span>
                 </button>
               );

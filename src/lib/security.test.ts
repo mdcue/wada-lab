@@ -21,4 +21,12 @@ describe('source scan', () => {
       expect.arrayContaining(['innerHTML', 'eval', 'new Function', 'document.write', 'external URL']),
     );
   });
+
+  it('allows only the by mdcue credit link and still flags other external URLs', () => {
+    const files = {
+      'credit.tsx': 'const link = <a href="https://github.com/mdcue">by mdcue</a>;',
+      'other.tsx': 'const link = <a href="https://github.com/mdcue/other">other</a>;',
+    };
+    expect(scanSources(files)).toEqual([{ file: 'other.tsx', pattern: 'external URL', line: 1 }]);
+  });
 });

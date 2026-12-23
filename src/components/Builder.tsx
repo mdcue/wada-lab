@@ -239,7 +239,7 @@ export default function Builder({
             className={`${segmentClass(true)} inline-flex items-center justify-center gap-gutter-xs disabled:opacity-40 disabled:cursor-not-allowed`}
           >
             <Icon name="bookmarkAdd" size={18} />
-            <span>Save custom plate</span>
+            <span>Save custom palette</span>
           </button>
         </div>
       </div>

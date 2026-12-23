@@ -54,16 +54,16 @@ describe('export formatters', () => {
 });
 
 const hostile: ExportMeta = {
-  title: 'Plate #014 - */ body{display:none} /*',
+  title: 'Palette #014 - */ body{display:none} /*',
   colors: ['"}; alert(1); //', '*/ body{display:none} /*'],
 };
 
 const balanced = (text: string) => (text.match(/\/\*/g) ?? []).length === (text.match(/\*\//g) ?? []).length;
 
 describe('export metadata safety (§4.5, §7)', () => {
-  it('puts a sanitised plate comment in CSS without letting a name close it', () => {
+  it('puts a sanitised palette comment in CSS without letting a name close it', () => {
     const css = toCssVariables(light, dark, 'attribute', hostile);
-    expect(css.startsWith('/* Plate: Plate #014')).toBe(true);
+    expect(css.startsWith('/* Palette: Palette #014')).toBe(true);
     expect(balanced(css)).toBe(true);
     expect(css).not.toContain('*/ body{display:none} /*');
     expect(css.split('\n')[0].endsWith('*/')).toBe(true);
@@ -72,13 +72,14 @@ describe('export metadata safety (§4.5, §7)', () => {
   it('escapes hostile values in the Tailwind v3 config', () => {
     const evil = { ...light, background: "'); alert(1); //" };
     const config = toTailwindV3(evil, dark, hostile);
+    expect(config.startsWith('// Palette: Palette #014')).toBe(true);
     expect(config).toContain("bg: '\\'); alert(1); //'");
     expect(config.split('\n').every((line) => !line.includes('*/'))).toBe(true);
   });
 
   it('keeps Tailwind v4 comments balanced', () => {
     const config = toTailwindV4(light, dark, hostile);
-    expect(config.startsWith('/* Plate: Plate #014')).toBe(true);
+    expect(config.startsWith('/* Palette: Palette #014')).toBe(true);
     expect(balanced(config)).toBe(true);
   });
 

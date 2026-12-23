@@ -82,7 +82,7 @@ export default function Filters({
         </button>
       </div>
 
-      <Group title="Colours in plate">
+      <Group title="Colours in palette">
         {[2, 3, 4].map((n) => {
           const active = filters.counts.includes(n);
           return (

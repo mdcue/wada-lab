@@ -17,7 +17,7 @@ const jsString = (value: string) => `'${value.replace(/\\/g, '\\\\').replace(/'/
 const metaText = (meta?: ExportMeta) =>
   safeText([meta?.title, ...(meta?.colors ?? [])].filter(Boolean).join(' · '));
 
-const comment = (meta?: ExportMeta) => `/* Plate: ${metaText(meta)} */`;
+const comment = (meta?: ExportMeta) => `/* Palette: ${metaText(meta)} */`;
 
 const roles = (t: RoleTokens, prefix = '') =>
   [
@@ -47,7 +47,7 @@ export function toCssVariables(
 export function toTailwindV3(light: RoleTokens, dark: RoleTokens, meta?: ExportMeta): string {
   const block = (name: string, t: RoleTokens) =>
     `        ${name}: {\n          bg: ${jsString(t.background)},\n          surface: ${jsString(t.surface)},\n          text: ${jsString(t.text)},\n          accent: ${jsString(t.accent)},\n        },`;
-  const header = meta ? `// Plate: ${metaText(meta)}\n` : '// tailwind.config.js\n';
+  const header = meta ? `// Palette: ${metaText(meta)}\n` : '// tailwind.config.js\n';
   return `${header}module.exports = {\n  theme: {\n    extend: {\n      colors: {\n${block('wada', light)}\n${block('wadaDark', dark)}\n      },\n    },\n  },\n};\n`;
 }
 
