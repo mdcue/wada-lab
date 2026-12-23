@@ -729,6 +729,130 @@ describe('motion', () => {
       assert.ok(entries.some((entry) => entry.timing.delay > 0), 'cards stagger rather than moving in lockstep');
     }));
 
+  it('fades the backdrop in step with the plate and reveals its colour bands 40ms apart', () =>
+    withPage({}, async (page) => {
+      await installAnimationLog(page);
+      await page.click('article ::-p-text(Open plate)');
+      await page.waitForSelector('dialog[open]');
+      const running = await page.evaluate(() => {
+        const dialog = document.querySelector('dialog');
+        const bands = [...dialog.querySelectorAll('[data-plate-band]')];
+        return {
+          bands: bands.length,
+          bandAnimations: bands.map((band) => band.getAnimations().length),
+          backdropAnimations: document.getAnimations().filter((animation) => animation.effect?.pseudoElement === '::backdrop').length,
+        };
+      });
+      assert.equal(running.bands, 3, 'the plate has three colour bands');
+      assert.deepEqual(running.bandAnimations, [1, 1, 1], 'each band is revealing');
+      assert.ok(running.backdropAnimations > 0, 'the backdrop is fading with the plate');
+
+      // The reveal never holds up input: switch the band ratio while it is still running.
+      await page.evaluate(() => {
+        [...document.querySelectorAll('dialog button')].find((button) => button.textContent.trim() === 'Equal bands').click();
+      });
+      assert.deepEqual(
+        await page.$$eval('dialog section[aria-label="Layout previews"] button[aria-pressed="true"]', (buttons) =>
+          buttons.map((button) => button.textContent.trim()),
+        ),
+        ['Equal bands'],
+        'the preview controls respond immediately during the reveal',
+      );
+      assert.ok(await page.$('[aria-label="Equal bands preview"]'), 'the preview switches during the reveal');
+
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !document.querySelector('dialog'), { timeout: 1000 });
+
+      const log = await motionLog(page);
+      const dialogs = log.filter((entry) => entry.tag === 'DIALOG');
+      const openPlate = dialogs.find((entry) => !entry.timing.pseudoElement);
+      const openBackdrop = dialogs.find((entry) => entry.timing.pseudoElement === '::backdrop');
+      assert.ok(openPlate && openBackdrop, 'the plate and backdrop both animate on open');
+      assert.equal(openPlate.timing.duration, 340);
+      assert.equal(openBackdrop.timing.duration, 340, 'the backdrop shares the plate open duration');
+      assert.equal(openBackdrop.timing.easing, openPlate.timing.easing, 'the backdrop shares the plate open curve');
+      assert.deepEqual(openBackdrop.keyframes, [{ opacity: 0 }, { opacity: 1 }], 'the backdrop fades in from transparent');
+
+      const closePlate = dialogs.find((entry) => !entry.timing.pseudoElement && entry !== openPlate);
+      const closeBackdrop = dialogs.find((entry) => entry.timing.pseudoElement === '::backdrop' && entry !== openBackdrop);
+      assert.ok(closePlate && closeBackdrop, 'the plate and backdrop both animate on close');
+      assert.equal(closePlate.timing.duration, 250);
+      assert.equal(closeBackdrop.timing.duration, 250, 'the backdrop shares the plate close duration');
+      assert.equal(closeBackdrop.timing.easing, closePlate.timing.easing, 'the backdrop shares the plate close curve');
+      assert.equal(closeBackdrop.keyframes.length, 2);
+      assert.equal(closeBackdrop.keyframes.at(-1).opacity, 0, 'the backdrop fades out');
+      assert.ok(
+        closeBackdrop.keyframes.every((frame) => !('transform' in frame) && !('clipPath' in frame)),
+        'the backdrop only fades',
+      );
+
+      const bands = log.filter(
+        (entry) =>
+          Array.isArray(entry.keyframes) &&
+          entry.keyframes.some((frame) => typeof frame.clipPath === 'string' && frame.clipPath.startsWith('inset(')),
+      );
+      assert.equal(bands.length, 3, 'three colour bands reveal in sequence');
+      const delays = bands.map((entry) => entry.timing.delay).sort((a, b) => a - b);
+      assert.deepEqual(delays, [0, 40, 80], 'the bands start 40ms apart');
+      for (const band of bands) {
+        assert.equal(band.tag, 'DIV');
+        assert.equal(band.timing.duration, 200);
+        assert.match(String(band.timing.easing), /\.23\b/);
+        assert.equal(band.timing.fill, 'backwards', 'a delayed band stays hidden until its turn');
+        assert.equal(band.keyframes[0].clipPath, 'inset(0 100% 0 0)');
+        assert.equal(band.keyframes[1].clipPath, 'inset(0 0 0 0)');
+      }
+      const total = Math.max(...delays) + bands[0].timing.duration;
+      assert.ok(total < 400, `the whole reveal stays under 400ms (${total}ms)`);
+    }));
+
+  it('scales buttons to 0.98 on press and stamps the bookmark only when saving', () =>
+    withPage({}, async (page) => {
+      await installAnimationLog(page);
+      const themeSelector = 'button[aria-label="Switch between Paper and Ink theme"]';
+      const center = await page.$eval(themeSelector, (button) => {
+        const r = button.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      });
+      await page.mouse.move(center.x, center.y);
+      await page.mouse.down();
+      await settle(170);
+      const pressedScale = await page.$eval(themeSelector, (button) => getComputedStyle(button).scale);
+      assert.equal(pressedScale, '0.98', 'buttons scale to 0.98 while pressed');
+      await page.mouse.move(5, 5);
+      await page.mouse.up();
+      await settle(170);
+      const releasedScale = await page.$eval(themeSelector, (button) => getComputedStyle(button).scale);
+      assert.ok(releasedScale === 'none' || releasedScale === '1', `the press scale releases (${releasedScale})`);
+      assert.equal(
+        await page.$eval(themeSelector, (button) => button.textContent.trim()),
+        'Paper',
+        'moving off before release does not click the button',
+      );
+
+      await openFirstPlate(page);
+      await pressButton(page, 'Save', { within: 'dialog' });
+      assert.equal(await page.$eval('dialog [data-bookmark-icon]', (icon) => icon.closest('button').textContent.trim()), 'Saved');
+      const stampsAfterSave = (await motionLog(page)).filter((entry) => entry.tag === 'SPAN');
+      assert.equal(stampsAfterSave.length, 1, 'saving plays one bookmark stamp');
+      const stamp = stampsAfterSave[0];
+      assert.equal(stamp.timing.duration, 240);
+      assert.match(String(stamp.timing.easing), /\.23\b/);
+      assert.ok(
+        stamp.keyframes.some((frame) => typeof frame.transform === 'string' && frame.transform.includes('scale(')),
+        'the icon scales like a stamp',
+      );
+      assert.ok(
+        stamp.keyframes.some((frame) => typeof frame.transform === 'string' && frame.transform.includes('rotate(')),
+        'the icon tilts slightly',
+      );
+      assert.ok(stamp.keyframes.some((frame) => typeof frame.opacity === 'number'), 'the stamp also settles opacity');
+
+      await pressButton(page, 'Saved', { within: 'dialog' });
+      assert.equal(await page.$eval('dialog [data-bookmark-icon]', (icon) => icon.closest('button').textContent.trim()), 'Save');
+      assert.equal((await motionLog(page)).filter((entry) => entry.tag === 'SPAN').length, 1, 'unsaving does not stamp again');
+    }));
+
   it('honours prefers-reduced-motion with opacity-only fades and no travel', () =>
     withPage({}, async (page) => {
       await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
@@ -815,6 +939,8 @@ describe('motion', () => {
           styleTransform: dialog.style.transform,
           styleClipPath: dialog.style.clipPath,
           animations: dialog.getAnimations().length,
+          bandAnimations: [...dialog.querySelectorAll('[data-plate-band]')].reduce((sum, band) => sum + band.getAnimations().length, 0),
+          bandClipPaths: [...dialog.querySelectorAll('[data-plate-band]')].map((band) => getComputedStyle(band).clipPath),
         };
       });
       assert.ok(cleanOpen.transform === 'none' || cleanOpen.transform === 'matrix(1, 0, 0, 1, 0, 0)', `the dialog does not travel (${cleanOpen.transform})`);
@@ -822,11 +948,44 @@ describe('motion', () => {
       assert.equal(cleanOpen.styleTransform, '');
       assert.equal(cleanOpen.styleClipPath, '');
       assert.equal(cleanOpen.animations, 0);
+      assert.equal(cleanOpen.bandAnimations, 0, 'plate bands appear without animation');
+      assert.deepEqual(cleanOpen.bandClipPaths, ['none', 'none', 'none'], 'plate bands are never clipped');
+
+      const saveCenter = await page.evaluate(() => {
+        const button = [...document.querySelectorAll('dialog button')].find((item) => item.textContent.trim() === 'Save');
+        const r = button.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      });
+      await page.mouse.move(saveCenter.x, saveCenter.y);
+      await page.mouse.down();
+      await settle(180);
+      const pressedScale = await page.$eval('dialog [data-bookmark-icon]', (icon) => getComputedStyle(icon.closest('button')).scale);
+      assert.ok(pressedScale === 'none' || pressedScale === '1', `reduced motion removes the press scale (${pressedScale})`);
+      await page.mouse.up();
+      await settle(120);
+      assert.equal(await page.$eval('dialog [data-bookmark-icon]', (icon) => icon.closest('button').textContent.trim()), 'Saved');
+      assert.equal(
+        (await motionLog(page)).filter((entry) => entry.tag === 'SPAN').length,
+        0,
+        'reduced motion swaps the bookmark without a stamp',
+      );
+
       await page.keyboard.press('Escape');
       await page.waitForFunction(() => !document.querySelector('dialog'), { timeout: 1000 });
 
-      const dialogAnimations = (await motionLog(page)).filter((entry) => entry.tag === 'DIALOG');
-      assert.equal(dialogAnimations.length, 2, 'opening and closing both use a plain fade');
+      const reducedLog = await motionLog(page);
+      assert.equal(
+        reducedLog.filter((entry) => Array.isArray(entry.keyframes) && entry.keyframes.some((frame) => 'clipPath' in frame)).length,
+        0,
+        'no clip-path band reveal in reduced motion',
+      );
+      const dialogAnimations = reducedLog.filter((entry) => entry.tag === 'DIALOG');
+      assert.equal(dialogAnimations.length, 4, 'the plate and backdrop each use a plain fade open and closed');
+      assert.equal(
+        dialogAnimations.filter((entry) => entry.timing.pseudoElement === '::backdrop').length,
+        2,
+        'the backdrop fades open and closed with the plate',
+      );
       for (const entry of dialogAnimations) {
         assert.equal(entry.timing.duration, 180);
         assert.ok(entry.keyframes.every((frame) => !('transform' in frame) && !('clipPath' in frame)), 'dialog keyframes are opacity only');
@@ -1108,7 +1267,9 @@ describe('motion', () => {
         await settle(30);
         const closing = await deep.evaluate(() => {
           const dialog = document.querySelector('dialog');
-          const animation = dialog?.getAnimations()[0];
+          const animation = dialog
+            ?.getAnimations()
+            .find((item) => item.effect?.getKeyframes().some((frame) => typeof frame.transform === 'string' && frame.transform !== 'none'));
           return animation ? animation.effect.getKeyframes().map((frame) => ({ transform: frame.transform, opacity: frame.opacity })) : null;
         });
         assert.ok(closing && closing.length >= 2, 'a deep link uses the closing animation');

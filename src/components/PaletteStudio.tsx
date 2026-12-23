@@ -212,7 +212,7 @@ export default function PaletteStudio({
           <div className="flex h-28 rounded overflow-hidden border border-light-outline dark:border-dark-outline" aria-label={`${bands === '60' ? '60 / 30 / 10' : 'Equal bands'} preview`}>
             {(bands === '60' ? ['flex-[60]', 'flex-[30]', 'flex-[10]'] : ['flex-1', 'flex-1', 'flex-1']).map((grow, index) => {
               const hex = [roles.background.hex, roles.surface.hex, roles.accent.hex][index];
-              return <div key={index} className={`${grow} flex items-end p-gutter-sm font-mono text-mono-sm`} style={{ backgroundColor: visible(hex), color: visible(roles.text.hex) }}>{hex}</div>;
+              return <div key={index} data-plate-band={index} className={`${grow} flex items-end p-gutter-sm font-mono text-mono-sm`} style={{ backgroundColor: visible(hex), color: visible(roles.text.hex) }}>{hex}</div>;
             })}
           </div>
           <p className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Text on background: {ratioText(textRatio)} : 1</p>
