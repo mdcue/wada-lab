@@ -44,6 +44,9 @@ const tabClass = (active: boolean) =>
 const actionClass =
   'inline-flex items-center justify-center gap-gutter-sm whitespace-nowrap px-gutter-md max-sm:px-gutter-xs py-gutter-sm rounded font-label text-label-lg border border-light-on-surface dark:border-dark-outline shadow-[2px_2px_0px_0px_#181C1E] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_#181C1E] active:translate-x-0 active:translate-y-0 active:shadow-none transition duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary';
 
+const badgeClass =
+  'inline-flex items-center whitespace-nowrap font-mono text-mono-sm px-gutter-sm py-0.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant';
+
 const searchKindNames: Record<string, string> = {
   plate: 'a palette number',
   hex: 'part of a hex value',
@@ -467,8 +470,10 @@ export default function App() {
               </div>
               <div className="flex flex-wrap items-center gap-gutter-sm">
                 <h1 className="wada-brand-title font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-dark-on-surface">wada Lab</h1>
-                <span className="inline-block font-mono text-mono-sm px-gutter-sm py-0.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant -rotate-1">1933 · 348 palettes</span>
-                <a href="https://github.com/mdcue" target="_blank" rel="noopener noreferrer" className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary">by mdcue</a>
+                <div className="flex items-center gap-gutter-xs">
+                  <span className={badgeClass}>1933 · 348 palettes</span>
+                  <a href="https://github.com/mdcue" target="_blank" rel="noopener noreferrer" className={`${badgeClass} underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary`}>by mdcue</a>
+                </div>
               </div>
             </div>
 
@@ -568,7 +573,7 @@ export default function App() {
                     className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface tabular-nums"
                     aria-live="polite"
                   >
-                    Showing {filtered.length} of {combos.length} combinations
+                    Showing {filtered.length} of {combos.length} palettes
                   </p>
                   {pills.length > 0 && (
                     <div className="flex flex-wrap items-center gap-gutter-xs" aria-label="Active filters">

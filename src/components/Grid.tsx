@@ -87,7 +87,7 @@ export default function Grid({
   return (
     <>
       <p role="status" aria-live="polite" className="sr-only">{copied}</p>
-      <div ref={gridRef} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-md items-stretch" role="list" aria-label="Colour combinations">
+      <div ref={gridRef} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-md items-stretch" role="list" aria-label="Colour palettes">
         {items.map((combo) => (
         <article
           key={combo.id}
