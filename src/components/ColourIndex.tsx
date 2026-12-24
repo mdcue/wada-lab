@@ -12,7 +12,7 @@ export default function ColourIndex({
       <div>
         <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">All 159 Sanzo Wada colours</h2>
         <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-gutter-xs">
-          Grouped by swatch collection. Click any colour to see its combinations in the Combinations tab.
+          Grouped by swatch collection. Click any colour to see its palettes in the Combinations tab.
         </p>
       </div>
       {collectionNames.map((name, index) => (

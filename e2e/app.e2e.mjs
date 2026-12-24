@@ -56,6 +56,7 @@ describe('loading and safety', () => {
     withPage({}, async (page) => {
       assert.equal(await cardCount(page), 348);
       assert.equal(await shownCount(page), 348);
+      assert.equal(await page.$eval('section[aria-label="Combinations"] p[aria-live="polite"]', (p) => p.textContent.trim()), 'Showing 348 of 348 palettes');
       assert.match(await page.$eval('h1', (h) => h.textContent), /wada\s*Lab/i);
     }));
 
@@ -1623,7 +1624,9 @@ describe('layout and type', () => {
           const badge = [...document.querySelectorAll('span')].find((s) => s.textContent.trim() === '1933 · 348 palettes');
           if (!link || !badge) return null;
           const r = link.getBoundingClientRect();
+          const b = badge.getBoundingClientRect();
           const cs = getComputedStyle(link);
+          const bs = getComputedStyle(badge);
           return {
             href: link.getAttribute('href'),
             target: link.getAttribute('target'),
@@ -1635,6 +1638,16 @@ describe('layout and type', () => {
             followsBadge: link.compareDocumentPosition(badge) === Node.DOCUMENT_POSITION_PRECEDING,
             visible: r.width > 0 && r.height > 0,
             overflow: document.documentElement.scrollWidth - window.innerWidth,
+            level: bs.transform === 'none' || bs.transform === 'matrix(1, 0, 0, 1, 0, 0)',
+            sameRow: Math.abs(r.top - b.top) <= 1 && Math.abs(r.bottom - b.bottom) <= 1,
+            sameHeight: Math.abs(r.height - b.height) <= 0.5,
+            sameStyle:
+              cs.fontFamily === bs.fontFamily &&
+              cs.fontSize === bs.fontSize &&
+              cs.backgroundColor === bs.backgroundColor &&
+              cs.borderColor === bs.borderColor &&
+              cs.borderRadius === bs.borderRadius &&
+              cs.padding === bs.padding,
           };
         });
       const credit = await readCredit();
@@ -1646,6 +1659,10 @@ describe('layout and type', () => {
       assert.equal(credit.sameParent, true, 'the credit sits beside the badge');
       assert.equal(credit.followsBadge, true, 'the credit follows the badge');
       assert.notEqual(credit.display, 'none', 'the credit is not hidden');
+      assert.equal(credit.level, true, 'the 1933 badge is level');
+      assert.equal(credit.sameRow, true, 'the two bubbles stay together on one row');
+      assert.equal(credit.sameHeight, true, 'the credit bubble matches the badge height');
+      assert.equal(credit.sameStyle, true, 'the credit bubble matches the badge style');
       assert.ok(credit.fontSize <= 13, `the credit uses the small label size (${credit.fontSize}px)`);
       assert.ok(credit.overflow <= 1, `no sideways scroll on a phone (${credit.overflow}px)`);
 
@@ -1653,6 +1670,55 @@ describe('layout and type', () => {
       await settle(80);
       const narrow = await readCredit();
       assert.equal(narrow.visible, true, 'the credit stays visible at 320px');
+      assert.equal(narrow.sameRow, true, 'the two bubbles stay together at 320px');
+      assert.equal(narrow.sameHeight, true, 'the bubbles still match in height at 320px');
       assert.ok(narrow.overflow <= 1, `no sideways scroll at 320px (${narrow.overflow}px)`);
+    }));
+});
+
+describe('live specimen', () => {
+  it('keeps the Primary action label readable for every 2, 3 and 4 colour palette in Light and Dark', () =>
+    withPage({ path: '#plate=1&mode=light' }, async (page) => {
+      await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+      const failures = await page.evaluate(async () => {
+        const rgb = (value) => value.match(/[\d.]+/g).slice(0, 3).map(Number);
+        const luminance = (value) => {
+          const [r, g, b] = rgb(value).map((v) => {
+            const c = v / 255;
+            return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const contrast = (a, b) => {
+          const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+          return (hi + 0.05) / (lo + 0.05);
+        };
+        const bad = [];
+        for (let id = 1; id <= 348; id++) {
+          for (const mode of ['light', 'dark']) {
+            window.location.hash = `#plate=${id}&mode=${mode}`;
+            await new Promise((resolve) => setTimeout(resolve, 16));
+            const title = document.getElementById('plate-dialog-title')?.textContent ?? '';
+            let button = [...document.querySelectorAll('dialog button')].find((b) => b.textContent.trim() === 'Primary action');
+            if (!button || !title.includes(`#${String(id).padStart(3, '0')}`)) {
+              bad.push({ id, mode, reason: 'button missing' });
+              continue;
+            }
+            // Wait for the committed inline style to reach the computed style (reduced motion makes it instant).
+            for (let frame = 0; frame < 20; frame++) {
+              const cs = getComputedStyle(button);
+              if (cs.backgroundColor === button.style.backgroundColor && cs.color === button.style.color) break;
+              await new Promise((resolve) => requestAnimationFrame(resolve));
+            }
+            const cs = getComputedStyle(button);
+            const ratio = contrast(cs.color, cs.backgroundColor);
+            if (ratio < 4.5 || button.getBoundingClientRect().width < 20) {
+              bad.push({ id, mode, fg: cs.color, bg: cs.backgroundColor, ratio: Number(ratio.toFixed(2)) });
+            }
+          }
+        }
+        return bad;
+      });
+      assert.deepEqual(failures.slice(0, 6), [], `unreadable specimen buttons (${failures.length} of 696)`);
     }));
 });

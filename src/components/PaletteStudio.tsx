@@ -80,11 +80,15 @@ export default function PaletteStudio({
   const whiteRatio = contrast('#ffffff', roles.background.hex);
   const blackRatio = contrast('#111314', roles.background.hex);
   const failsAA = textRatio < 4.5;
+  const accentHex = visible(roles.accent.hex);
+  const paletteTextHex = visible(roles.text.hex);
+  const buttonText = contrast(paletteTextHex, accentHex) >= 4.5
+    ? paletteTextHex
+    : contrast('#ffffff', accentHex) >= contrast('#000000', accentHex) ? '#ffffff' : '#000000';
   const specimenStyle = {
     '--sp-bg': visible(roles.background.hex),
     '--sp-surface': visible(roles.surface.hex),
     '--sp-text': visible(roles.text.hex),
-    '--sp-accent': visible(roles.accent.hex),
   } as CSSProperties;
   const meta: ExportMeta = {
     title: title,
@@ -242,10 +246,15 @@ export default function PaletteStudio({
             <span className="font-label text-label-sm">Badge · {tierLabel(combo?.tier ?? 'none')}</span>
             <h4 className="font-headline text-headline-md mt-gutter-xs">Heading in a real interface</h4>
             <p className="font-body text-body-md mt-gutter-xs">Body text shows how the palette behaves when it carries more than a few words.</p>
-            <button type="button" className="min-h-10 mt-gutter-sm px-gutter-md rounded font-label text-label-sm border" style={{ backgroundColor: 'var(--sp-accent)', color: 'var(--sp-text)' }}>Primary action</button>
+            <button type="button" className="min-h-10 mt-gutter-sm px-gutter-md rounded font-label text-label-sm border" style={{ backgroundColor: accentHex, color: buttonText }}>Primary action</button>
           </div>
         </div>
         <p className="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">Text on background: {ratioText(textRatio)} : 1</p>
+        {buttonText !== paletteTextHex && (
+          <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            Primary action uses {buttonText === '#ffffff' ? 'white' : 'dark'} label text (not the palette's own text colour) so the label passes AA.
+          </p>
+        )}
         {failsAA ? (
           <div className="rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border-2 border-light-error dark:border-dark-error p-gutter-md">
             <p className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
