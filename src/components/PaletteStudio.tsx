@@ -14,6 +14,7 @@ import { noOverrides, resolveRoles, ROLE_NAMES, tokensFor, type RoleOverrides } 
 import { simulateHex, type VisionMode } from '../lib/vision';
 import ContrastMatrix from './ContrastMatrix';
 import ExportPanel from './ExportPanel';
+import { Hint } from './Hint';
 import { Icon } from './Icon';
 
 const roleNames = ROLE_NAMES;
@@ -160,7 +161,10 @@ export default function PaletteStudio({
 
       <section aria-label="Roles" className="flex flex-col gap-gutter-sm">
         <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-          <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Roles</h3>
+          <div className="flex items-center gap-gutter-xs">
+            <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Roles</h3>
+            <Hint text="Choose which colour is the background, surface, text or accent. The previews and export code update to match." label="About colour roles" />
+          </div>
           <div className="flex flex-wrap items-center gap-gutter-sm">
             <div role="group" aria-label="Preview theme" className="inline-flex gap-gutter-xs">
               {(['light', 'dark'] as Mode[]).map((value) => (
@@ -209,6 +213,10 @@ export default function PaletteStudio({
 
       {showBands && (
         <section aria-label="Layout previews" className="flex flex-col gap-gutter-sm">
+          <div className="flex items-center gap-gutter-xs">
+            <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Layout previews</h3>
+            <Hint text="Compare a 60 / 30 / 10 split with three equal bands to see how the roles balance on screen. The line below shows the text contrast on the background." label="About layout previews" />
+          </div>
           <div className="flex flex-wrap gap-gutter-sm">
             <button type="button" aria-pressed={bands === '60'} onClick={() => setBands('60')} className={segmentClass(bands === '60')}>60 / 30 / 10 UI</button>
             <button type="button" aria-pressed={bands === 'equal'} onClick={() => setBands('equal')} className={segmentClass(bands === 'equal')}>Equal bands</button>
@@ -225,7 +233,10 @@ export default function PaletteStudio({
 
       {showVision && (
         <section aria-label="Colour vision simulation" className="flex flex-col gap-gutter-sm">
-          <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Colour vision</h3>
+          <div className="flex items-center gap-gutter-xs">
+            <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Colour vision</h3>
+            <Hint text="Preview how the palette looks with protanopia, deuteranopia or monochrome vision. The simulation is approximate; copied hex values and exports keep the original colours." label="About colour-vision simulation" />
+          </div>
           <div role="group" aria-label="Colour vision simulation" className="flex flex-wrap gap-gutter-xs">
             {(['normal', 'protan', 'deutan', 'mono'] as VisionMode[]).map((value) => (
               <button key={value} type="button" aria-pressed={vision === value} onClick={() => setVision(value)} className={segmentClass(vision === value)}>
@@ -240,7 +251,10 @@ export default function PaletteStudio({
       )}
 
       <section aria-label="Specimen" className="flex flex-col gap-gutter-sm">
-        <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Live specimen</h3>
+        <div className="flex items-center gap-gutter-xs">
+          <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Live specimen</h3>
+          <Hint text="A sample screen using this palette, so you can see whether it is comfortable to read. The button label may use black or white to stay readable." label="About the live specimen" />
+        </div>
         <div className="rounded border border-light-outline dark:border-dark-outline p-gutter-md flex flex-col gap-gutter-sm" style={specimenStyle}>
           <div style={{ backgroundColor: 'var(--sp-surface)', color: 'var(--sp-text)' }} className="p-gutter-md rounded">
             <span className="font-label text-label-sm">Badge · {tierLabel(combo?.tier ?? 'none')}</span>
@@ -273,7 +287,10 @@ export default function PaletteStudio({
       </section>
 
       <section aria-label="Contrast matrix">
-        <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface mb-gutter-sm">Contrast matrix</h3>
+        <div className="flex items-center gap-gutter-xs mb-gutter-sm">
+          <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Contrast matrix</h3>
+          <Hint text="The WCAG contrast ratio for every pair of colours in this palette. Use it to spot combinations that are easy or hard to read." label="About the contrast matrix" />
+        </div>
         <ContrastMatrix colors={colors} />
       </section>
 

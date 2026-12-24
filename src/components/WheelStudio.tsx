@@ -4,6 +4,7 @@ import { hexToRgb, type WadaColor } from '../lib/color';
 import { closenessLabel, findClosestInk } from '../lib/match';
 import { allColors, collectionNames } from '../lib/data';
 import { motionDuration, motionEasing, prefersReducedMotion } from '../lib/motion';
+import { Hint } from './Hint';
 import { Icon } from './Icon';
 
 const SIZE = 320;
@@ -343,7 +344,10 @@ export default function WheelStudio({
 
           <div className="flex flex-col gap-gutter-md min-w-0">
             <div>
-              <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Pick any colour on the wheel</h2>
+              <div className="flex flex-wrap items-center gap-gutter-xs">
+                <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Pick any colour on the wheel</h2>
+                <Hint text="Tap or drag the wheel to pick a hue and saturation, then adjust the tone slider. It finds the closest Wada ink and shows every palette that uses it." label="About the colour wheel" />
+              </div>
               <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty">
                 No hex codes needed · tap the wheel to find the closest Sanzo Wada ink and every palette it appears in.
               </p>
@@ -365,7 +369,7 @@ export default function WheelStudio({
                     <span className="font-label text-label-sm px-gutter-sm py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container">{label}</span>
                   </div>
                   <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    {match.color.hex} · {collectionNames[match.color.swatch]} · {match.plates.length} {match.plates.length === 1 ? 'palette' : 'palettes'} · ΔE {match.distance.toFixed(1)}
+                    {match.color.hex} · {collectionNames[match.color.swatch]} · {match.plates.length} {match.plates.length === 1 ? 'palette' : 'palettes'} · <span className="inline-flex items-center gap-gutter-xs">ΔE {match.distance.toFixed(1)}<Hint text="How different your pick is from the closest Wada ink (ΔE). Smaller means a closer match." label="About ΔE" /></span>
                   </span>
                 </div>
               </div>

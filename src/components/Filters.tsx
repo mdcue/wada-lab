@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { collectionNames, tierOrder, toneLabels, type FilterState } from '../lib/data';
 import { toggleIn, toggleTone } from '../lib/filter';
+import { Hint } from './Hint';
 import { Icon } from './Icon';
 
 // Exact, non-overlapping ranges: a "+" would suggest the tiers overlap (section 4.9).
@@ -42,12 +43,15 @@ function Chip({
   );
 }
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
+function Group({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-gutter-sm">
-      <h2 className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-        {title}
-      </h2>
+      <div className="flex items-center gap-gutter-xs">
+        <h2 className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          {title}
+        </h2>
+        {hint && <Hint text={hint} label={`About ${title}`} />}
+      </div>
       <div className="flex flex-wrap gap-gutter-xs">{children}</div>
     </section>
   );
@@ -72,7 +76,10 @@ export default function Filters({
       className="rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex flex-col gap-gutter-lg lg:sticky lg:top-40"
     >
       <div className="flex items-center justify-between gap-gutter-sm">
-        <h1 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Filters</h1>
+        <div className="flex items-center gap-gutter-xs">
+          <h1 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Filters</h1>
+          <Hint text="Narrow the palette list by colour count, contrast, tone, collection or saved status. Chips that would leave no palettes are dimmed." label="About filters" />
+        </div>
         <button
           type="button"
           onClick={onClear}
@@ -97,7 +104,7 @@ export default function Filters({
         })}
       </Group>
 
-      <Group title="Best-pair contrast">
+      <Group title="Best-pair contrast" hint="These are WCAG contrast tiers for the best pair in a palette: AAA is 7:1 or more, AA is 4.5 to 7, Large is 3 to 4.5, and None is under 3.">
         {tierOrder.map((tier) => {
           const active = filters.tiers.includes(tier);
           return (

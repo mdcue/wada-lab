@@ -5,6 +5,7 @@ import ColourIndex from './components/ColourIndex';
 import DetailDialog from './components/DetailDialog';
 import Filters from './components/Filters';
 import Grid from './components/Grid';
+import { Hint } from './components/Hint';
 import { Icon } from './components/Icon';
 import SavedDesk, { savedKey } from './components/SavedDesk';
 import WheelStudio from './components/WheelStudio';
@@ -33,6 +34,13 @@ const tabs: Array<{ id: Tab; label: string }> = [
   { id: 'saved', label: 'Saved & Export' },
   { id: 'custom', label: 'Custom Builder' },
 ];
+
+const tabHints: Record<Tab, string> = {
+  combinations: "Browse all 348 palettes from Wada's 1933 book. Use the wheel and filters to narrow them down, then open any palette to try its colours.",
+  colours: 'Browse all 159 Sanzo Wada inks by collection. Pick one to filter the palettes that use it.',
+  saved: 'Keep your favourite palettes and custom mixes here. Select one to review its roles, previews and export code.',
+  custom: "Mix your own palette from Wada's inks or the wheel. Slot 1 is the background and slot 2 is the text.",
+};
 
 const tabClass = (active: boolean) =>
   `relative z-10 shrink-0 whitespace-nowrap px-gutter-sm sm:px-gutter-md py-gutter-xs rounded-full font-label text-label-lg transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary ${
@@ -569,12 +577,15 @@ export default function App() {
             <section className="flex flex-col gap-gutter-md min-w-0" aria-label="Combinations">
               <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
                 <div className="flex flex-wrap items-center gap-gutter-sm">
-                  <p
-                    className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface tabular-nums"
-                    aria-live="polite"
-                  >
-                    Showing {filtered.length} of {combos.length} palettes
-                  </p>
+                  <div className="flex items-center gap-gutter-xs">
+                    <p
+                      className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface tabular-nums"
+                      aria-live="polite"
+                    >
+                      Showing {filtered.length} of {combos.length} palettes
+                    </p>
+                    <Hint text={tabHints.combinations} label="About Combinations" />
+                  </div>
                   {pills.length > 0 && (
                     <div className="flex flex-wrap items-center gap-gutter-xs" aria-label="Active filters">
                       {pills.map((pill) => (

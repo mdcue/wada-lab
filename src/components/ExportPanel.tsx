@@ -8,6 +8,7 @@ import {
   type RoleTokens,
 } from '../lib/export';
 import CopyButton from './CopyButton';
+import { Hint } from './Hint';
 
 type Format = 'css' | 'v3' | 'v4' | 'json';
 
@@ -47,7 +48,10 @@ export default function ExportPanel({
   return (
     <section className="flex flex-col gap-gutter-sm" aria-label="Export tokens">
       <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-        <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Export</h2>
+        <div className="flex items-center gap-gutter-xs">
+          <h2 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Export</h2>
+          <Hint text="Copy these colours as CSS, Tailwind or JSON to use in your own project. Your role changes are included." label="About export" />
+        </div>
         <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
           Original colours only. Roles can be swapped above.
         </p>

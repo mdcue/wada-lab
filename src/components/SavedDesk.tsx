@@ -5,6 +5,7 @@ import type { SavedItem } from '../lib/saved';
 import { asWadaColors } from './PaletteStudio';
 import { Icon } from './Icon';
 import PaletteStudio from './PaletteStudio';
+import { Hint } from './Hint';
 
 type Filter = 'all' | 'plate' | 'custom';
 
@@ -59,9 +60,12 @@ export default function SavedDesk({
     <div className="flex flex-col gap-gutter-lg">
       <div className="flex flex-wrap items-center justify-between gap-gutter-md">
         <div>
-          <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-            Saved &amp; Export desk
-          </h2>
+          <div className="flex items-center gap-gutter-xs">
+            <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+              Saved &amp; Export desk
+            </h2>
+            <Hint text="Keep your favourite palettes and custom mixes here. Select one to review its roles, previews and export code." label="About Saved & Export" />
+          </div>
           <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-gutter-xs">
             Saved palettes and custom mixes, with export tokens below.
           </p>
