@@ -1,4 +1,5 @@
 import { collectionNames, colorsByCollection, combosByColor } from '../lib/data';
+import { Hint } from './Hint';
 
 export default function ColourIndex({
   selected,
@@ -10,7 +11,10 @@ export default function ColourIndex({
   return (
     <div className="flex flex-col gap-gutter-lg">
       <div>
-        <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">All 159 Sanzo Wada colours</h2>
+        <div className="flex items-center gap-gutter-xs">
+          <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">All 159 Sanzo Wada colours</h2>
+          <Hint text="Browse all 159 Sanzo Wada inks by collection. Pick one to filter the palettes that use it." label="About Colours" />
+        </div>
         <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-gutter-xs">
           Grouped by swatch collection. Click any colour to see its palettes in the Combinations tab.
         </p>

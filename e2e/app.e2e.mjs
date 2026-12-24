@@ -1722,3 +1722,133 @@ describe('live specimen', () => {
       assert.deepEqual(failures.slice(0, 6), [], `unreadable specimen buttons (${failures.length} of 696)`);
     }));
 });
+ 
+
+describe('hint tooltips', () => {
+  const tipText = (page) => page.$eval('[role="tooltip"]', (el) => el.textContent.trim());
+  const tipBounds = (page) => page.evaluate(() => {
+    const tip = document.querySelector('[role="tooltip"]');
+    if (!tip) return null;
+    const trigger = document.querySelector(`button[aria-describedby="${tip.id}"]`);
+    const r = tip.getBoundingClientRect();
+    const t = trigger.getBoundingClientRect();
+    const dialog = trigger.closest('dialog')?.getBoundingClientRect() ?? null;
+    return {
+      left: r.left, top: r.top, right: r.right, bottom: r.bottom,
+      width: r.width, height: r.height,
+      trigger: { left: t.left, top: t.top, right: t.right, bottom: t.bottom },
+      dialog: dialog ? { left: dialog.left, top: dialog.top, right: dialog.right, bottom: dialog.bottom } : null,
+      animation: getComputedStyle(tip).animationName,
+    };
+  });
+
+  it('opens on hover after about 150ms, stays on the tooltip, and closes on leave', () =>
+    withPage({}, async (page) => {
+      const trigger = await page.$('button[aria-label="About filters"]');
+      const box = await trigger.boundingBox();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await settle(80);
+      assert.equal(await page.$('[role="tooltip"]'), null, 'hover waits before opening');
+      await settle(180);
+      assert.match(await tipText(page), /Narrow the palette list/);
+
+      const t = await tipBounds(page);
+      await page.mouse.move(t.left + t.width / 2, t.top + t.height / 2, { steps: 10 });
+      await settle(300);
+      assert.ok(await page.$('[role="tooltip"]'), 'the pointer can move onto the tooltip without it vanishing');
+
+      await page.mouse.move(5, 5);
+      await settle(250);
+      assert.equal(await page.$('[role="tooltip"]'), null, 'leaving closes the tooltip');
+    }));
+
+  it('opens on keyboard focus and Escape closes it without closing the palette dialog', () =>
+    withPage({}, async (page) => {
+      await openFirstPlate(page);
+      assert.ok(await page.$('dialog[open]'), 'the palette dialog is open');
+      const trigger = await page.$('dialog button[aria-label="About colour roles"]');
+      await trigger.focus();
+      await settle(30);
+      assert.match(await tipText(page), /Choose which colour is the background, surface, text or accent/);
+      const t = await tipBounds(page);
+      assert.ok(t && t.dialog, 'the tooltip and dialog bounds are readable');
+      assert.ok(t.left >= t.dialog.left && t.right <= t.dialog.right && t.top >= t.dialog.top && t.bottom <= t.dialog.bottom, 'the tooltip stays inside the palette window');
+      assert.ok(t.right <= t.trigger.left || t.left >= t.trigger.right || t.top >= t.trigger.bottom || t.bottom <= t.trigger.top, 'the tooltip does not cover its trigger');
+
+      await page.keyboard.press('Escape');
+      await settle(100);
+      assert.equal(await page.$('[role="tooltip"]'), null, 'Escape closes the tooltip');
+      assert.ok(await page.$('dialog[open]'), 'the palette dialog stays open');
+    }));
+
+  it('opens and closes on tap, and stays fully on screen at 320px', () =>
+    withPage({ width: 320, height: 844 }, async (page) => {
+      await page.setViewport({ width: 320, height: 844, hasTouch: true, isMobile: true });
+      const trigger = await page.$('button[aria-label="About the colour wheel"]');
+      const box = await trigger.boundingBox();
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await settle(100);
+      assert.match(await tipText(page), /Tap or drag the wheel/);
+      const t = await tipBounds(page);
+      assert.ok(t.left >= 0 && t.right <= 320 && t.top >= 0 && t.bottom <= 844, `tooltip stays on screen (${JSON.stringify(t)})`);
+      assert.ok(t.right <= t.trigger.left || t.left >= t.trigger.right || t.top >= t.trigger.bottom || t.bottom <= t.trigger.top, 'the tooltip does not cover its trigger');
+
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await settle(100);
+      assert.equal(await page.$('[role="tooltip"]'), null, 'a second tap closes the tooltip');
+    }));
+
+  it('is instant under reduced motion and is never nested inside a button or tab', () =>
+    withPage({}, async (page) => {
+      await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+      const nested = await page.evaluate(() =>
+        [...document.querySelectorAll('button[aria-expanded]')].filter((b) => b.parentElement.closest('button, [role="tab"]')).length);
+      assert.equal(nested, 0, 'no hint sits inside another button or tab');
+      const trigger = await page.$('button[aria-label="About filters"]');
+      await trigger.focus();
+      await settle(30);
+      assert.equal(await page.$eval('[role="tooltip"]', (el) => getComputedStyle(el).animationName), 'none', 'no entrance motion when reduced motion is requested');
+    }));
+
+  it('places the four tab hints beside their page headings, outside the tab bar', () =>
+    withPage({}, async (page) => {
+      assert.equal(await page.$$eval('[role="tablist"] button[aria-expanded]', (els) => els.length), 0, 'no hints in the tab bar');
+      const beside = (page, label, selector, pattern) => page.evaluate((label, selector, pattern) => {
+        const hint = document.querySelector(`button[aria-label="${label}"]`);
+        const heading = hint?.closest('div')?.querySelector(selector);
+        return Boolean(hint && heading && new RegExp(pattern).test(heading.textContent));
+      }, label, selector, pattern);
+      assert.ok(await beside(page, 'About Combinations', 'p', 'Showing \\d+ of 348 palettes'), 'Combinations hint sits beside the palette count');
+      assert.equal(await page.$$('button[aria-label="About Combinations"]').then((a) => a.length), 1);
+
+      await pressButton(page, 'Colours');
+      assert.ok(await beside(page, 'About Colours', 'h2', 'All 159 Sanzo Wada colours'), 'Colours hint sits beside its heading');
+      assert.equal(await page.$$('button[aria-label="About Colours"]').then((a) => a.length), 1);
+
+      await pressButton(page, 'Saved & Export');
+      assert.ok(await beside(page, 'About Saved & Export', 'h2', 'Saved & Export desk'), 'Saved & Export hint sits beside its heading');
+      assert.equal(await page.$$('button[aria-label="About Saved & Export"]').then((a) => a.length), 1);
+
+      await pressButton(page, 'Custom Builder');
+      assert.ok(await beside(page, 'About Custom Builder', 'h2', 'Custom Builder'), 'Builder hint sits beside its heading');
+      assert.equal(await page.$$('button[aria-label="About Custom Builder"]').then((a) => a.length), 1);
+      const builderDelta = await page.$('#panel-custom button[aria-label="About ΔE"]');
+      await builderDelta.focus();
+      await settle(30);
+      assert.equal(await tipText(page), 'How different the slot colour is from the closest Wada ink (ΔE). Smaller means a closer match.');
+    }));
+
+  it('uses the updated ΔE, live specimen and export copy', () =>
+    withPage({}, async (page) => {
+      const focusedText = async (selector) => {
+        const trigger = await page.$(selector);
+        await trigger.focus();
+        await settle(30);
+        return tipText(page);
+      };
+      assert.equal(await focusedText('button[aria-label="About ΔE"]'), 'How different your pick is from the closest Wada ink (ΔE). Smaller means a closer match.');
+      await openFirstPlate(page);
+      assert.equal(await focusedText('dialog button[aria-label="About the live specimen"]'), 'A sample screen using this palette, so you can see whether it is comfortable to read. The button label may use black or white to stay readable.');
+      assert.equal(await focusedText('dialog button[aria-label="About export"]'), 'Copy these colours as CSS, Tailwind or JSON to use in your own project. Your role changes are included.');
+    }));
+});

@@ -16,6 +16,7 @@ import { closenessLabel, findClosestInk } from '../lib/match';
 import type { SavedItem } from '../lib/saved';
 import { simulateHex, type VisionMode } from '../lib/vision';
 import HexField from './HexField';
+import { Hint } from './Hint';
 import { Icon } from './Icon';
 
 const SIZE = 240;
@@ -225,7 +226,10 @@ export default function Builder({
     <div className="flex flex-col gap-gutter-lg">
       <div className="flex flex-wrap items-end justify-between gap-gutter-md">
         <div>
-          <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Custom Builder</h2>
+          <div className="flex items-center gap-gutter-xs">
+            <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Custom Builder</h2>
+            <Hint text="Mix your own palette from Wada's inks or the wheel. Slot 1 is the background and slot 2 is the text." label="About Custom Builder" />
+          </div>
           <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant mt-gutter-xs">
             Mix your own palette from Wada's inks or from the wheel. Slot 1 is the background, slot 2 the text.
           </p>
@@ -260,7 +264,10 @@ export default function Builder({
       </section>
 
       <section aria-label="Harmony" className="flex flex-col gap-gutter-sm">
-        <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Harmony</h3>
+        <div className="flex items-center gap-gutter-xs">
+          <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Harmony</h3>
+          <Hint text="Complementary, triadic and analogous patterns build new colours from the wheel's hue. Harmony only changes unlocked slots, so you can keep a colour you like." label="About harmony" />
+        </div>
         <div role="group" aria-label="Harmony pattern" className="flex flex-wrap gap-gutter-xs">
           {HARMONIES.map((item) => (
             <button key={item.id} type="button" aria-pressed={harmony === item.id} onClick={() => chooseHarmony(item.id)} className={segmentClass(harmony === item.id)}>
@@ -321,7 +328,7 @@ export default function Builder({
               <span className="w-8 h-8 rounded-sm border border-light-outline dark:border-dark-outline" style={{ backgroundColor: closest.color.hex }} aria-hidden="true" />
               <div className="min-w-0 flex-1">
                 <p className="font-label text-label-lg truncate text-light-on-surface dark:text-dark-on-surface">{closest.color.name}</p>
-                <p className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{closest.color.hex} · ΔE {closest.distance.toFixed(1)} · {closenessLabel(closest.distance)}</p>
+                <p className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{closest.color.hex} · <span className="inline-flex items-center gap-gutter-xs">ΔE {closest.distance.toFixed(1)}<Hint text="How different the slot colour is from the closest Wada ink (ΔE). Smaller means a closer match." label="About ΔE" /></span> · {closenessLabel(closest.distance)}</p>
               </div>
             </div>
             <button type="button" onClick={snap} className={segmentClass(false)}>Snap to ink</button>
@@ -372,7 +379,10 @@ export default function Builder({
 
           <section aria-label="Mixing bench" className="flex flex-col gap-gutter-sm">
             <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-              <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Mixing bench</h3>
+              <div className="flex items-center gap-gutter-xs">
+                <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Mixing bench</h3>
+                <Hint text="Lock a slot to keep its colour while you use the wheel, tone slider, ink tray or harmony buttons. Unlock it when you want those controls to change it again." label="About locking slots" />
+              </div>
               <div className="flex flex-wrap gap-gutter-xs">
                 <button type="button" onClick={swap} className={segmentClass(false)}>Swap unlocked</button>
                 <button type="button" onClick={() => setSlots(addSlot)} disabled={slots.length >= 4} className={`${segmentClass(false)} disabled:opacity-40 disabled:cursor-not-allowed`}>Add ink</button>
