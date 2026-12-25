@@ -471,10 +471,10 @@ export default function App() {
         <div className="max-w-[1440px] mx-auto px-gutter-md sm:px-page-margin py-gutter-md max-sm:contents flex flex-wrap items-center justify-between gap-gutter-md">
           <div className="flex items-center gap-gutter-md lg:gap-gutter-lg max-sm:contents flex-wrap">
             <div className="flex items-center gap-gutter-sm max-sm:bg-light-surface-container-lowest dark:max-sm:bg-dark-surface-container-low max-sm:px-gutter-md max-sm:pt-gutter-md max-sm:pb-gutter-sm">
-              <div className="flex items-center -space-x-1" aria-hidden="true">
-                <span className="w-4 h-5 rounded-sm border border-light-on-surface dark:border-dark-on-surface bg-light-primary inline-block -rotate-6" />
-                <span className="w-4 h-5 rounded-sm border border-light-on-surface dark:border-dark-on-surface bg-light-secondary-container inline-block rotate-3" />
-                <span className="w-4 h-5 rounded-sm border border-light-on-surface dark:border-dark-on-surface bg-light-tertiary inline-block rotate-12" />
+              <div className="flex items-center -space-x-[4px]" aria-hidden="true">
+                <span className="w-[16px] h-[20px] rounded-sm border border-light-on-surface dark:border-dark-on-surface bg-light-primary inline-block -rotate-6" />
+                <span className="w-[16px] h-[20px] rounded-sm border border-light-on-surface dark:border-dark-on-surface bg-light-secondary-container inline-block rotate-3" />
+                <span className="w-[16px] h-[20px] rounded-sm border border-light-on-surface dark:border-dark-on-surface bg-light-tertiary inline-block rotate-12" />
               </div>
               <div className="flex flex-wrap items-center gap-gutter-sm">
                 <h1 className="wada-brand-title font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-dark-on-surface">wada Lab</h1>

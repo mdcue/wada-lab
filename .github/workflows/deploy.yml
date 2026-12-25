@@ -31,8 +31,7 @@ jobs:
         with:
           path: dist
 
-  # Real-browser checks on the built site. Runs alongside the build; once you have seen it pass,
-  # add "e2e" to the "needs" list of the deploy job so a failure blocks publishing.
+  # Real-browser checks on the built site. Runs alongside the build and gates publishing.
   e2e:
     name: Browser tests
     runs-on: ubuntu-latest
@@ -49,7 +48,7 @@ jobs:
 
   deploy:
     name: Publish
-    needs: build
+    needs: [build, e2e]
     runs-on: ubuntu-latest
     permissions:
       pages: write
