@@ -1543,6 +1543,31 @@ describe('layout and type', () => {
       assert.ok(narrow.pageOverflow <= 1, `no sideways scroll at 320px (${narrow.pageOverflow}px)`);
     }));
 
+  it('has no sideways scrolling at 320px with a 32px root font size, including the header badges', () =>
+    withPage({ width: 320, height: 844 }, async (page) => {
+      await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
+      await settle(120);
+      for (const tab of ['Combinations', 'Colours', 'Saved & Export', 'Custom Builder']) {
+        await pressButton(page, tab);
+        await settle(200);
+        const state = await page.evaluate(() => {
+          const badges = [...document.querySelectorAll('header span, header a')]
+            .filter((el) => /^(1933 · 348 palettes|by mdcue)$/.test(el.textContent.trim()))
+            .map((el) => el.getBoundingClientRect());
+          return {
+            overflow: document.documentElement.scrollWidth - window.innerWidth,
+            rootFont: getComputedStyle(document.documentElement).fontSize,
+            badges: badges.map((r) => ({ left: r.left, right: r.right, top: r.top })),
+          };
+        });
+        assert.equal(state.rootFont, '32px', 'the large root font size is applied');
+        assert.ok(state.overflow <= 1, `${tab} overflows by ${state.overflow}px with a 32px root font size`);
+        assert.equal(state.badges.length, 2, 'both header badges are present');
+        assert.ok(state.badges.every((r) => r.left >= 0 && r.right <= 320), `the header badges stay on screen on ${tab}`);
+        assert.ok(Math.abs(state.badges[0].top - state.badges[1].top) <= 1, `the header badges stay on one row on ${tab}`);
+      }
+    }));
+
   it('keeps the full header sticky on desktop', () =>
     withPage({}, async (page) => {
       const readHeader = () => page.evaluate(() => {

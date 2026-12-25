@@ -6,7 +6,7 @@ Wada Lab includes and builds on the work of others. This file lists what is bund
 
 ## 1. Colour data
 
-The 159 colours and 348 combinations come from *A Dictionary of Color Combinations* by Sanzo Wada (Seigensha), digitised and open-sourced by others. The book's plates and text are not reproduced here; only the colour values are used, as screen approximations of printed colour. Buy the book: it is worth it.
+The 159 colours and 348 combinations come from *A Dictionary of Color Combinations* by Sanzo Wada (Seigensha), digitised and open-sourced by others. The book's palettes and text are not reproduced here; only the colour values are used, as screen approximations of printed colour. Buy the book: it is worth it.
 
 The data traces to these projects, all under the MIT licence:
 

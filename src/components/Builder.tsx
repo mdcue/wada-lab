@@ -473,7 +473,10 @@ export default function Builder({
           </section>
 
           <section aria-label="Live specimen" className="flex flex-col gap-gutter-sm">
-            <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Live specimen</h3>
+            <div className="flex items-center gap-gutter-xs">
+              <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Live specimen</h3>
+              <Hint text="A sample screen using this palette, so you can see whether it is comfortable to read." label="About the live specimen" />
+            </div>
             <div className="rounded border border-light-outline dark:border-dark-outline p-gutter-md" style={{ backgroundColor: visible(background), color: visible(text) }}>
               <p className="font-label text-label-sm">{title || 'My mix'}</p>
               <h4 className="font-headline text-headline-md mt-gutter-xs">Heading in a real interface</h4>
