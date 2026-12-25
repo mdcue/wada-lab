@@ -31,7 +31,7 @@ export async function startApp() {
   const browser = await puppeteer.launch({
     executablePath: findBrowser(),
     headless: process.env.E2E_HEADLESS === 'shell' ? 'shell' : true,
-    args: process.env.CI || process.env.E2E_NO_SANDBOX || process.getuid?.() === 0 ? ['--no-sandbox'] : [],
+    args: ['--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4'].concat(process.env.CI || process.env.E2E_NO_SANDBOX || process.getuid?.() === 0 ? ['--no-sandbox'] : []),
     defaultViewport: { width: 1440, height: 900 },
   });
   return {
