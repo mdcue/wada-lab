@@ -1,16 +1,10 @@
-import type { ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { collectionNames, tierOrder, toneLabels, type FilterState } from '../lib/data';
 import { toggleIn, toggleTone } from '../lib/filter';
+import { motionDuration, motionEasing, prefersReducedMotion } from '../lib/motion';
 import { Hint } from './Hint';
 import { Icon } from './Icon';
-
-// Exact, non-overlapping ranges: a "+" would suggest the tiers overlap (section 4.9).
-const tierChipLabels: Record<string, string> = {
-  AAA: 'AAA · 7:1 or more',
-  AA: 'AA · 4.5 to 7',
-  large: 'Large · 3 to 4.5',
-  none: 'None · under 3',
-};
+import { tierLabel } from './tier';
 
 const chipClass = (active: boolean, dead: boolean) =>
   `px-gutter-sm py-gutter-xs min-h-10 rounded-full font-label text-label-lg border transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary ${
@@ -69,6 +63,52 @@ export default function Filters({
   onClear: () => void;
 }) {
   const disabled = (key: string, active: boolean) => !active && dead.has(key);
+  const [more, setMore] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+  const pendingHeight = useRef<number | null>(null);
+  const moreAnimation = useRef<Animation | null>(null);
+  const moreActive = filters.tones.length > 0 || filters.collections.length > 0 || filters.savedOnly;
+  const showMore = more || moreActive;
+
+  const toggleMore = () => {
+    const node = moreRef.current;
+    pendingHeight.current = node && !prefersReducedMotion() ? node.getBoundingClientRect().height : null;
+    setMore(!showMore);
+  };
+
+  useLayoutEffect(() => {
+    const from = pendingHeight.current;
+    pendingHeight.current = null;
+    const node = moreRef.current;
+    if (from === null || !node) return;
+    const previous = moreAnimation.current;
+    moreAnimation.current = null;
+    previous?.cancel();
+    node.style.height = '';
+    node.style.overflow = '';
+    if (prefersReducedMotion()) return;
+    const target = node.getBoundingClientRect().height;
+    node.style.overflow = 'hidden';
+    const animation = node.animate(
+      [{ height: `${from}px`, opacity: showMore ? 0 : 1 }, { height: `${target}px`, opacity: showMore ? 1 : 0 }],
+      {
+        duration: motionDuration('--motion-duration-panel', 260),
+        easing: motionEasing('--ease-out', 'cubic-bezier(0.23, 1, 0.32, 1)'),
+        fill: 'none',
+      },
+    );
+    moreAnimation.current = animation;
+    const done = () => {
+      if (moreAnimation.current === animation) {
+        moreAnimation.current = null;
+        node.style.overflow = '';
+      }
+    };
+    animation.addEventListener('finish', done);
+    animation.addEventListener('cancel', done);
+  }, [showMore]);
+
+  useEffect(() => () => { moreAnimation.current?.cancel(); }, []);
 
   return (
     <aside
@@ -82,7 +122,7 @@ export default function Filters({
         </div>
         <button
           type="button"
-          onClick={onClear}
+          onClick={() => { setMore(false); onClear(); }}
           className="font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary"
         >
           Clear all
@@ -104,7 +144,7 @@ export default function Filters({
         })}
       </Group>
 
-      <Group title="Best-pair contrast" hint="These are WCAG contrast tiers for the best pair in a palette: AAA is 7:1 or more, AA is 4.5 to 7, Large is 3 to 4.5, and None is under 3.">
+      <Group title="Best-pair contrast" hint="WCAG contrast tiers for the best pair in a palette. Great for text (AAA) is 7:1 or more, Good for text (AA) is 4.5 to 7, Large text only is 3 to 4.5, and Not for text is under 3.">
         {tierOrder.map((tier) => {
           const active = filters.tiers.includes(tier);
           return (
@@ -112,13 +152,27 @@ export default function Filters({
               key={tier}
               active={active}
               dead={disabled(`tier:${tier}`, active)}
-              label={tierChipLabels[tier]}
+              label={tierLabel(tier)}
               onClick={() => onChange({ ...filters, tiers: toggleIn(filters.tiers, tier) })}
             />
           );
         })}
       </Group>
 
+      <button
+        type="button"
+        aria-expanded={showMore}
+        aria-controls="more-filters"
+        onClick={toggleMore}
+        className="min-h-10 w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full font-label text-label-lg border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant hover:border-light-on-surface hover:text-light-on-surface dark:hover:border-dark-outline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary"
+      >
+        <Icon name={showMore ? 'expandLess' : 'expandMore'} size={18} />
+        <span>More filters</span>
+      </button>
+
+      <div id="more-filters" ref={moreRef} className="flex flex-col gap-gutter-lg">
+      {showMore && (
+        <>
       <Group title="Tone">
         {Object.keys(toneLabels).map((tone) => {
           const active = filters.tones.includes(tone);
@@ -164,6 +218,9 @@ export default function Filters({
           <Icon name="bookmark" size={18} />
           <span>Saved only</span>
         </button>
+      </div>
+        </>
+      )}
       </div>
       <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
         Collection names describe the colours; they are not titles from the book.

@@ -83,7 +83,7 @@ export default function WheelStudio({
   const [pick, setPick] = useState<Pick>({ hue: 188, sat: 78, tone: 48 });
   const [typedHex, setTypedHex] = useState<string | null>(null);
   const [hexInput, setHexInput] = useState('#0093a5');
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
   const [announcement, setAnnouncement] = useState('');
 
   const wheelHex = useMemo(() => rgbToHex(hslToRgb(pick.hue, pick.sat, pick.tone)), [pick]);
@@ -289,7 +289,7 @@ export default function WheelStudio({
             <button type="button" aria-pressed={applied} className={segmentClass(applied)} onClick={showCombos}>
               <Icon name="filterAlt" size={16} /> Filter palettes
             </button>
-            <button type="button" data-wheel-expand className={segmentClass(false)} onClick={() => changeCollapsed(false)}>
+            <button type="button" data-wheel-expand aria-expanded={false} className={segmentClass(false)} onClick={() => changeCollapsed(false)}>
               <Icon name="expandMore" size={16} /> Expand wheel
             </button>
           </div>
@@ -404,7 +404,7 @@ export default function WheelStudio({
               <button type="button" onClick={reset} className="font-label text-label-lg flex-1 min-h-10 px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
                 Reset
               </button>
-              <button type="button" data-wheel-collapse onClick={() => changeCollapsed(true)} aria-label="Collapse colour wheel" className="font-label text-label-lg inline-flex items-center gap-gutter-xs min-h-10 px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
+              <button type="button" data-wheel-collapse aria-expanded onClick={() => changeCollapsed(true)} aria-label="Collapse colour wheel" className="font-label text-label-lg inline-flex items-center gap-gutter-xs min-h-10 px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface hover:text-light-on-surface transition-colors duration-state-change ease-state-change">
                 <Icon name="expandLess" size={16} /> Collapse
               </button>
             </div>

@@ -2,8 +2,9 @@ import { useMemo, useState } from 'react';
 import { contrast, ratioText, tier, type Mode } from '../lib/color';
 import { comboById } from '../lib/data';
 import type { SavedItem } from '../lib/saved';
-import { asWadaColors } from './PaletteStudio';
+import { asWadaColors, type PaletteSection } from './PaletteStudio';
 import { Icon } from './Icon';
+import { tierLabel } from './tier';
 import PaletteStudio from './PaletteStudio';
 import { Hint } from './Hint';
 
@@ -31,6 +32,7 @@ export default function SavedDesk({
 }) {
   const [filter, setFilter] = useState<Filter>('all');
   const [mode, setMode] = useState<Mode>('light');
+  const [section, setSection] = useState<PaletteSection>('colours');
 
   const visible = useMemo(
     () => (filter === 'all' ? items : items.filter((item) => item.kind === filter)),
@@ -125,7 +127,7 @@ export default function SavedDesk({
             <aside className="lg:sticky lg:top-24 rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-2 border-light-on-surface dark:border-dark-outline p-gutter-lg shadow-[3px_3px_0px_0px_#181C1E]">
               <div className="flex flex-wrap items-center gap-gutter-sm mb-gutter-sm">
                 <span className="font-label text-label-sm px-gutter-sm py-0.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant">{detail.kind}</span>
-                <span className="font-label text-label-sm px-gutter-sm py-0.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant">{detail.rating === 'large' ? 'Large' : detail.rating === 'none' ? 'None' : detail.rating}</span>
+                <span className="font-label text-label-sm px-gutter-sm py-0.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant">{tierLabel(detail.rating)}</span>
                 <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{ratioText(detail.ratio)}:1</span>
               </div>
               <PaletteStudio
@@ -134,6 +136,8 @@ export default function SavedDesk({
                 subtitle={detail.subtitle}
                 mode={mode}
                 onModeChange={setMode}
+                section={section}
+                onSectionChange={setSection}
                 actions={
                   <button type="button" onClick={() => onRemove(savedKey(selected))} className="inline-flex items-center gap-gutter-xs min-h-10 px-gutter-sm rounded font-label text-label-sm border border-light-on-surface dark:border-dark-outline hover:bg-light-surface-container dark:hover:bg-dark-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary">
                     <Icon name="close" size={18} />

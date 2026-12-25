@@ -1,11 +1,10 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ratioText, type Combo, type Mode } from '../lib/color';
 import { motionDuration, motionEasing, prefersReducedMotion, type MotionOrigin } from '../lib/motion';
 import { Icon } from './Icon';
-import PaletteStudio from './PaletteStudio';
+import PaletteStudio, { type PaletteSection } from './PaletteStudio';
+import { tierLabel } from './tier';
 import { useFloatingDialog } from './useFloatingDialog';
-
-const tierLabel = (value: string) => (value === 'large' ? 'Large' : value === 'none' ? 'None' : value);
 
 const actionClass =
   'inline-flex items-center justify-center gap-gutter-xs min-h-10 px-gutter-sm py-gutter-xs rounded font-label text-label-sm border border-light-on-surface dark:border-dark-outline bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary';
@@ -55,7 +54,6 @@ export default function DetailDialog({
   isSaved,
   onToggleSave,
   onShare,
-  onExport,
   onBuilderStub,
   origin,
   openSeq,
@@ -68,12 +66,12 @@ export default function DetailDialog({
   isSaved: boolean;
   onToggleSave: () => void;
   onShare: () => void;
-  onExport: () => void;
   onBuilderStub: () => void;
   origin?: MotionOrigin | null;
   openSeq: number;
   onOpenPlate: (id: number, origin: MotionOrigin) => void;
 }) {
+  const [section, setSection] = useState<PaletteSection>('colours');
   const dialog = useRef<HTMLDialogElement>(null);
   const openAnimation = useRef<Animation | null>(null);
   const closeAnimation = useRef<Animation | null>(null);
@@ -87,6 +85,10 @@ export default function DetailDialog({
   const onOpenPlateRef = useRef(onOpenPlate);
   originRef.current = origin;
   onOpenPlateRef.current = onOpenPlate;
+
+  useEffect(() => {
+    setSection('colours');
+  }, [openSeq]);
 
   const handleToggleSave = () => {
     const saving = !isSaved;
@@ -448,6 +450,8 @@ export default function DetailDialog({
         showTitle={false}
         showBands
         showVision
+        section={section}
+        onSectionChange={setSection}
         actions={
           <>
             <button type="button" className={actionClass} aria-pressed={isSaved} onClick={handleToggleSave}>
@@ -457,7 +461,7 @@ export default function DetailDialog({
               <span>{isSaved ? 'Saved' : 'Save'}</span>
             </button>
             <button type="button" className={actionClass} onClick={onShare}>Copy share link</button>
-            <button type="button" className={actionClass} onClick={onExport}>Export tokens</button>
+            <button type="button" className={actionClass} onClick={() => setSection('export')}>Export tokens</button>
             <button type="button" className={actionClass} onClick={onBuilderStub}>Lock &amp; tweak in Builder</button>
           </>
         }

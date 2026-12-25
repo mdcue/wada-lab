@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import {
   contrast,
@@ -10,16 +10,19 @@ import {
   type WadaColor,
 } from '../lib/color';
 import type { ExportMeta } from '../lib/export';
+import { motionDuration, motionEasing, prefersReducedMotion } from '../lib/motion';
 import { noOverrides, resolveRoles, ROLE_NAMES, tokensFor, type RoleOverrides } from '../lib/roles';
 import { simulateHex, type VisionMode } from '../lib/vision';
 import ContrastMatrix from './ContrastMatrix';
 import ExportPanel from './ExportPanel';
 import { Hint } from './Hint';
 import { Icon } from './Icon';
+import { tierLabel } from './tier';
+
+export type PaletteSection = 'colours' | 'preview' | 'readability' | 'export';
 
 const roleNames = ROLE_NAMES;
 const roleLabel = (name: RoleName) => name.charAt(0).toUpperCase() + name.slice(1);
-const tierLabel = (value: string) => (value === 'large' ? 'Large' : value === 'none' ? 'None' : value);
 
 export const asWadaColors = (colors: { name: string; hex: string }[]): WadaColor[] =>
   // Custom mixes carry no CMYK data from colors.json; an empty list means "unknown", not zeroes.
@@ -45,6 +48,8 @@ export default function PaletteStudio({
   showVision = false,
   showTitle = true,
   titleId,
+  section,
+  onSectionChange,
 }: {
   combo?: Combo;
   colors: WadaColor[];
@@ -58,12 +63,33 @@ export default function PaletteStudio({
   showVision?: boolean;
   showTitle?: boolean;
   titleId?: string;
+  section: PaletteSection;
+  onSectionChange: (section: PaletteSection) => void;
 }) {
   const [overrides, setOverrides] = useState<RoleOverrides>(noOverrides);
   const [swapped, setSwapped] = useState(false);
   const [vision, setVision] = useState<VisionMode>('normal');
   const [bands, setBands] = useState<'60' | 'equal'>('60');
   const [copied, setCopied] = useState('');
+  const contentRef = useRef<HTMLDivElement>(null);
+  const fade = useRef<Animation | null>(null);
+  const showPreview = showBands || showVision;
+
+  useLayoutEffect(() => {
+    const node = contentRef.current;
+    if (!node || prefersReducedMotion()) return;
+    fade.current?.cancel();
+    const animation = node.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: motionDuration('--motion-duration-hover', 150),
+      easing: motionEasing('--ease-out', 'cubic-bezier(0.23, 1, 0.32, 1)'),
+      fill: 'none',
+    });
+    fade.current = animation;
+    const clear = () => { if (fade.current === animation) fade.current = null; };
+    animation.addEventListener('finish', clear);
+    animation.addEventListener('cancel', clear);
+    return () => { if (fade.current === animation) { fade.current = null; animation.cancel(); } };
+  }, [section]);
 
   // A different plate starts from the automatic roles again. Toggling Light and Dark keeps what you picked.
   const identity = colors.map((color) => color.hex).join(',');
@@ -96,6 +122,22 @@ export default function PaletteStudio({
     colors: colors.map((color) => `${color.name} ${color.hex}`),
   };
 
+  const sectionFor = {
+    swatches: 'colours',
+    roles: showPreview ? 'preview' : 'readability',
+    specimen: showPreview ? 'preview' : 'readability',
+    bands: 'preview',
+    vision: 'readability',
+    matrix: 'readability',
+    export: 'export',
+  };
+  const sections: { id: PaletteSection; label: string }[] = [
+    { id: 'colours', label: 'Colours' },
+    ...(showPreview ? [{ id: 'preview' as PaletteSection, label: 'Preview' }] : []),
+    { id: 'readability', label: 'Readability' },
+    { id: 'export', label: 'Export' },
+  ];
+
   const copy = async (hex: string, name: string) => {
     try {
       await navigator.clipboard.writeText(hex);
@@ -126,7 +168,22 @@ export default function PaletteStudio({
 
       <p role="status" aria-live="polite" className="sr-only">{copied}</p>
 
-      <section aria-label="Swatches" className="flex flex-col gap-gutter-sm">
+      <div role="group" aria-label="Palette sections" className="flex flex-wrap gap-gutter-xs">
+        {sections.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            aria-pressed={section === item.id}
+            onClick={() => onSectionChange(item.id)}
+            className={segmentClass(section === item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      <div ref={contentRef} className="flex flex-col gap-gutter-lg">
+      <section aria-label="Swatches" hidden={section !== sectionFor.swatches} className="flex flex-col gap-gutter-sm">
         <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Swatches</h3>
         <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
           Values come from colors.json. Copy buttons use the original hex, not a simulation.
@@ -159,7 +216,7 @@ export default function PaletteStudio({
         )}
       </section>
 
-      <section aria-label="Roles" className="flex flex-col gap-gutter-sm">
+      <section aria-label="Roles" hidden={section !== sectionFor.roles} className="flex flex-col gap-gutter-sm">
         <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
           <div className="flex items-center gap-gutter-xs">
             <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Roles</h3>
@@ -212,7 +269,7 @@ export default function PaletteStudio({
       </section>
 
       {showBands && (
-        <section aria-label="Layout previews" className="flex flex-col gap-gutter-sm">
+        <section aria-label="Layout previews" hidden={section !== sectionFor.bands} className="flex flex-col gap-gutter-sm">
           <div className="flex items-center gap-gutter-xs">
             <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Layout previews</h3>
             <Hint text="Compare a 60 / 30 / 10 split with three equal bands to see how the roles balance on screen. The line below shows the text contrast on the background." label="About layout previews" />
@@ -232,7 +289,7 @@ export default function PaletteStudio({
       )}
 
       {showVision && (
-        <section aria-label="Colour vision simulation" className="flex flex-col gap-gutter-sm">
+        <section aria-label="Colour vision simulation" hidden={section !== sectionFor.vision} className="flex flex-col gap-gutter-sm">
           <div className="flex items-center gap-gutter-xs">
             <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Colour vision</h3>
             <Hint text="Preview how the palette looks with protanopia, deuteranopia or monochrome vision. The simulation is approximate; copied hex values and exports keep the original colours." label="About colour-vision simulation" />
@@ -250,7 +307,7 @@ export default function PaletteStudio({
         </section>
       )}
 
-      <section aria-label="Specimen" className="flex flex-col gap-gutter-sm">
+      <section aria-label="Specimen" hidden={section !== sectionFor.specimen} className="flex flex-col gap-gutter-sm">
         <div className="flex items-center gap-gutter-xs">
           <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Live specimen</h3>
           <Hint text="A sample screen using this palette, so you can see whether it is comfortable to read. The button label may use black or white to stay readable." label="About the live specimen" />
@@ -286,7 +343,7 @@ export default function PaletteStudio({
         )}
       </section>
 
-      <section aria-label="Contrast matrix">
+      <section aria-label="Contrast matrix" hidden={section !== sectionFor.matrix}>
         <div className="flex items-center gap-gutter-xs mb-gutter-sm">
           <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Contrast matrix</h3>
           <Hint text="The WCAG contrast ratio for every pair of colours in this palette. Use it to spot combinations that are easy or hard to read." label="About the contrast matrix" />
@@ -294,7 +351,10 @@ export default function PaletteStudio({
         <ContrastMatrix colors={colors} />
       </section>
 
-      <ExportPanel light={lightTokens} dark={darkTokens} meta={meta} />
+      <div hidden={section !== sectionFor.export}>
+        <ExportPanel light={lightTokens} dark={darkTokens} meta={meta} />
+      </div>
+      </div>
     </div>
   );
 }

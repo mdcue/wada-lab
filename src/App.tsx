@@ -379,19 +379,6 @@ export default function App() {
     );
   };
 
-  const exportTokens = () => {
-    if (dialogId === null) return;
-    const key = `plate:${dialogId}`;
-    setSaved((current) =>
-      current.some((entry) => entry.kind === 'plate' && entry.id === dialogId)
-        ? current
-        : [...current, { kind: 'plate', id: dialogId }],
-    );
-    setSelectedSaved(key);
-    setTab('saved');
-    setDialogId(null);
-  };
-
   const lockInBuilder = () => {
     const combo = selectedCombo;
     if (combo) {
@@ -685,7 +672,6 @@ export default function App() {
           isSaved={favourites.includes(selectedCombo.id)}
           onToggleSave={toggleFavourite}
           onShare={() => void share()}
-          onExport={exportTokens}
           onBuilderStub={lockInBuilder}
           origin={dialogOrigin.current}
           openSeq={dialogOpenSeq}

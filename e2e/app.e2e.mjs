@@ -51,6 +51,19 @@ const readCard = (page, id) =>
     return { transform: cs.transform, a: m.a, b: m.b, f: m.f, shadow: cs.boxShadow };
   }, id);
 
+const expandWheel = async (page) => {
+  await pressButton(page, 'Expand wheel');
+  await settle(160);
+};
+
+const openMoreFilters = async (page) => {
+  await pressButton(page, 'More filters');
+  await settle(160);
+};
+
+const selectPaletteSection = (page, label) =>
+  pressButton(page, label, { within: 'dialog [role="group"][aria-label="Palette sections"]' });
+
 describe('loading and safety', () => {
   it('shows all 348 plates with no console problems', () =>
     withPage({}, async (page) => {
@@ -74,19 +87,21 @@ describe('loading and safety', () => {
 describe('filters and search', () => {
   it('combines filters by the rules in section 4.9', () =>
     withPage({}, async (page) => {
-      await pressButton(page, 'AAA · 7:1 or more', { pressed: true });
+      await pressButton(page, 'Great for text', { pressed: true });
       assert.equal(await shownCount(page), 60);
-      await pressButton(page, 'AA · 4.5 to 7', { pressed: true });
+      await pressButton(page, 'Good for text', { pressed: true });
       assert.equal(await shownCount(page), 135, 'AAA and AA together');
       await pressButton(page, 'Clear all');
       await pressButton(page, '2 colours', { pressed: true });
       await pressButton(page, '4 colours', { pressed: true });
       assert.equal(await shownCount(page), 228, 'two sizes together give the union');
       await pressButton(page, 'Clear all');
+      await openMoreFilters(page);
       await pressButton(page, 'Reds & pinks', { pressed: true });
       await pressButton(page, 'Blues', { pressed: true });
       assert.equal(await shownCount(page), 81, 'two collections give plates containing both');
       await pressButton(page, 'Clear all');
+      await openMoreFilters(page);
       await pressButton(page, 'Blues', { pressed: true });
       await pressButton(page, 'Neutrals', { pressed: true });
       assert.equal(await shownCount(page), 10);
@@ -95,6 +110,7 @@ describe('filters and search', () => {
 
   it('keeps opposite tone tags exclusive and intersects the rest', () =>
     withPage({}, async (page) => {
+      await openMoreFilters(page);
       await pressButton(page, 'Warm', { pressed: true });
       const warm = await shownCount(page);
       await pressButton(page, 'Cool', { pressed: true });
@@ -104,6 +120,31 @@ describe('filters and search', () => {
       assert.deepEqual(pressedTones, ['Cool']);
       await pressButton(page, 'Light', { pressed: true });
       assert.ok((await shownCount(page)) < cool, 'cool and light is fewer than cool alone');
+    }));
+
+  it('keeps secondary filters behind More filters and shows them when needed', () =>
+    withPage({}, async (page) => {
+      const moreButton = 'aside[aria-label="Filters"] button[aria-controls="more-filters"]';
+      assert.equal(await page.$eval(moreButton, (b) => b.getAttribute('aria-expanded')), 'false');
+      assert.deepEqual(
+        await page.$$eval('aside[aria-label="Filters"] button', (buttons) =>
+          buttons.map((b) => b.textContent.trim()).filter((text) => text !== '?')),
+        ['Clear all', '2 colours', '3 colours', '4 colours', 'Great for text', 'Good for text', 'Large text only', 'Not for text', 'More filters'],
+        'only the primary filters show first',
+      );
+      assert.ok(await page.$('button[aria-label="About Best-pair contrast"]'), 'contrast thresholds live in the hint');
+      await openMoreFilters(page);
+      assert.equal(await page.$eval(moreButton, (b) => b.getAttribute('aria-expanded')), 'true');
+      await pressButton(page, 'Warm', { pressed: true });
+      assert.equal(await page.$eval(moreButton, (b) => b.getAttribute('aria-expanded')), 'true', 'an active secondary filter keeps the section open');
+      const warm = await shownCount(page);
+      assert.ok(warm > 0 && warm < 348, 'the secondary filter still filters the grid');
+      await pressButton(page, 'Clear all');
+      assert.equal(await page.$eval(moreButton, (b) => b.getAttribute('aria-expanded')), 'false', 'Clear all closes More filters again');
+      assert.equal(await shownCount(page), 348);
+      await openMoreFilters(page);
+      await pressButton(page, 'More filters');
+      assert.equal(await page.$eval(moreButton, (b) => b.getAttribute('aria-expanded')), 'false', 'More filters toggles closed');
     }));
 
   it('reads a search as a plate number, a hex part or a colour name', () =>
@@ -161,8 +202,8 @@ describe('the plate dialog', () => {
       const small = await dialogRect(page);
       assert.ok(small.w < clamped.w - 200 && small.h < clamped.h - 100, 'the corner resizes it');
       assert.ok(await page.$('dialog[open]'), 'still open after resizing');
-      // a click on the dimmed backdrop closes it
-      await page.mouse.click(3, 3);
+      // a click on the dimmed backdrop closes it (the dialog was moved to the top-left corner)
+      await page.mouse.click(1400, 860);
       await settle(360);
       assert.equal(await page.$('dialog'), null, 'backdrop click closes');
       // Escape closes and focus goes back to the plate that was opened
@@ -288,16 +329,58 @@ describe('the plate dialog', () => {
     }));
 });
 
+describe('palette sections', () => {
+  it('groups the palette window into Colours, Preview, Readability and Export', () =>
+    withPage({}, async (page) => {
+      await openFirstPlate(page);
+      const group = 'dialog [role="group"][aria-label="Palette sections"]';
+      assert.deepEqual(
+        await page.$$eval(`${group} button`, (buttons) => buttons.map((b) => [b.textContent.trim(), b.getAttribute('aria-pressed')])),
+        [['Colours', 'true'], ['Preview', 'false'], ['Readability', 'false'], ['Export', 'false']],
+      );
+      const shownSections = () => page.$$eval('dialog section', (sections) =>
+        sections.filter((s) => !s.hidden && !s.closest('[hidden]')).map((s) => s.getAttribute('aria-label')));
+      assert.deepEqual(await shownSections(), ['Swatches'], 'only Colours shows first');
+      await selectPaletteSection(page, 'Preview');
+      assert.deepEqual(await shownSections(), ['Roles', 'Layout previews', 'Specimen'], 'Preview holds roles, live specimen and layouts');
+      await selectPaletteSection(page, 'Readability');
+      assert.deepEqual(await shownSections(), ['Colour vision simulation', 'Contrast matrix'], 'Readability holds contrast and vision');
+      await selectPaletteSection(page, 'Export');
+      assert.deepEqual(await shownSections(), ['Export tokens']);
+      assert.ok(await page.$('dialog pre code'), 'the export code is visible');
+      assert.deepEqual(
+        await page.$$eval('dialog button', (buttons) =>
+          buttons.filter((b) => ['Save', 'Copy share link', 'Export tokens'].includes(b.textContent.trim()) && b.getBoundingClientRect().width > 0).map((b) => b.textContent.trim())),
+        ['Save', 'Copy share link', 'Export tokens'],
+        'actions stay visible across sections',
+      );
+    }));
+});
+
 describe('exports', () => {
   it('gives light and dark different tokens in CSS, Tailwind and JSON', () =>
     withPage({}, async (page) => {
       await openFirstPlate(page);
+      await pressButton(page, 'Export tokens', { within: 'dialog' });
+      assert.equal(
+        await page.$eval('dialog [role="group"][aria-label="Palette sections"] button[aria-pressed="true"]', (b) => b.textContent.trim()),
+        'Export',
+        'Export tokens opens the Export section',
+      );
+      assert.deepEqual(
+        await page.$$eval('dialog button', (buttons) =>
+          buttons.filter((b) => ['Save', 'Copy share link'].includes(b.textContent.trim()) && b.getBoundingClientRect().width > 0).map((b) => b.textContent.trim())),
+        ['Save', 'Copy share link'],
+        'Save and Share stay visible while exporting',
+      );
       const read = () => page.$eval('dialog pre code', (code) => code.textContent);
       const css = cssTokens(await read());
       assert.ok(css.length >= 2, 'a light block and a dark block');
       assert.notDeepEqual(css[0], css[1], 'the dark block is not a copy of the light block');
       // the same must hold after switching the preview to Dark and back
+      await selectPaletteSection(page, 'Preview');
       await pressButton(page, 'Dark', { within: 'dialog' });
+      await selectPaletteSection(page, 'Export');
       const afterDark = cssTokens(await read());
       assert.deepEqual(afterDark, css, 'toggling the preview must not change the exported light and dark blocks');
       for (const format of ['Tailwind v3', 'Tailwind v4', 'JSON']) {
@@ -331,6 +414,7 @@ describe('share links and themes', () => {
       await page.reload({ waitUntil: 'networkidle0' });
       await page.waitForSelector('dialog[open]');
       assert.equal(await page.evaluate(() => document.documentElement.classList.contains('dark')), true);
+      await selectPaletteSection(page, 'Preview');
       const pressed = await page.$$eval('dialog [aria-pressed="true"]', (b) => b.map((x) => x.textContent.trim()));
       assert.ok(pressed.includes('Dark'));
       assert.match(await page.$eval('#plate-dialog-title', (h) => h.textContent), /014/);
@@ -386,8 +470,26 @@ describe('saved plates', () => {
 });
 
 describe('colour wheel', () => {
+  it('starts collapsed with a clear way to open the finder', () =>
+    withPage({}, async (page) => {
+      const section = 'section[aria-label="Colour wheel studio"]';
+      const expand = '[data-wheel-expand]';
+      assert.equal(await page.$(`${section} canvas`), null, 'the wheel stays out of the way at first');
+      assert.equal(await page.$eval(expand, (b) => b.getAttribute('aria-expanded')), 'false');
+      assert.match(await page.$eval(section, (s) => s.textContent), /Wheel pick:/);
+      await page.focus(expand);
+      await page.keyboard.press('Enter');
+      assert.equal(await page.$eval('[data-wheel-collapse]', (b) => b.getAttribute('aria-expanded')), 'true');
+      assert.ok(await page.$(`${section} canvas`), 'opening draws the wheel');
+      assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Collapse colour wheel');
+      await page.keyboard.press('Enter');
+      assert.equal(await page.$eval(expand, (b) => b.getAttribute('aria-expanded')), 'false');
+      assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), 'Expand wheel');
+    }));
+
   it('finds the closest ink, filters the grid and can be reset', () =>
     withPage({}, async (page) => {
+      await expandWheel(page);
       const box = await page.$eval('section[aria-label="Colour wheel studio"] canvas', (c) => {
         const r = c.getBoundingClientRect();
         return { x: r.x, y: r.y, w: r.width, h: r.height };
@@ -413,6 +515,7 @@ describe('colour wheel', () => {
 
   it('says nothing is close for a vivid blue or violet', () =>
     withPage({}, async (page) => {
+      await expandWheel(page);
       await typeInto(page, 'input[aria-label="Enter a hex colour"]', '#6f42c1');
       await page.keyboard.press('Enter');
       await settle(250);
@@ -422,6 +525,7 @@ describe('colour wheel', () => {
 
   it('keeps the wheel drawn after collapsing and expanding', () =>
     withPage({}, async (page) => {
+      await expandWheel(page);
       const canvasSelector = 'section[aria-label="Colour wheel studio"] canvas';
       const centreAlpha = () => page.$eval(canvasSelector, (c) => c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data[3]);
       assert.equal(await centreAlpha(), 255, 'the wheel is painted on first render');
@@ -435,6 +539,7 @@ describe('colour wheel', () => {
 
   it('shows and uses a typed hex exactly, and the wheel or Tone changes it again', () =>
     withPage({}, async (page) => {
+      await expandWheel(page);
       const hexField = 'input[aria-label="Enter a hex colour"]';
       const hexValue = () => page.$eval(hexField, (i) => i.value);
       const box = await page.$eval('section[aria-label="Colour wheel studio"] canvas', (c) => {
@@ -465,6 +570,7 @@ describe('colour wheel', () => {
 
   it('makes both Filter palettes buttons look different on and off with aria-pressed', () =>
     withPage({}, async (page) => {
+      await expandWheel(page);
       const look = () => page.evaluate(() => {
         const button = [...document.querySelectorAll('section[aria-label="Colour wheel studio"] button')].find((b) => b.textContent.trim() === 'Filter palettes');
         const cs = getComputedStyle(button);
@@ -723,7 +829,7 @@ describe('motion', () => {
       await settle(220);
       assert.equal((await articleAnimations()).length, 0, 'typing a search does not animate the cards');
 
-      await pressButton(page, 'AAA · 7:1 or more', { pressed: true });
+      await pressButton(page, 'Great for text', { pressed: true });
       const entries = await articleAnimations();
       assert.ok(entries.length > 0, 'filtering settles the cards');
       assert.ok(entries.length < 348, `only cards near the viewport settle (${entries.length} of 348)`);
@@ -755,6 +861,7 @@ describe('motion', () => {
       assert.equal(running.bands, 3, 'the plate has three colour bands');
       assert.deepEqual(running.bandAnimations, [1, 1, 1], 'each band is revealing');
       assert.ok(running.backdropAnimations > 0, 'the backdrop is fading with the plate');
+      await selectPaletteSection(page, 'Preview');
 
       // The reveal never holds up input: switch the band ratio while it is still running.
       await page.evaluate(() => {
@@ -887,9 +994,8 @@ describe('motion', () => {
             height: section.style.height,
           };
         });
-      await pressButton(page, 'Collapse');
       const collapsed = await readWheel();
-      assert.equal(collapsed.hasCanvas, false, 'collapsed removes the canvas');
+      assert.equal(collapsed.hasCanvas, false, 'the wheel starts collapsed');
       assert.equal(collapsed.labels.filter((label) => label === 'Filter palettes').length, 1, 'one Filter palettes button');
       assert.equal(collapsed.labels.filter((label) => label === 'Expand wheel').length, 1, 'one Expand wheel button');
       assert.equal(collapsed.labels.includes('Collapse'), false, 'the hidden state leaves no duplicate controls');
@@ -906,6 +1012,11 @@ describe('motion', () => {
       assert.equal(expanded.overflow, '');
       assert.equal(expanded.height, '');
       assert.equal((await motionLog(page)).filter((entry) => entry.tag === 'SECTION').length, 0, 'the wheel accordion snaps instantly');
+      await pressButton(page, 'Collapse');
+      const recollapsed = await readWheel();
+      assert.equal(recollapsed.hasCanvas, false, 'collapsing snaps shut without motion');
+      assert.equal(recollapsed.animations, 0);
+      assert.equal((await motionLog(page)).filter((entry) => entry.tag === 'SECTION').length, 0, 'both directions snap instantly');
 
       await page.click('button[aria-label*="Paper and Ink"]');
       await page.waitForFunction(() => document.querySelector('button[aria-label*="Paper and Ink"]').textContent.trim() === 'Ink');
@@ -927,7 +1038,7 @@ describe('motion', () => {
       assert.equal(theme.washRadius, '');
       assert.equal((await motionLog(page)).length, 0, 'the theme switches without the ink wash');
 
-      await pressButton(page, 'AAA · 7:1 or more', { pressed: true });
+      await pressButton(page, 'Great for text', { pressed: true });
       const settledCards = (await motionLog(page)).filter((entry) => entry.tag === 'ARTICLE');
       assert.ok(settledCards.length > 0 && settledCards.length < 348, 'only cards near the viewport fade');
       for (const entry of settledCards) {
@@ -1066,6 +1177,7 @@ describe('motion', () => {
 
       // Wheel collapse/expand keeps focus on the replacement control, even when toggled rapidly.
       await pressButton(page, 'Combinations');
+      await expandWheel(page);
       await pressButton(page, 'Collapse');
       let focus = await page.evaluate(() => ({
         label: document.activeElement?.textContent?.trim(),
@@ -1149,6 +1261,7 @@ describe('motion', () => {
       assert.equal(clean.switching, false);
       assert.equal(clean.styleAttr, null);
       assert.equal(clean.animations, 0);
+      await openMoreFilters(page);
 
       // A brief click block during the transition is fine; clicks must work again right after it.
       const chip = await page.evaluate(() => {
@@ -1705,6 +1818,7 @@ describe('live specimen', () => {
   it('keeps the Primary action label readable for every 2, 3 and 4 colour palette in Light and Dark', () =>
     withPage({ path: '#plate=1&mode=light' }, async (page) => {
       await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+      await selectPaletteSection(page, 'Preview');
       const failures = await page.evaluate(async () => {
         const rgb = (value) => value.match(/[\d.]+/g).slice(0, 3).map(Number);
         const luminance = (value) => {
@@ -1791,6 +1905,7 @@ describe('hint tooltips', () => {
     withPage({}, async (page) => {
       await openFirstPlate(page);
       assert.ok(await page.$('dialog[open]'), 'the palette dialog is open');
+      await selectPaletteSection(page, 'Preview');
       const trigger = await page.$('dialog button[aria-label="About colour roles"]');
       await trigger.focus();
       await settle(30);
@@ -1809,6 +1924,7 @@ describe('hint tooltips', () => {
   it('opens and closes on tap, and stays fully on screen at 320px', () =>
     withPage({ width: 320, height: 844 }, async (page) => {
       await page.setViewport({ width: 320, height: 844, hasTouch: true, isMobile: true });
+      await expandWheel(page);
       const trigger = await page.$('button[aria-label="About the colour wheel"]');
       const box = await trigger.boundingBox();
       await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
@@ -1871,9 +1987,12 @@ describe('hint tooltips', () => {
         await settle(30);
         return tipText(page);
       };
+      await expandWheel(page);
       assert.equal(await focusedText('button[aria-label="About ΔE"]'), 'How different your pick is from the closest Wada ink (ΔE). Smaller means a closer match.');
       await openFirstPlate(page);
+      await selectPaletteSection(page, 'Preview');
       assert.equal(await focusedText('dialog button[aria-label="About the live specimen"]'), 'A sample screen using this palette, so you can see whether it is comfortable to read. The button label may use black or white to stay readable.');
+      await selectPaletteSection(page, 'Export');
       assert.equal(await focusedText('dialog button[aria-label="About export"]'), 'Copy these colours as CSS, Tailwind or JSON to use in your own project. Your role changes are included.');
     }));
 });
