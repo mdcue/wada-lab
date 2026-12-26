@@ -167,8 +167,8 @@
     box-shadow var(--motion-duration-card) var(--ease-spring),
     border-color var(--motion-duration-state) var(--ease-hover);
 }
-/* Swatch tiles are buttons, so match the button transition rule's specificity to win the flex-grow curve. */
-button.wada-swatch-tile:not(:disabled) {
+/* Swatch tiles match the button transition rule's specificity to win the flex-grow curve. */
+button.wada-swatch-tile:not(:disabled), span.wada-swatch-tile {
   transition: flex-grow var(--motion-duration-swatch) var(--ease-spring);
 }
 /* Buttons: subtle press feedback with named properties so colour and translate transitions stay intact. */

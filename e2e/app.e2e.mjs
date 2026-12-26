@@ -2005,10 +2005,14 @@ describe('first-visit landing', () => {
     withPage({}, async (page) => {
       assert.ok(await page.$(welcome));
       assert.deepEqual(
-        await page.$$eval(`${welcome} div button`, (buttons) => buttons.map((b) => b.textContent.trim())),
+        await page.$$eval(`${welcome} [data-landing-paths] button`, (buttons) => buttons.map((b) => b.textContent.trim())),
         ['Browse palettes', 'Match a colour', 'Make my own'],
       );
       assert.equal(await page.$$eval(`${welcome} ol li`, (items) => items.length), 3);
+      assert.deepEqual(
+        await page.$$eval(`${welcome} ol li h3`, (items) => items.map((h) => h.textContent.trim())),
+        ['Pick', 'Preview', 'Copy or save'],
+      );
       assert.equal(await page.$$eval('main [role="tabpanel"]:not([hidden])', (panels) => panels.length), 0);
       const header = await page.evaluate(() => ({
         h1: document.querySelector('h1')?.textContent.trim() ?? '',
@@ -2026,6 +2030,34 @@ describe('first-visit landing', () => {
       assert.equal(header.actions.some((t) => t === 'Create palette' || t === 'Surprise me'), false);
       assert.equal(header.h1.includes('1933 · 348 palettes'), false);
       assert.equal(await page.evaluate(() => localStorage.getItem('wada-lab:v1:landing-seen')), null);
+
+      const heading = await page.evaluate(() => {
+        const root = getComputedStyle(document.documentElement);
+        return {
+          size: getComputedStyle(document.querySelector('section[aria-label="Welcome"] h2')).fontSize,
+          displayLg: root.getPropertyValue('--text-display-lg').trim(),
+          headlineMd: root.getPropertyValue('--text-headline-md').trim(),
+        };
+      });
+      assert.equal(heading.size, heading.displayLg, 'the welcome heading uses the display-lg type token');
+      assert.ok(parseFloat(heading.size) > parseFloat(heading.headlineMd), 'the welcome heading is larger than headline-md');
+      assert.deepEqual(
+        await page.$$eval(`${welcome} ol li > span[aria-hidden="true"]`, (items) => items.map((item) => item.textContent.trim())),
+        ['1', '2', '3'],
+        'the three steps are numbered 1 to 3',
+      );
+      const stepBoxes = await page.$$eval(`${welcome} ol li`, (items) => items.map((item) => {
+        const cs = getComputedStyle(item);
+        return { bg: cs.backgroundColor, border: cs.borderTopWidth, radius: cs.borderRadius };
+      }));
+      assert.ok(
+        stepBoxes.every((box) => box.bg === 'rgba(0, 0, 0, 0)' && box.border === '0px' && box.radius === '0px'),
+        'the steps have no card boxes',
+      );
+      assert.match(
+        await page.$eval(`${welcome} ol li:last-child`, (li) => li.textContent),
+        /Copy a hex or export code; save palettes and mixes\./,
+      );
     }));
 
   it('skips the landing on a shared link', () =>
@@ -2069,5 +2101,138 @@ describe('first-visit landing', () => {
 
       await page.goto(app.url, { waitUntil: 'networkidle0' });
       assert.equal(await page.$(welcome), null, 'a returning visit skips the landing');
+    }));
+
+  it('shows a real featured palette, pulls another on demand and opens it without changing the route', () =>
+    withPage({}, async (page) => {
+      const featured = `${welcome} article[aria-label^="Featured palette"]`;
+      const readFeatured = () =>
+        page.evaluate((selector) => {
+          const card = document.querySelector(selector);
+          return {
+            number: card.querySelector('.font-mono').textContent.trim(),
+            names: card.querySelector('p.font-body').textContent.trim(),
+            bands: [...card.querySelectorAll('button[aria-label^="Copy "]')].map((band) => ({
+              label: band.getAttribute('aria-label'),
+              hex: band.style.backgroundColor,
+            })),
+          };
+        }, featured);
+
+      const first = await readFeatured();
+      assert.equal(first.number, '#313', 'first load shows a lively Wada palette');
+      assert.deepEqual(first.names.split(' · '), ['Carmine', 'Yellow', 'Diamine Green', 'Black'], 'vivid, contrasting hues');
+      const badge = await page.$eval(`${featured} .font-label`, (el) => el.textContent.trim());
+      const contrast = /^Great for text · (\d+\.\d):1$/.exec(badge);
+      assert.ok(contrast, `the featured palette is AAA contrast (${badge})`);
+      assert.ok(Number(contrast[1]) >= 7, 'the featured palette has strong contrast');
+      assert.ok(first.bands.length >= 2, 'the featured palette shows real colour bands');
+      for (const band of first.bands) {
+        assert.match(band.label, /^Copy .+ #[0-9a-f]{6}$/i);
+        assert.match(band.hex, /^rgb\(/);
+        const name = band.label.replace(/^Copy /, '').replace(/ #[0-9a-f]{6}$/i, '');
+        assert.ok(first.names.includes(name), `the ink name "${name}" is shown on the proof card`);
+      }
+
+      await installAnimationLog(page);
+      await pressButton(page, 'Pull another');
+      const pulled = await readFeatured();
+      assert.notEqual(pulled.number, first.number, 'Pull another changes the palette');
+      assert.notEqual(pulled.names, first.names);
+      const wipes = (await motionLog(page)).filter((entry) => entry.keyframes?.some((frame) => 'clipPath' in frame));
+      assert.equal(wipes.length, 1, 'one short print-like wipe');
+      assert.equal(wipes[0].timing.duration, 200);
+      await settle(600);
+      assert.deepEqual(await readFeatured(), pulled, 'no auto-rotation');
+
+      await page.keyboard.press('Enter');
+      const keyed = await readFeatured();
+      assert.notEqual(keyed.number, pulled.number, 'keyboard activation also pulls a palette');
+      assert.equal((await motionLog(page)).filter((entry) => 'clipPath' in (entry.keyframes?.[0] ?? {})).length, 1, 'keyboard activation snaps without motion');
+
+      await pressButton(page, 'Open palette');
+      await page.waitForSelector('dialog[open]');
+      assert.equal(await page.$eval('#plate-dialog-title', (h) => h.textContent.trim()), `Palette ${keyed.number}`);
+      assert.ok(await page.$(welcome), 'the welcome page stays behind the dialog');
+      assert.equal(await page.evaluate(() => window.location.hash), '', 'opening from the landing keeps the URL clean');
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !document.querySelector('dialog'), { timeout: 2000 });
+      assert.ok(await page.$(welcome));
+      assert.equal(await page.evaluate(() => window.location.hash), '');
+    }));
+
+  it('shows the featured outline only on hover or keyboard focus', () =>
+    withPage({}, async (page) => {
+      const featured = `${welcome} article[aria-label^="Featured palette"]`;
+      const outline = () => page.$eval(featured, (el) => {
+        const cs = getComputedStyle(el);
+        return { style: cs.outlineStyle, color: cs.outlineColor };
+      });
+      assert.equal((await outline()).style, 'none', 'no bright outline on first load');
+
+      await pressButton(page, 'Pull another');
+      await page.mouse.move(2, 2);
+      await settle(60);
+      assert.equal((await outline()).style, 'none', 'a mouse click does not leave the outline on the card');
+
+      const box = await (await page.$(featured)).boundingBox();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await settle(60);
+      assert.equal((await outline()).style, 'solid', 'hover shows the outline');
+      assert.equal((await outline()).color, 'rgb(0, 81, 87)', 'hover uses the primary outline colour');
+
+      await page.mouse.move(2, 2);
+      await page.reload({ waitUntil: 'networkidle0' });
+      let reached = false;
+      for (let i = 0; i < 12 && !reached; i++) {
+        await page.keyboard.press('Tab');
+        reached = await page.evaluate((selector) => Boolean(document.activeElement?.closest(selector)), featured);
+      }
+      assert.equal(reached, true, 'tabbing reaches a control inside the featured palette');
+      assert.equal((await outline()).style, 'solid', 'keyboard focus shows the outline');
+      assert.equal((await outline()).color, 'rgb(0, 81, 87)', 'keyboard focus uses the primary outline colour');
+    }));
+
+  it('keeps all three path cards near the first screen at 320px with names and hover flair', () =>
+    withPage({ width: 320, height: 844 }, async (page) => {
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth) <= 1, 'no sideways scrolling');
+      const unnamed = await page.evaluate(() =>
+        [...document.querySelectorAll('button')]
+          .filter((button) => button.offsetParent !== null)
+          .filter((button) => !(button.getAttribute('aria-label') || button.textContent.trim())).length);
+      assert.equal(unnamed, 0, 'every landing button has a name');
+
+      const tops = await page.$$eval('[data-landing-paths] article', (cards) => cards.map((card) => card.getBoundingClientRect().top));
+      assert.equal(tops.length, 3);
+      assert.ok(tops[0] < 844 && tops[2] < 964, `the three path cards sit near the first screen (${tops.join(', ')})`);
+      const bands = await page.$$eval('[data-landing-paths] article .wada-swatch-tile', (tiles) => tiles.map((tile) => tile.style.backgroundColor));
+      assert.ok(bands.length >= 8 && bands.every((hex) => /^rgb\(/.test(hex)), 'each path card has real Wada colour bands');
+
+      const card = await page.$('[data-landing-paths] article');
+      const box = await card.boundingBox();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await settle(360);
+      assert.notEqual(await page.$eval('[data-landing-paths] article', (el) => getComputedStyle(el).transform), 'none', 'path cards reuse the palette card hover lift');
+    }));
+
+  it('aligns the footer with main and respects reduced motion on the welcome page', () =>
+    withPage({}, async (page) => {
+      const bounds = await page.evaluate(() => {
+        const main = document.querySelector('main').getBoundingClientRect();
+        const footer = document.querySelector('footer > div').getBoundingClientRect();
+        return { main: { left: main.left, right: main.right }, footer: { left: footer.left, right: footer.right } };
+      });
+      assert.ok(Math.abs(bounds.main.left - bounds.footer.left) <= 1 && Math.abs(bounds.main.right - bounds.footer.right) <= 1, 'footer content aligns with main');
+
+      await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+      await page.reload({ waitUntil: 'networkidle0' });
+      await installAnimationLog(page);
+      await pressButton(page, 'Pull another');
+      assert.equal((await motionLog(page)).length, 0, 'reduced motion swaps the palette without WAAPI');
+      const featured = `${welcome} article[aria-label^="Featured palette"]`;
+      const box = await (await page.$(featured)).boundingBox();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await settle(60);
+      assert.equal(await page.$eval(featured, (el) => getComputedStyle(el).transform), 'none', 'no hover lift under reduced motion');
     }));
 });

@@ -6,6 +6,7 @@ import DetailDialog from './components/DetailDialog';
 import Filters from './components/Filters';
 import Grid from './components/Grid';
 import { Hint } from './components/Hint';
+import Landing from './components/Landing';
 import { Icon } from './components/Icon';
 import SavedDesk, { savedKey } from './components/SavedDesk';
 import WheelStudio from './components/WheelStudio';
@@ -618,42 +619,7 @@ export default function App() {
       </header>
 
       <main className="max-w-[1440px] w-full mx-auto px-gutter-md sm:px-page-margin py-gutter-lg">
-        {landing && (
-          <section className="flex flex-col gap-gutter-lg" aria-label="Welcome">
-            <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Welcome to Wada Lab</h2>
-            <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-3xl">
-              Wada's 1933 book holds 348 palettes and 159 inks. Pick a path to start, or open a shared link anytime.
-            </p>
-            <div className="flex flex-wrap items-center gap-gutter-sm">
-              <button
-                type="button"
-                onClick={() => choosePath('browse')}
-                className={`${actionClass} bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface`}
-              >
-                Browse palettes
-              </button>
-              <button
-                type="button"
-                onClick={() => choosePath('match')}
-                className={`${actionClass} bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface`}
-              >
-                Match a colour
-              </button>
-              <button
-                type="button"
-                onClick={() => choosePath('custom')}
-                className={`${actionClass} bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface`}
-              >
-                Make my own
-              </button>
-            </div>
-            <ol className="flex flex-wrap gap-gutter-md font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              <li className="max-w-3xl">1. Choose a path: browse the book, match a colour, or make your own mix.</li>
-              <li className="max-w-3xl">2. Narrow the view with filters and the wheel.</li>
-              <li className="max-w-3xl">3. Open a palette to see its colours, roles and contrast.</li>
-            </ol>
-          </section>
-        )}
+        {landing && <Landing onChoosePath={choosePath} onOpenPalette={openCombo} />}
         <div id="panel-combinations" role="tabpanel" aria-labelledby="tab-combinations" hidden={landing || tab !== 'combinations'}>
           <WheelStudio onShowCombos={showWheelCombos} onMakeCustom={makeCustom} builderPick={builderPick} activeQuery={filters.query} initiallyExpanded={startExpanded} />
           <div className="grid grid-cols-1 lg:grid-cols-[272px_1fr] gap-gutter-lg items-start">
@@ -776,12 +742,14 @@ export default function App() {
         />
       )}
 
-      <footer className="mt-gutter-xl flex flex-wrap justify-between gap-gutter-md px-gutter-md sm:px-page-margin py-gutter-lg border-t border-light-outline-variant dark:border-dark-outline-variant font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-        <p className="max-w-3xl">
-          Data from <em>A Dictionary of Color Combinations</em> by Sanzo Wada. Screen colours are approximations of
-          printed ink. Collection names describe the colours; they are not titles from the book.
-        </p>
-        <p aria-live="polite">{linkCopied ? 'Link copied' : ''}</p>
+      <footer className="mt-gutter-xl border-t border-light-outline-variant dark:border-dark-outline-variant font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+        <div className="max-w-[1440px] w-full mx-auto px-gutter-md sm:px-page-margin py-gutter-lg flex flex-wrap justify-between gap-gutter-md">
+          <p className="max-w-3xl">
+            Data from <em>A Dictionary of Color Combinations</em> by Sanzo Wada. Screen colours are approximations of
+            printed ink. Collection names describe the colours; they are not titles from the book.
+          </p>
+          <p aria-live="polite">{linkCopied ? 'Link copied' : ''}</p>
+        </div>
       </footer>
     </div>
   );
