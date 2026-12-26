@@ -66,7 +66,7 @@ const selectPaletteSection = (page, label) =>
 
 describe('loading and safety', () => {
   it('shows all 348 plates with no console problems', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       assert.equal(await cardCount(page), 348);
       assert.equal(await shownCount(page), 348);
       assert.equal(await page.$eval('section[aria-label="Combinations"] p[aria-live="polite"]', (p) => p.textContent.trim()), 'Showing 348 of 348 palettes');
@@ -74,7 +74,7 @@ describe('loading and safety', () => {
     }));
 
   it('makes no request to any other site, and ships a Content-Security-Policy', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       const own = new URL(app.url).origin;
       const foreign = page.requests.filter((url) => !url.startsWith(own) && !url.startsWith('data:') && !url.startsWith('blob:'));
       assert.deepEqual(foreign, []);
@@ -86,7 +86,7 @@ describe('loading and safety', () => {
 
 describe('filters and search', () => {
   it('combines filters by the rules in section 4.9', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       await pressButton(page, 'Great for text', { pressed: true });
       assert.equal(await shownCount(page), 60);
       await pressButton(page, 'Good for text', { pressed: true });
@@ -109,7 +109,7 @@ describe('filters and search', () => {
     }));
 
   it('keeps opposite tone tags exclusive and intersects the rest', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       await openMoreFilters(page);
       await pressButton(page, 'Warm', { pressed: true });
       const warm = await shownCount(page);
@@ -123,7 +123,7 @@ describe('filters and search', () => {
     }));
 
   it('keeps secondary filters behind More filters and shows them when needed', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       const moreButton = 'aside[aria-label="Filters"] button[aria-controls="more-filters"]';
       assert.equal(await page.$eval(moreButton, (b) => b.getAttribute('aria-expanded')), 'false');
       assert.deepEqual(
@@ -148,7 +148,7 @@ describe('filters and search', () => {
     }));
 
   it('reads a search as a plate number, a hex part or a colour name', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       const search = 'input[type="search"]';
       for (const query of ['14', '014', '#014']) {
         await typeInto(page, search, query);
@@ -174,7 +174,7 @@ describe('filters and search', () => {
 
 describe('the plate dialog', () => {
   it('opens centred, moves, resizes, and closes the right ways', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       await openFirstPlate(page);
       let rect = await dialogRect(page);
       assert.ok(Math.abs(rect.x + rect.w / 2 - 720) <= 3 && Math.abs(rect.y + rect.h / 2 - 450) <= 3, `centred, got ${JSON.stringify(rect)}`);
@@ -215,14 +215,14 @@ describe('the plate dialog', () => {
     }));
 
   it('fits a phone screen', () =>
-    withPage({ width: 390, height: 844 }, async (page) => {
+    withPage({ width: 390, height: 844, path: '#tab=combinations' }, async (page) => {
       await openFirstPlate(page);
       const rect = await dialogRect(page);
       assert.ok(rect.x >= 0 && rect.x + rect.w <= 390 && rect.y >= 0 && rect.y + rect.h <= 844, JSON.stringify(rect));
     }));
 
   it('keeps a plate opened from a lower card centred, without a mid-animation jump, and still drags and resizes', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       await page.evaluate(() => document.querySelector('article[data-combo-id="39"]').scrollIntoView({ block: 'end' }));
       await settle(80);
       const lower = await page.$eval('article[data-combo-id="39"]', (card) => {
@@ -287,7 +287,7 @@ describe('the plate dialog', () => {
     }));
 
   it('reserves the scrollbar gutter so the page does not shift when a plate opens', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       const readLayout = () => page.evaluate(() => {
         const main = document.querySelector('main').getBoundingClientRect();
         return {
@@ -316,7 +316,7 @@ describe('the plate dialog', () => {
     }));
 
   it('has one title, labelled properly, and no duplicate ids on the page', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       await openFirstPlate(page);
       const result = await page.evaluate(() => {
         const dialog = document.querySelector('dialog');
@@ -331,7 +331,7 @@ describe('the plate dialog', () => {
 
 describe('palette sections', () => {
   it('groups the palette window into Colours, Preview, Readability and Export', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       await openFirstPlate(page);
       const group = 'dialog [role="group"][aria-label="Palette sections"]';
       assert.deepEqual(
@@ -359,7 +359,7 @@ describe('palette sections', () => {
 
 describe('exports', () => {
   it('gives light and dark different tokens in CSS, Tailwind and JSON', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       await openFirstPlate(page);
       await pressButton(page, 'Export tokens', { within: 'dialog' });
       assert.equal(
@@ -436,7 +436,7 @@ describe('share links and themes', () => {
     }));
 
   it('switches theme from the button, remembers it, and the current theme is on the button', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       const label = () => page.$eval('button[aria-label*="Paper and Ink"]', (b) => b.textContent.trim());
       assert.equal(await label(), 'Paper');
       await page.click('button[aria-label*="Paper and Ink"]');
@@ -452,7 +452,7 @@ describe('share links and themes', () => {
 
 describe('saved plates', () => {
   it('saves a plate, keeps it after a reload, and survives corrupted storage', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       await openFirstPlate(page);
       await pressButton(page, 'Save', { within: 'dialog' });
       await page.keyboard.press('Escape');
@@ -471,7 +471,7 @@ describe('saved plates', () => {
 
 describe('colour wheel', () => {
   it('starts collapsed with a clear way to open the finder', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       const section = 'section[aria-label="Colour wheel studio"]';
       const expand = '[data-wheel-expand]';
       assert.equal(await page.$(`${section} canvas`), null, 'the wheel stays out of the way at first');
@@ -488,7 +488,7 @@ describe('colour wheel', () => {
     }));
 
   it('finds the closest ink, filters the grid and can be reset', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       await expandWheel(page);
       const box = await page.$eval('section[aria-label="Colour wheel studio"] canvas', (c) => {
         const r = c.getBoundingClientRect();
@@ -514,7 +514,7 @@ describe('colour wheel', () => {
     }));
 
   it('says nothing is close for a vivid blue or violet', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       await expandWheel(page);
       await typeInto(page, 'input[aria-label="Enter a hex colour"]', '#6f42c1');
       await page.keyboard.press('Enter');
@@ -524,7 +524,7 @@ describe('colour wheel', () => {
     }));
 
   it('keeps the wheel drawn after collapsing and expanding', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       await expandWheel(page);
       const canvasSelector = 'section[aria-label="Colour wheel studio"] canvas';
       const centreAlpha = () => page.$eval(canvasSelector, (c) => c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data[3]);
@@ -538,7 +538,7 @@ describe('colour wheel', () => {
     }));
 
   it('shows and uses a typed hex exactly, and the wheel or Tone changes it again', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       await expandWheel(page);
       const hexField = 'input[aria-label="Enter a hex colour"]';
       const hexValue = () => page.$eval(hexField, (i) => i.value);
@@ -569,7 +569,7 @@ describe('colour wheel', () => {
     }));
 
   it('makes both Filter palettes buttons look different on and off with aria-pressed', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       await expandWheel(page);
       const look = () => page.evaluate(() => {
         const button = [...document.querySelectorAll('section[aria-label="Colour wheel studio"] button')].find((b) => b.textContent.trim() === 'Filter palettes');
@@ -652,7 +652,7 @@ describe('custom builder', () => {
 
 describe('keyboard and accessibility', () => {
   it('moves between tabs with the arrow keys', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       await page.focus('[role="tab"][aria-selected="true"]');
       await page.keyboard.press('ArrowRight');
       await settle(200);
@@ -663,7 +663,7 @@ describe('keyboard and accessibility', () => {
     }));
 
   it('gives a card one "Open palette" stop and never nests a button in a button', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       const nested = await page.$$eval('button button, [role="button"] button, article[role="button"]', (n) => n.length);
       assert.equal(nested, 0);
       const stops = await page.$eval('article', (a) => [...a.querySelectorAll('button')].map((b) => b.textContent.trim() || b.getAttribute('aria-label')));
@@ -671,7 +671,7 @@ describe('keyboard and accessibility', () => {
     }));
 
   it('gives every button and field a name, on every tab', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       for (const tab of ['Combinations', 'Colours', 'Saved & Export', 'Custom Builder']) {
         await pressButton(page, tab);
         await settle(300);
@@ -691,7 +691,7 @@ describe('keyboard and accessibility', () => {
 
 describe('motion', () => {
   it('handles rapid tab switching without stacking panels or stranding the tab indicator', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       const readTabs = () =>
         page.evaluate(() => {
           const active = document.querySelector('[role="tab"][aria-selected="true"]');
@@ -744,7 +744,7 @@ describe('motion', () => {
     }));
 
   it('handles rapid plate opens and closes, including all three close paths and opening another plate mid-close', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       await page.evaluate(() => document.querySelector('article[data-combo-id="2"]').scrollIntoView({ block: 'center' }));
       await settle(50);
       const card2 = await page.$eval('article[data-combo-id="2"]', (card) => {
@@ -821,7 +821,7 @@ describe('motion', () => {
     }));
 
   it('settles only cards near the viewport after a filter change, and never while typing a search', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       await installAnimationLog(page);
       const articleAnimations = async () => (await motionLog(page)).filter((entry) => entry.tag === 'ARTICLE');
 
@@ -845,7 +845,7 @@ describe('motion', () => {
     }));
 
   it('fades the backdrop in step with the plate and reveals its colour bands 40ms apart', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       await installAnimationLog(page);
       await page.click('article ::-p-text(Open palette)');
       await page.waitForSelector('dialog[open]');
@@ -925,7 +925,7 @@ describe('motion', () => {
     }));
 
   it('scales buttons to 0.98 on press and stamps the bookmark only when saving', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       await installAnimationLog(page);
       const themeSelector = 'button[aria-label="Switch between Paper and Ink theme"]';
       const center = await page.$eval(themeSelector, (button) => {
@@ -972,7 +972,7 @@ describe('motion', () => {
     }));
 
   it('honours prefers-reduced-motion with opacity-only fades and no travel', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
       await page.reload({ waitUntil: 'networkidle0' });
       assert.equal(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches), true);
@@ -1116,7 +1116,7 @@ describe('motion', () => {
     }));
 
   it('switches tabs instantly from the keyboard and moves focus with the wheel toggle', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       const readTab = () =>
         page.evaluate(() => {
           const active = document.querySelector('[role="tab"][aria-selected="true"]');
@@ -1218,7 +1218,7 @@ describe('motion', () => {
     }));
 
   it('reveals the new theme with a circular View Transition, cleans up, and accepts clicks right after', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       const themeSel = 'button[aria-label="Switch between Paper and Ink theme"]';
       const origin = await page.$eval(themeSel, (button) => {
         const r = button.getBoundingClientRect();
@@ -1351,7 +1351,7 @@ describe('motion', () => {
     }));
 
   it('moves focus with a plate opened mid-close and closes deep links from the centre', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       await page.evaluate(() => document.querySelector('article[data-combo-id="2"]').scrollIntoView({ block: 'center' }));
       await settle(50);
       const card2 = await page.$eval('article[data-combo-id="2"]', (card) => {
@@ -1407,7 +1407,7 @@ describe('motion', () => {
     }));
 
   it('keeps brief drags and resizes continuous without snapping or closing the plate', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       const pauseOpen = () => page.evaluate(() => {
         const dialog = document.querySelector('dialog');
         for (const animation of dialog.getAnimations()) {
@@ -1503,7 +1503,7 @@ describe('motion', () => {
     }));
 
   it('lifts and tilts cards on fine pointers with a soft spring and stretches hovered bands', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       const readStyles = () =>
         page.evaluate(() => {
           const card = document.querySelector('article[data-combo-id="1"]');
@@ -1554,7 +1554,7 @@ describe('motion', () => {
     }));
 
   it('switches off the card hover lift and band stretch for reduced motion', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
       await page.reload({ waitUntil: 'networkidle0' });
       const points = await page.evaluate(() => {
@@ -1580,7 +1580,7 @@ describe('motion', () => {
 
 describe('layout and type', () => {
   it('has no sideways scrolling on a phone, on any tab', () =>
-    withPage({ width: 390, height: 844 }, async (page) => {
+    withPage({ width: 390, height: 844, path: '#tab=combinations' }, async (page) => {
       for (const tab of ['Combinations', 'Colours', 'Saved & Export', 'Custom Builder']) {
         await pressButton(page, tab);
         await settle(300);
@@ -1590,7 +1590,7 @@ describe('layout and type', () => {
     }));
 
   it('keeps only a single-row tab bar sticky on small screens, with the three actions on one row', () =>
-    withPage({ width: 390, height: 844 }, async (page) => {
+    withPage({ width: 390, height: 844, path: '#tab=combinations' }, async (page) => {
       const readHeader = () => page.evaluate(() => {
         const box = (el) => {
           const r = el.getBoundingClientRect();
@@ -1657,7 +1657,7 @@ describe('layout and type', () => {
     }));
 
   it('has no sideways scrolling at 320px with a 32px root font size, including the header badges', () =>
-    withPage({ width: 320, height: 844 }, async (page) => {
+    withPage({ width: 320, height: 844, path: '#tab=combinations' }, async (page) => {
       await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
       await settle(120);
       for (const tab of ['Combinations', 'Colours', 'Saved & Export', 'Custom Builder']) {
@@ -1682,7 +1682,7 @@ describe('layout and type', () => {
     }));
 
   it('keeps the full header sticky on desktop', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       const readHeader = () => page.evaluate(() => {
         const box = (el) => {
           const r = el.getBoundingClientRect();
@@ -1715,7 +1715,7 @@ describe('layout and type', () => {
     }));
 
   it('gives every element the type size its own class asks for (no stylesheet overriding the scale)', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       await openFirstPlate(page);
       const wrong = await page.evaluate(() => {
         const root = getComputedStyle(document.documentElement);
@@ -1736,7 +1736,7 @@ describe('layout and type', () => {
     }));
 
   it('uses only the four design fonts and nothing smaller than 12px', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       await openFirstPlate(page);
       const offenders = await page.evaluate(() => {
         const allowed = ['Spline Sans', 'Syne', 'Space Mono', 'Edu VIC WA NT Hand'];
@@ -1755,7 +1755,7 @@ describe('layout and type', () => {
     }));
 
   it('shows a quiet by mdcue credit beside the 1933 badge, including on phones', () =>
-    withPage({ width: 390, height: 844 }, async (page) => {
+    withPage({ width: 390, height: 844, path: '#tab=combinations' }, async (page) => {
       const readCredit = () =>
         page.evaluate(() => {
           const link = [...document.querySelectorAll('a')].find((a) => a.textContent.trim() === 'by mdcue');
@@ -1882,7 +1882,7 @@ describe('hint tooltips', () => {
   });
 
   it('opens on hover after about 150ms, stays on the tooltip, and closes on leave', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       const trigger = await page.$('button[aria-label="About filters"]');
       const box = await trigger.boundingBox();
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -1902,7 +1902,7 @@ describe('hint tooltips', () => {
     }));
 
   it('opens on keyboard focus and Escape closes it without closing the palette dialog', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       await openFirstPlate(page);
       assert.ok(await page.$('dialog[open]'), 'the palette dialog is open');
       await selectPaletteSection(page, 'Preview');
@@ -1922,7 +1922,7 @@ describe('hint tooltips', () => {
     }));
 
   it('opens and closes on tap, and stays fully on screen at 320px', () =>
-    withPage({ width: 320, height: 844 }, async (page) => {
+    withPage({ width: 320, height: 844, path: '#tab=combinations' }, async (page) => {
       await page.setViewport({ width: 320, height: 844, hasTouch: true, isMobile: true });
       await expandWheel(page);
       const trigger = await page.$('button[aria-label="About the colour wheel"]');
@@ -1940,7 +1940,7 @@ describe('hint tooltips', () => {
     }));
 
   it('is instant under reduced motion and is never nested inside a button or tab', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
       const nested = await page.evaluate(() =>
         [...document.querySelectorAll('button[aria-expanded]')].filter((b) => b.parentElement.closest('button, [role="tab"]')).length);
@@ -1952,7 +1952,7 @@ describe('hint tooltips', () => {
     }));
 
   it('places the four tab hints beside their page headings, outside the tab bar', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       assert.equal(await page.$$eval('[role="tablist"] button[aria-expanded]', (els) => els.length), 0, 'no hints in the tab bar');
       const beside = (page, label, selector, pattern) => page.evaluate((label, selector, pattern) => {
         const hint = document.querySelector(`button[aria-label="${label}"]`);
@@ -1980,7 +1980,7 @@ describe('hint tooltips', () => {
     }));
 
   it('uses the updated ΔE, live specimen and export copy', () =>
-    withPage({}, async (page) => {
+    withPage({ path: '#tab=combinations' }, async (page) => {
       const focusedText = async (selector) => {
         const trigger = await page.$(selector);
         await trigger.focus();
@@ -1994,5 +1994,80 @@ describe('hint tooltips', () => {
       assert.equal(await focusedText('dialog button[aria-label="About the live specimen"]'), 'A sample screen using this palette, so you can see whether it is comfortable to read. The button label may use black or white to stay readable.');
       await selectPaletteSection(page, 'Export');
       assert.equal(await focusedText('dialog button[aria-label="About export"]'), 'Copy these colours as CSS, Tailwind or JSON to use in your own project. Your role changes are included.');
+    }));
+});
+
+describe('first-visit landing', () => {
+  const welcome = 'section[aria-label="Welcome"]';
+  const logo = 'h1 button[aria-label="Back to the welcome page"]';
+
+  it('shows three paths, a three-step guide and only the logo, credit and theme in the header', () =>
+    withPage({}, async (page) => {
+      assert.ok(await page.$(welcome));
+      assert.deepEqual(
+        await page.$$eval(`${welcome} div button`, (buttons) => buttons.map((b) => b.textContent.trim())),
+        ['Browse palettes', 'Match a colour', 'Make my own'],
+      );
+      assert.equal(await page.$$eval(`${welcome} ol li`, (items) => items.length), 3);
+      assert.equal(await page.$$eval('main [role="tabpanel"]:not([hidden])', (panels) => panels.length), 0);
+      const header = await page.evaluate(() => ({
+        h1: document.querySelector('h1')?.textContent.trim() ?? '',
+        credit: [...document.querySelectorAll('header a')].map((a) => a.textContent.trim()),
+        theme: Boolean(document.querySelector('header button[aria-label="Switch between Paper and Ink theme"]')),
+        search: Boolean(document.querySelector('header input[type="search"]')),
+        tabs: document.querySelectorAll('header [role="tablist"]').length,
+        actions: [...document.querySelectorAll('header button')].map((b) => b.textContent.trim()),
+      }));
+      assert.match(header.h1, /wada\s*Lab/i);
+      assert.deepEqual(header.credit, ['by mdcue']);
+      assert.equal(header.theme, true);
+      assert.equal(header.search, false);
+      assert.equal(header.tabs, 0);
+      assert.equal(header.actions.some((t) => t === 'Create palette' || t === 'Surprise me'), false);
+      assert.equal(header.h1.includes('1933 · 348 palettes'), false);
+      assert.equal(await page.evaluate(() => localStorage.getItem('wada-lab:v1:landing-seen')), null);
+    }));
+
+  it('skips the landing on a shared link', () =>
+    withPage({ path: '#plate=14&mode=dark' }, async (page) => {
+      assert.equal(await page.$(welcome), null);
+      assert.ok(await page.$('dialog[open]'), 'the shared palette opens');
+      assert.ok(await page.$('header input[type="search"]'));
+      assert.ok(await page.$('header [role="tablist"]'));
+    }));
+
+  it('reopens the landing from the logo', () =>
+    withPage({ path: '#tab=combinations' }, async (page) => {
+      assert.equal(await page.$(welcome), null);
+      await page.click(logo);
+      await settle(160);
+      assert.ok(await page.$(welcome));
+      assert.equal(await page.$('header [role="tablist"]'), null);
+      assert.equal(await page.$('header input[type="search"]'), null);
+    }));
+
+  it('takes all three paths and remembers the visit', () =>
+    withPage({}, async (page) => {
+      await pressButton(page, 'Match a colour');
+      assert.equal(await page.$(welcome), null);
+      assert.equal(await page.$eval('#tab-combinations', (b) => b.getAttribute('aria-selected')), 'true');
+      assert.equal(await page.$eval('[data-wheel-collapse]', (b) => b.getAttribute('aria-expanded')), 'true');
+      assert.ok(await page.$('section[aria-label="Colour wheel studio"] canvas'));
+      assert.equal(await page.evaluate(() => localStorage.getItem('wada-lab:v1:landing-seen')), '1');
+
+      await page.click(logo);
+      await settle(160);
+      await pressButton(page, 'Browse palettes');
+      assert.equal(await page.$eval('#tab-combinations', (b) => b.getAttribute('aria-selected')), 'true');
+      assert.equal(await page.$eval('[data-wheel-expand]', (b) => b.getAttribute('aria-expanded')), 'false');
+      assert.equal(await page.$('section[aria-label="Colour wheel studio"] canvas'), null);
+
+      await page.click(logo);
+      await settle(160);
+      await pressButton(page, 'Make my own');
+      assert.equal(await page.$eval('#tab-custom', (b) => b.getAttribute('aria-selected')), 'true');
+
+      await page.goto(app.url, { waitUntil: 'networkidle0' });
+      assert.equal(await page.$(welcome), null, 'a returning visit skips the landing');
     }));
 });

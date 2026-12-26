@@ -67,11 +67,13 @@ export default function WheelStudio({
   onMakeCustom,
   builderPick,
   activeQuery,
+  initiallyExpanded = false,
 }: {
   onShowCombos: (name: string) => void;
   activeQuery: string;
   onMakeCustom: (hex: string) => void;
   builderPick: string | null;
+  initiallyExpanded?: boolean;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
@@ -83,7 +85,7 @@ export default function WheelStudio({
   const [pick, setPick] = useState<Pick>({ hue: 188, sat: 78, tone: 48 });
   const [typedHex, setTypedHex] = useState<string | null>(null);
   const [hexInput, setHexInput] = useState('#0093a5');
-  const [collapsed, setCollapsed] = useState(true);
+  const [collapsed, setCollapsed] = useState(!initiallyExpanded);
   const [announcement, setAnnouncement] = useState('');
 
   const wheelHex = useMemo(() => rgbToHex(hslToRgb(pick.hue, pick.sat, pick.tone)), [pick]);
@@ -121,6 +123,16 @@ export default function WheelStudio({
     }
     context.putImageData(image, 0, 0);
   }, [pick.tone, collapsed]);
+
+  // A landing path can switch the wheel open or closed after it has already mounted.
+  useEffect(() => {
+    if (collapsed === !initiallyExpanded) return;
+    const node = sectionRef.current;
+    if (node) {
+      pendingHeight.current = !prefersReducedMotion() ? node.getBoundingClientRect().height : null;
+    }
+    setCollapsed(!initiallyExpanded);
+  }, [initiallyExpanded]);
 
   const changeCollapsed = (next: boolean) => {
     const node = sectionRef.current;
