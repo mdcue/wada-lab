@@ -204,7 +204,7 @@ describe('the plate dialog', () => {
       assert.ok(await page.$('dialog[open]'), 'still open after resizing');
       // a click on the dimmed backdrop closes it (the dialog was moved to the top-left corner)
       await page.mouse.click(1400, 860);
-      await settle(360);
+      await page.waitForSelector('dialog', { hidden: true, timeout: 2000 }).catch(() => {});
       assert.equal(await page.$('dialog'), null, 'backdrop click closes');
       // Escape closes and focus goes back to the plate that was opened
       await openFirstPlate(page);
