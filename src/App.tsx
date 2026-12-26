@@ -28,6 +28,24 @@ import { motionDuration, motionEasing, prefersReducedMotion, type MotionOrigin }
 import { loadSaved, SAVED_KEY, saveSaved, type SavedItem } from './lib/saved';
 import { parseSearch } from './lib/search';
 
+const LANDING_KEY = 'wada-lab:v1:landing-seen';
+
+function landingSeen() {
+  try {
+    return localStorage.getItem(LANDING_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markLandingSeen() {
+  try {
+    localStorage.setItem(LANDING_KEY, '1');
+  } catch {
+    // Storage can be blocked; the landing still closes for this session.
+  }
+}
+
 const tabs: Array<{ id: Tab; label: string }> = [
   { id: 'combinations', label: 'Combinations' },
   { id: 'colours', label: 'Colours' },
@@ -78,6 +96,8 @@ function Placeholder({ title, text }: { title: string; text: string }) {
 
 export default function App() {
   const initial = parseHash(window.location.hash);
+  const [landing, setLanding] = useState(() => !window.location.hash.replace(/^#/, '').trim() && !landingSeen());
+  const [startExpanded, setStartExpanded] = useState(false);
   const [tab, setTab] = useState<Tab>(initial.tab);
   const [dialogId, setDialogId] = useState<number | null>(initial.plate);
   const [chrome, setChrome] = useState<Theme>(() => initial.theme ?? readTheme());
@@ -224,17 +244,19 @@ export default function App() {
   }, [chrome]);
 
   useEffect(() => {
+    if (landing) return;
     const hash = buildHash({ tab, plate: dialogId, mode, theme: chrome });
     const current = window.location.hash.replace(/^#/, '');
     if (current !== hash.replace(/^#/, '')) {
       const base = `${window.location.pathname}${window.location.search}`;
       history.replaceState(null, '', `${base}${hash}`);
     }
-  }, [tab, dialogId, mode, chrome]);
+  }, [tab, dialogId, mode, chrome, landing]);
 
   useEffect(() => {
     const handle = () => {
       const next = parseHash(window.location.hash);
+      setLanding(false);
       setTab(next.tab);
       setDialogId(next.plate);
       setMode(next.mode);
@@ -323,8 +345,28 @@ export default function App() {
   ];
 
   const showTab = (next: Tab) => {
+    setStartExpanded(false);
     setTab(next);
     setDialogId(null);
+  };
+
+  const openLanding = () => {
+    setLanding(true);
+    setDialogId(null);
+  };
+
+  const choosePath = (path: 'browse' | 'match' | 'custom') => {
+    markLandingSeen();
+    setLanding(false);
+    if (path === 'custom') {
+      setBuilderSeed(null);
+      setBuilderPick(null);
+      showTab('custom');
+      return;
+    }
+    setFilters({ ...emptyFilters });
+    showTab('combinations');
+    setStartExpanded(path === 'match');
   };
 
   const activateTab = (index: number) => {
@@ -452,26 +494,46 @@ export default function App() {
     );
   };
 
+  const themeButton = (
+    <button
+      type="button"
+      onClick={(event) => toggleTheme(event)}
+      aria-label="Switch between Paper and Ink theme"
+      className="inline-flex items-center justify-center gap-gutter-xs whitespace-nowrap px-gutter-sm max-sm:px-gutter-xs py-gutter-sm min-h-10 rounded font-label text-label-lg bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface dark:hover:border-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary"
+    >
+      <Icon name="contrast" size={18} className="max-sm:hidden" />
+      <span className="font-label text-label-lg">{chrome === 'paper' ? 'Paper' : 'Ink'}</span>
+    </button>
+  );
+
   return (
     <div className="app wada-desk-bg min-h-screen">
       <header className="sticky top-0 z-30 max-sm:contents bg-light-surface-container-lowest dark:bg-dark-surface-container-low border-b border-light-outline-variant dark:border-dark-outline-variant">
         <div className="max-w-[1440px] mx-auto px-gutter-md sm:px-page-margin py-gutter-md max-sm:contents flex flex-wrap items-center justify-between gap-gutter-md">
           <div className="flex items-center gap-gutter-md lg:gap-gutter-lg max-sm:contents flex-wrap">
-            <div className="flex items-center gap-gutter-sm max-sm:bg-light-surface-container-lowest dark:max-sm:bg-dark-surface-container-low max-sm:px-gutter-md max-sm:pt-gutter-md max-sm:pb-gutter-sm">
-              <div className="flex items-center -space-x-[4px]" aria-hidden="true">
-                <span className="w-[16px] h-[20px] rounded-sm border border-light-on-surface dark:border-dark-on-surface bg-light-primary inline-block -rotate-6" />
-                <span className="w-[16px] h-[20px] rounded-sm border border-light-on-surface dark:border-dark-on-surface bg-light-secondary-container inline-block rotate-3" />
-                <span className="w-[16px] h-[20px] rounded-sm border border-light-on-surface dark:border-dark-on-surface bg-light-tertiary inline-block rotate-12" />
-              </div>
-              <div className="flex flex-wrap items-center gap-gutter-sm">
-                <h1 className="wada-brand-title font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-dark-on-surface">wada Lab</h1>
-                <div className="flex items-center gap-gutter-xs">
-                  <span className={badgeClass}>1933 · 348 palettes</span>
-                  <a href="https://github.com/mdcue" target="_blank" rel="noopener noreferrer" className={`${badgeClass} underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary`}>by mdcue</a>
-                </div>
+            <div className="flex items-center gap-gutter-sm flex-wrap max-sm:bg-light-surface-container-lowest dark:max-sm:bg-dark-surface-container-low max-sm:px-gutter-md max-sm:pt-gutter-md max-sm:pb-gutter-sm">
+              <h1 className="wada-brand-title font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-dark-on-surface">
+                <button
+                  type="button"
+                  onClick={openLanding}
+                  aria-label="Back to the welcome page"
+                  className="inline-flex items-center gap-gutter-sm rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary"
+                >
+                  <span className="flex items-center -space-x-[4px]" aria-hidden="true">
+                    <span className="w-[16px] h-[20px] rounded-sm border border-light-on-surface dark:border-dark-on-surface bg-light-primary inline-block -rotate-6" />
+                    <span className="w-[16px] h-[20px] rounded-sm border border-light-on-surface dark:border-dark-on-surface bg-light-secondary-container inline-block rotate-3" />
+                    <span className="w-[16px] h-[20px] rounded-sm border border-light-on-surface dark:border-dark-on-surface bg-light-tertiary inline-block rotate-12" />
+                  </span>
+                  <span>wada Lab</span>
+                </button>
+              </h1>
+              <div className="flex items-center gap-gutter-xs">
+                {!landing && <span className={badgeClass}>1933 · 348 palettes</span>}
+                <a href="https://github.com/mdcue" target="_blank" rel="noopener noreferrer" className={`${badgeClass} underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary`}>by mdcue</a>
               </div>
             </div>
 
+            {!landing && (
             <div ref={tabListRef} role="tablist" aria-label="Primary views" className="relative inline-flex flex-wrap items-center p-gutter-xs rounded-lg sm:rounded-full max-sm:sticky max-sm:top-0 max-sm:z-30 max-sm:flex max-sm:w-full max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:rounded-none max-sm:border-x-0 max-sm:border-t-0 max-sm:px-gutter-md max-sm:py-gutter-sm max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant gap-gutter-xs">
               <span ref={tabPillRef} aria-hidden="true" className="wada-tab-pill" data-ready="false" />
               {tabs.map((item, index) => (
@@ -495,9 +557,11 @@ export default function App() {
                 </button>
               ))}
             </div>
+            )}
           </div>
 
           <div className="flex items-center gap-gutter-sm flex-wrap w-full xl:w-auto max-sm:bg-light-surface-container-lowest dark:max-sm:bg-dark-surface-container-low max-sm:px-gutter-md max-sm:pb-gutter-md max-sm:pt-gutter-sm max-sm:border-b max-sm:border-light-outline-variant dark:max-sm:border-dark-outline-variant">
+            {!landing && (
             <form
               role="search"
               onSubmit={(event) => event.preventDefault()}
@@ -524,7 +588,9 @@ export default function App() {
                 <Icon name="search" size={20} />
               </button>
             </form>
+            )}
 
+            {!landing && (
             <button
               type="button"
               onClick={() => { setBuilderSeed(null); setBuilderPick(null); showTab('custom'); }}
@@ -533,7 +599,9 @@ export default function App() {
               <Icon name="addCircle" size={18} className="max-sm:hidden" />
               <span>Create palette</span>
             </button>
+            )}
 
+            {!landing && (
             <button
               type="button"
               onClick={surprise}
@@ -542,23 +610,52 @@ export default function App() {
               <Icon name="shuffle" size={18} className="max-sm:hidden" />
               <span>Surprise me</span>
             </button>
+            )}
 
-            <button
-              type="button"
-              onClick={(event) => toggleTheme(event)}
-              aria-label="Switch between Paper and Ink theme"
-              className="inline-flex items-center justify-center gap-gutter-xs whitespace-nowrap px-gutter-sm max-sm:px-gutter-xs py-gutter-sm min-h-10 rounded font-label text-label-lg bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-on-surface dark:hover:border-dark-on-surface hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary"
-            >
-              <Icon name="contrast" size={18} className="max-sm:hidden" />
-              <span className="font-label text-label-lg">{chrome === 'paper' ? 'Paper' : 'Ink'}</span>
-            </button>
+            {themeButton}
           </div>
         </div>
       </header>
 
       <main className="max-w-[1440px] w-full mx-auto px-gutter-md sm:px-page-margin py-gutter-lg">
-        <div id="panel-combinations" role="tabpanel" aria-labelledby="tab-combinations" hidden={tab !== 'combinations'}>
-          <WheelStudio onShowCombos={showWheelCombos} onMakeCustom={makeCustom} builderPick={builderPick} activeQuery={filters.query} />
+        {landing && (
+          <section className="flex flex-col gap-gutter-lg" aria-label="Welcome">
+            <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Welcome to Wada Lab</h2>
+            <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-3xl">
+              Wada's 1933 book holds 348 palettes and 159 inks. Pick a path to start, or open a shared link anytime.
+            </p>
+            <div className="flex flex-wrap items-center gap-gutter-sm">
+              <button
+                type="button"
+                onClick={() => choosePath('browse')}
+                className={`${actionClass} bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface`}
+              >
+                Browse palettes
+              </button>
+              <button
+                type="button"
+                onClick={() => choosePath('match')}
+                className={`${actionClass} bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface`}
+              >
+                Match a colour
+              </button>
+              <button
+                type="button"
+                onClick={() => choosePath('custom')}
+                className={`${actionClass} bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface`}
+              >
+                Make my own
+              </button>
+            </div>
+            <ol className="flex flex-wrap gap-gutter-md font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              <li className="max-w-3xl">1. Choose a path: browse the book, match a colour, or make your own mix.</li>
+              <li className="max-w-3xl">2. Narrow the view with filters and the wheel.</li>
+              <li className="max-w-3xl">3. Open a palette to see its colours, roles and contrast.</li>
+            </ol>
+          </section>
+        )}
+        <div id="panel-combinations" role="tabpanel" aria-labelledby="tab-combinations" hidden={landing || tab !== 'combinations'}>
+          <WheelStudio onShowCombos={showWheelCombos} onMakeCustom={makeCustom} builderPick={builderPick} activeQuery={filters.query} initiallyExpanded={startExpanded} />
           <div className="grid grid-cols-1 lg:grid-cols-[272px_1fr] gap-gutter-lg items-start">
             <Filters filters={filters} onChange={changeFilters} dead={dead} onClear={clearAll} />
             <section className="flex flex-col gap-gutter-md min-w-0" aria-label="Combinations">
@@ -646,13 +743,13 @@ export default function App() {
           </div>
         </div>
 
-        <div id="panel-colours" role="tabpanel" aria-labelledby="tab-colours" hidden={tab !== 'colours'}>
+        <div id="panel-colours" role="tabpanel" aria-labelledby="tab-colours" hidden={landing || tab !== 'colours'}>
           <ColourIndex selected={selectedColor} onChoose={chooseColor} />
         </div>
-        <div id="panel-saved" role="tabpanel" aria-labelledby="tab-saved" hidden={tab !== 'saved'}>
+        <div id="panel-saved" role="tabpanel" aria-labelledby="tab-saved" hidden={landing || tab !== 'saved'}>
           <SavedDesk items={saved} selectedKey={selectedSaved} onSelect={setSelectedSaved} onRemove={removeSaved} />
         </div>
-        <div id="panel-custom" role="tabpanel" aria-labelledby="tab-custom" hidden={tab !== 'custom'}>
+        <div id="panel-custom" role="tabpanel" aria-labelledby="tab-custom" hidden={landing || tab !== 'custom'}>
           <Builder
             seed={builderSeed}
             pick={builderPick}
