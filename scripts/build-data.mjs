@@ -72,7 +72,7 @@ combos.forEach((combo, i) => {
   out.push({
     id: combo.id,
     count: members.length,
-    bestContrast: Math.round(best * 100) / 100,
+    bestContrast: best,
     tier: tier(best),
     collections: [...new Set(members.map((c) => c.swatch))].sort((x, y) => x - y),
     colors: members.map((c) => ({ name: c.name, hex: c.hex, rgb: c.rgb, cmyk: c.cmyk, lab: c.lab.map((n) => Math.round(n * 100) / 100), swatch: c.swatch })),
