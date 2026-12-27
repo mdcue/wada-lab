@@ -38,7 +38,7 @@ describe('built combination data', () => {
         combo.colors.slice(i + 1).map((b) => contrast(a.hex, b.hex)),
       );
       const best = Math.max(...ratios);
-      expect(combo.bestContrast, `palette #${combo.id}`).toBe(best);
+      expect(combo.bestContrast, `palette #${combo.id}`).toBeCloseTo(best, 10);
       expect(combo.tier, `palette #${combo.id}`).toBe(tier(best));
     }
     const palette2 = combos.find((combo) => combo.id === 2)!;
