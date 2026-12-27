@@ -9,7 +9,7 @@ import {
   swapUnlocked,
   toSavedCustom,
 } from '../lib/builder';
-import { contrast, ratioText, type WadaColor } from '../lib/color';
+import { contrast, formatRatio, type WadaColor } from '../lib/color';
 import { allColors, collectionNames, colorsByCollection } from '../lib/data';
 import { applyHarmony, hexToHsl, hslToHex, type BuilderSlot, type HarmonyMode } from '../lib/harmony';
 import { closenessLabel, findClosestInk } from '../lib/match';
@@ -443,7 +443,7 @@ export default function Builder({
             <div className="flex flex-wrap items-center gap-gutter-sm">
               <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Pairwise contrast</h3>
               <span className="font-mono text-mono-sm px-gutter-sm py-0.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface">
-                Best pair {best ? `${best.a + 1} · ${best.b + 1}: ${ratioText(best.ratio)}:1` : '—'}
+                Best pair {best ? `${best.a + 1} · ${best.b + 1}: ${formatRatio(best.ratio)}` : '—'}
               </span>
             </div>
             <table className="w-full text-left font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">
@@ -452,7 +452,7 @@ export default function Builder({
                 {pairs.map((pair) => (
                   <tr key={`${pair.a}-${pair.b}`} className="border-t border-light-outline-variant dark:border-dark-outline-variant">
                     <td className="py-gutter-xs">{pair.a + 1} · {pair.b + 1}</td>
-                    <td>{ratioText(pair.ratio)}:1</td>
+                    <td>{formatRatio(pair.ratio)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -482,10 +482,10 @@ export default function Builder({
               <h4 className="font-headline text-headline-md mt-gutter-xs">Heading in a real interface</h4>
               <p className="font-body text-body-md mt-gutter-xs">Body text shows how the palette behaves when it carries more than a few words.</p>
             </div>
-            <p className="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">Text on background: {ratioText(textRatio)} : 1</p>
+            <p className="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">Text on background: {formatRatio(textRatio)}</p>
             {textRatio < 4.5 && (
               <p className="font-body text-body-sm border-2 border-light-error dark:border-dark-error p-gutter-sm rounded text-light-on-surface dark:text-dark-on-surface">
-                Text fails AA ({ratioText(textRatio)} : 1). This specimen uses slot 2 as its own text colour; it has not been swapped.
+                Text fails AA ({formatRatio(textRatio)}). This specimen uses slot 2 as its own text colour; it has not been swapped.
               </p>
             )}
           </section>

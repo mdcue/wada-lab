@@ -66,6 +66,11 @@ export function ratioText(ratio: number): string {
   return (Math.floor(ratio * 10) / 10).toFixed(1);
 }
 
+/** The only display format for a contrast ratio across the app. */
+export function formatRatio(ratio: number): string {
+  return `${ratioText(ratio)}:1`;
+}
+
 export function assignRoles(colors: WadaColor[], mode: Mode): Roles {
   const sorted = [...colors].sort((a, b) => luminance(a.hex) - luminance(b.hex));
   const light = mode === 'light';

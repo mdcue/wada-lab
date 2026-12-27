@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { contrast, ratioText, tier, type Mode } from '../lib/color';
+import { contrast, formatRatio, tier, type Mode } from '../lib/color';
 import { comboById } from '../lib/data';
 import type { SavedItem } from '../lib/saved';
 import { asWadaColors, type PaletteSection } from './PaletteStudio';
@@ -128,7 +128,7 @@ export default function SavedDesk({
               <div className="flex flex-wrap items-center gap-gutter-sm mb-gutter-sm">
                 <span className="font-label text-label-sm px-gutter-sm py-0.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant">{detail.kind}</span>
                 <span className="font-label text-label-sm px-gutter-sm py-0.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant">{tierLabel(detail.rating)}</span>
-                <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{ratioText(detail.ratio)}:1</span>
+                <span className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{formatRatio(detail.ratio)}</span>
               </div>
               <PaletteStudio
                 colors={detail.colors}

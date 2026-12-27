@@ -1,4 +1,4 @@
-import { contrast, ratioText, tier, type WadaColor } from '../lib/color';
+import { contrast, formatRatio, tier, type WadaColor } from '../lib/color';
 import { tierClass, tierLabel } from './tier';
 
 export default function ContrastMatrix({ colors }: { colors: WadaColor[] }) {
@@ -22,7 +22,7 @@ export default function ContrastMatrix({ colors }: { colors: WadaColor[] }) {
           {pairs.map(({ a, b, ratio }, index) => (
             <tr key={index}>
               <th scope="row" className={`${cell} font-body font-medium`}>{a.name} / {b.name}</th>
-              <td className={`${cell} font-mono text-mono-sm whitespace-nowrap`}>{ratioText(ratio)} : 1</td>
+              <td className={`${cell} font-mono text-mono-sm whitespace-nowrap`}>{formatRatio(ratio)}</td>
               <td className={cell}>
                 <span className={`inline-block font-label text-label-sm px-gutter-sm py-0.5 rounded-full border whitespace-nowrap ${tierClass(tier(ratio))}`}>
                   {tierLabel(tier(ratio))}

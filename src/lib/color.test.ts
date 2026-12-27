@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   assignRoles,
   contrast,
+  formatRatio,
   hexToRgb,
   luminance,
   ratioText,
@@ -31,6 +32,23 @@ describe('ratioText', () => {
     expect(ratioText(4.49)).toBe('4.4');
     expect(ratioText(2.23)).toBe('2.2');
     expect(ratioText(7)).toBe('7.0');
+  });
+});
+
+describe('formatRatio', () => {
+  it('uses the shared floored one-decimal format with the ratio suffix', () => {
+    expect(formatRatio(5.998)).toBe('5.9:1');
+    expect(formatRatio(4.49)).toBe('4.4:1');
+    expect(formatRatio(21)).toBe('21.0:1');
+  });
+
+  it('never overstates a ratio or its pass level at a threshold', () => {
+    expect(formatRatio(7 - 0.001)).toBe('6.9:1');
+    expect(tier(7 - 0.001)).toBe('AA');
+    expect(formatRatio(4.5 - 0.001)).toBe('4.4:1');
+    expect(tier(4.5 - 0.001)).toBe('large');
+    expect(formatRatio(3 - 0.001)).toBe('2.9:1');
+    expect(tier(3 - 0.001)).toBe('none');
   });
 });
 

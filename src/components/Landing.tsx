@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { combos } from '../lib/data';
-import { ratioText } from '../lib/color';
+import { formatRatio } from '../lib/color';
 import { motionDuration, motionEasing, prefersReducedMotion } from '../lib/motion';
 import { Icon } from './Icon';
 import { tierClass, tierLabel } from './tier';
@@ -127,7 +127,7 @@ export default function Landing({
               #{String(featured.id).padStart(3, '0')}
             </span>
             <span className={`font-label text-label-sm px-gutter-sm py-0.5 rounded-full border shrink-0 ${tierClass(featured.tier)}`}>
-              {tierLabel(featured.tier)} · {ratioText(featured.bestContrast)}:1
+              {tierLabel(featured.tier)} · {formatRatio(featured.bestContrast)}
             </span>
           </div>
           <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-gutter-xs">

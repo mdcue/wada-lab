@@ -1,6 +1,6 @@
 import { tierClass, tierLabel } from './tier';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { ratioText, type Combo } from '../lib/color';
+import { formatRatio, type Combo } from '../lib/color';
 import { motionDuration, motionEasing, prefersReducedMotion, type MotionOrigin } from '../lib/motion';
 import { Icon } from './Icon';
 
@@ -127,7 +127,7 @@ export default function Grid({
                 )}
               </div>
               <span className={`font-label text-label-sm px-gutter-sm py-0.5 rounded-full border shrink-0 ${tierClass(combo.tier)}`}>
-                {tierLabel(combo.tier)} · {ratioText(combo.bestContrast)}:1
+                {tierLabel(combo.tier)} · {formatRatio(combo.bestContrast)}
               </span>
             </header>
           </div>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import combos from '../data/combos.json';
 import colors from '../../data/raw/colors.json';
+import { contrast, formatRatio, tier } from './color';
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -29,6 +30,21 @@ describe('built combination data', () => {
         expect(member.rgb).toEqual(source!.rgb);
       }
     }
+  });
+
+  it('stores the unrounded best contrast so cards and the matrix show the same ratio and tier', () => {
+    for (const combo of combos) {
+      const ratios = combo.colors.flatMap((a, i) =>
+        combo.colors.slice(i + 1).map((b) => contrast(a.hex, b.hex)),
+      );
+      const best = Math.max(...ratios);
+      expect(combo.bestContrast, `palette #${combo.id}`).toBe(best);
+      expect(combo.tier, `palette #${combo.id}`).toBe(tier(best));
+    }
+    const palette2 = combos.find((combo) => combo.id === 2)!;
+    const matrixRatio = contrast(palette2.colors[0].hex, palette2.colors[1].hex);
+    expect(formatRatio(palette2.bestContrast)).toBe('5.9:1');
+    expect(formatRatio(palette2.bestContrast)).toBe(formatRatio(matrixRatio));
   });
 
   it('agrees with the reverse index in colors.json', () => {

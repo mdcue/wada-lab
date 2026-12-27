@@ -2,8 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import {
   contrast,
+  formatRatio,
   hexToRgb,
-  ratioText,
   type Combo,
   type Mode,
   type RoleName,
@@ -284,7 +284,7 @@ export default function PaletteStudio({
               return <div key={index} data-plate-band={index} className={`${grow} flex items-end p-gutter-sm font-mono text-mono-sm`} style={{ backgroundColor: visible(hex), color: visible(roles.text.hex) }}>{hex}</div>;
             })}
           </div>
-          <p className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Text on background: {ratioText(textRatio)} : 1</p>
+          <p className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Text on background: {formatRatio(textRatio)}</p>
         </section>
       )}
 
@@ -320,7 +320,7 @@ export default function PaletteStudio({
             <button type="button" className="min-h-10 mt-gutter-sm px-gutter-md rounded font-label text-label-sm border" style={{ backgroundColor: accentHex, color: buttonText }}>Primary action</button>
           </div>
         </div>
-        <p className="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">Text on background: {ratioText(textRatio)} : 1</p>
+        <p className="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">Text on background: {formatRatio(textRatio)}</p>
         {buttonText !== paletteTextHex && (
           <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
             Primary action uses {buttonText === '#ffffff' ? 'white' : 'dark'} label text (not the palette's own text colour) so the label passes AA.
@@ -329,11 +329,11 @@ export default function PaletteStudio({
         {failsAA ? (
           <div className="rounded bg-light-surface-container-high dark:bg-dark-surface-container-high border-2 border-light-error dark:border-dark-error p-gutter-md">
             <p className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-              Text fails AA ({ratioText(textRatio)} : 1)
+              Text fails AA ({formatRatio(textRatio)})
             </p>
             <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-gutter-xs">
-              This specimen uses the palette's own text colour; it has not been swapped. On this background white text is {ratioText(whiteRatio)} : 1 and dark text is {ratioText(blackRatio)} : 1.{' '}
-              {whiteRatio >= 4.5 ? 'White text would pass AA.' : blackRatio >= 4.5 ? 'Dark text would pass AA.' : 'Neither white nor dark text reaches 4.5 : 1.'}
+              This specimen uses the palette's own text colour; it has not been swapped. On this background white text is {formatRatio(whiteRatio)} and dark text is {formatRatio(blackRatio)}.{' '}
+              {whiteRatio >= 4.5 ? 'White text would pass AA.' : blackRatio >= 4.5 ? 'Dark text would pass AA.' : 'Neither white nor dark text reaches 4.5:1.'}
             </p>
           </div>
         ) : (

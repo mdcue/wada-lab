@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ratioText, type Combo, type Mode } from '../lib/color';
+import { formatRatio, type Combo, type Mode } from '../lib/color';
 import { motionDuration, motionEasing, prefersReducedMotion, type MotionOrigin } from '../lib/motion';
 import { Icon } from './Icon';
 import PaletteStudio, { type PaletteSection } from './PaletteStudio';
@@ -426,7 +426,7 @@ export default function DetailDialog({
         <div className="flex flex-wrap items-center gap-gutter-sm">
           <h2 id="plate-dialog-title" className="font-headline text-headline-md">Palette #{String(combo.id).padStart(3, '0')}</h2>
           <span className="font-label text-label-sm px-gutter-sm py-0.5 rounded-full border border-light-outline-variant dark:border-dark-outline-variant">
-            {tierLabel(combo.tier)} · {ratioText(combo.bestContrast)}:1
+            {tierLabel(combo.tier)} · {formatRatio(combo.bestContrast)}
           </span>
         </div>
         <button
