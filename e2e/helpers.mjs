@@ -90,6 +90,7 @@ export async function shownCount(page) {
 /** Replace the contents of a field the way a person would: focus it, select everything, type. */
 export async function typeInto(page, selector, text) {
   await page.focus(selector);
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   await page.$eval(selector, (element) => element.select());
   await page.keyboard.type(text);
 }
