@@ -1,0 +1,197 @@
+import { contrast, type RoleName, type Roles } from './color';
+
+export const PROOF_SCENE_IDS = ['website', 'poster'] as const;
+export type ProofScene = (typeof PROOF_SCENE_IDS)[number];
+
+export type ProofPlate = 'background' | 'surface' | 'accent';
+
+export type ProofZoneId =
+  | 'header'
+  | 'hero'
+  | 'button'
+  | 'visit'
+  | 'dates'
+  | 'headline'
+  | 'info'
+  | 'stamp';
+
+export type ProofZone = {
+  id: ProofZoneId;
+  label: string;
+  plate: ProofPlate;
+};
+
+export type ProofSceneDefinition = {
+  id: ProofScene;
+  name: string;
+  title: string;
+  zones: readonly ProofZone[];
+};
+
+const WEBSITE_ZONES: readonly ProofZone[] = [
+  { id: 'header', label: 'Top bar and navigation', plate: 'background' },
+  { id: 'hero', label: 'Headline, body and text link', plate: 'background' },
+  { id: 'button', label: 'Primary button label', plate: 'accent' },
+  { id: 'visit', label: 'Visit line', plate: 'background' },
+];
+
+const POSTER_ZONES: readonly ProofZone[] = [
+  { id: 'dates', label: 'Date and venue', plate: 'background' },
+  { id: 'headline', label: 'Headline', plate: 'background' },
+  { id: 'info', label: 'Information block', plate: 'surface' },
+  { id: 'stamp', label: 'Free entry stamp', plate: 'accent' },
+];
+
+export const PROOF_SCENES: Record<ProofScene, ProofSceneDefinition> = {
+  website: { id: 'website', name: 'Website', title: 'Website hero', zones: WEBSITE_ZONES },
+  poster: { id: 'poster', name: 'Poster', title: 'Editorial poster', zones: POSTER_ZONES },
+};
+
+export const PROOF_HEADLINES: Record<ProofScene, string> = {
+  website: 'Print worth keeping.',
+  poster: 'The Paper Fair',
+};
+
+export const HEADLINE_MAX = 40;
+
+/** Every text area passes at 4.5:1, including display type (no large-text exception). */
+export const PROOF_AA_RATIO = 4.5;
+
+const FALLBACKS: Record<ProofPlate, readonly RoleName[]> = {
+  background: ['text', 'accent', 'surface'],
+  surface: ['text', 'accent', 'background'],
+  accent: ['text', 'background', 'surface'],
+};
+
+/** Order in which a plate looks for a foreground colour that differs from its own fill. */
+export function foregroundChain(plate: ProofPlate): readonly RoleName[] {
+  return FALLBACKS[plate];
+}
+
+/** First role whose hex differs from the plate fill. If all are equal, the text colour is used. */
+export function paletteForeground(plate: ProofPlate, roles: Roles): RoleName {
+  const fill = roles[plate].hex;
+  return FALLBACKS[plate].find((name) => roles[name].hex !== fill) ?? 'text';
+}
+
+export const STUDIO_INKS = {
+  black: { name: 'studio black', hex: '#000000' },
+  white: { name: 'studio white', hex: '#FFFFFF' },
+} as const;
+
+export type StudioInk = (typeof STUDIO_INKS)[keyof typeof STUDIO_INKS];
+
+/** Studio black or white, whichever is more readable on the fill. Ties use black. */
+export function studioInkFor(fill: string): StudioInk {
+  return contrast(STUDIO_INKS.white.hex, fill) > contrast(STUDIO_INKS.black.hex, fill)
+    ? STUDIO_INKS.white
+    : STUDIO_INKS.black;
+}
+
+/** Shuffle moves each current role paint one place: bg←accent, surface←bg, text←surface, accent←text. */
+export function rotateRoles(roles: Roles): Roles {
+  return {
+    background: roles.accent,
+    surface: roles.background,
+    text: roles.surface,
+    accent: roles.text,
+  };
+}
+
+function sameRoles(a: Roles, b: Roles): boolean {
+  return (Object.keys(a) as RoleName[]).every((name) => a[name].hex === b[name].hex);
+}
+
+/** Next distinct arrangement, or the same arrangement when every rotation looks identical. */
+export function shuffleRoles(roles: Roles): Roles {
+  let next = rotateRoles(roles);
+  for (let step = 1; step < 4 && sameRoles(next, roles); step += 1) next = rotateRoles(next);
+  return next;
+}
+
+function clipHeadline(text: string): string {
+  if (text.length <= HEADLINE_MAX) return text;
+  const last = text.charCodeAt(HEADLINE_MAX - 1);
+  const cut = last >= 0xd800 && last <= 0xdbff ? HEADLINE_MAX - 1 : HEADLINE_MAX;
+  return text.slice(0, cut);
+}
+
+/** Typed headline, trimmed and capped at 40 units; empty or whitespace falls back to the scene sample. */
+export function proofHeadline(draft: string, scene: ProofScene): string {
+  const text = clipHeadline(draft.trim());
+  return text || PROOF_HEADLINES[scene];
+}
+
+export type ProofTextMode = 'readable' | 'palette';
+
+export type ProofZoneResult = {
+  id: ProofZoneId;
+  label: string;
+  plate: ProofPlate;
+  fill: string;
+  paletteRole: RoleName;
+  paletteInk: string;
+  paletteRatio: number;
+  /** The role shown, or null when a studio ink replaces it. */
+  inkRole: RoleName | null;
+  ink: string;
+  ratio: number;
+  passes: boolean;
+  studio: StudioInk | null;
+};
+
+export type ProofResult = {
+  scene: ProofScene;
+  textMode: ProofTextMode;
+  zones: ProofZoneResult[];
+  rescued: number;
+  failed: number;
+  allPass: boolean;
+  /** Lowest contrast ratio actually shown in this scene. */
+  lowest: number;
+  /** Lowest ratio using only the palette's own foregrounds. */
+  paletteLowest: number;
+  studioInks: StudioInk[];
+};
+
+export function evaluateProof(scene: ProofScene, roles: Roles, textMode: ProofTextMode = 'readable'): ProofResult {
+  const zones = PROOF_SCENES[scene].zones.map((zone): ProofZoneResult => {
+    const fill = roles[zone.plate].hex;
+    const paletteRole = paletteForeground(zone.plate, roles);
+    const paletteInk = roles[paletteRole].hex;
+    const paletteRatio = contrast(paletteInk, fill);
+    const studio = textMode === 'readable' && paletteRatio < PROOF_AA_RATIO ? studioInkFor(fill) : null;
+    const ink = studio ? studio.hex : paletteInk;
+    const ratio = studio ? contrast(ink, fill) : paletteRatio;
+    return {
+      id: zone.id,
+      label: zone.label,
+      plate: zone.plate,
+      fill,
+      paletteRole,
+      paletteInk,
+      paletteRatio,
+      inkRole: studio ? null : paletteRole,
+      ink,
+      ratio,
+      passes: ratio >= PROOF_AA_RATIO,
+      studio,
+    };
+  });
+  const inks = new Map<string, StudioInk>();
+  for (const zone of zones) {
+    if (zone.studio) inks.set(zone.studio.hex, zone.studio);
+  }
+  const failed = zones.filter((zone) => !zone.passes).length;
+  return {
+    scene,
+    textMode,
+    zones,
+    rescued: zones.filter((zone) => zone.studio !== null).length,
+    failed,
+    allPass: failed === 0,
+    lowest: Math.min(...zones.map((zone) => zone.ratio)),
+    paletteLowest: Math.min(...zones.map((zone) => zone.paletteRatio)),
+    studioInks: [...inks.values()],
+  };
+}
