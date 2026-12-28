@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import {
   addSlot,
+  autoSlotName,
   MAX_CUSTOM,
   MAX_NAME,
   MAX_TITLE,
@@ -11,7 +12,7 @@ import {
 } from '../lib/builder';
 import { contrast, formatRatio, type WadaColor } from '../lib/color';
 import { allColors, collectionNames, colorsByCollection } from '../lib/data';
-import { applyHarmony, hexToHsl, hslToHex, type BuilderSlot, type HarmonyMode } from '../lib/harmony';
+import { applyHarmony, hexToHsl, hslToHex, toneSliderGradient, type BuilderSlot, type HarmonyMode } from '../lib/harmony';
 import { closenessLabel, findClosestInk } from '../lib/match';
 import type { SavedItem } from '../lib/saved';
 import { simulateHex, type VisionMode } from '../lib/vision';
@@ -41,12 +42,6 @@ const segmentClass = (active: boolean) =>
       ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-light-primary dark:border-dark-primary'
       : 'bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant border-light-outline-variant dark:border-dark-outline-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
   }`;
-
-const renamed = (slot: BuilderSlot, hex: string): BuilderSlot => ({
-  ...slot,
-  hex,
-  name: slot.name === 'Custom' || slot.name.startsWith('Near ') ? slot.name : `Near ${slot.name}`,
-});
 
 export default function Builder({
   seed,
@@ -90,7 +85,7 @@ export default function Builder({
       setAnnouncement(`Editing ${seed.title}. Slot 1 is locked.`);
     } else if (pick) {
       setSlots((current) => [
-        { hex: pick, name: 'Custom', locked: true },
+        autoSlotName({ hex: pick, name: 'Custom', locked: true }, pick),
         ...current.slice(1),
       ]);
       setActive(0);
@@ -152,7 +147,7 @@ export default function Builder({
       setAnnouncement(`Slot ${index + 1} is locked.`);
       return;
     }
-    setSlots((current) => current.map((item, i) => (i === index ? renamed(item, hex) : item)));
+    setSlots((current) => current.map((item, i) => (i === index ? autoSlotName(item, hex) : item)));
     if (index === active) {
       const [h, s, l] = hexToHsl(hex);
       setHue(h);
@@ -193,7 +188,7 @@ export default function Builder({
 
   function chooseHarmony(mode: HarmonyMode) {
     setHarmony(mode);
-    setSlots((current) => applyHarmony(current, mode, tone, hue));
+    setSlots((current) => applyHarmony(current, mode, tone, hue).map((slot) => (slot.locked ? slot : autoSlotName(slot, slot.hex))));
     setAnnouncement(mode === 'free' ? 'Free mix: harmony cleared.' : `${mode} harmony applied to unlocked slots.`);
   }
 
@@ -204,7 +199,7 @@ export default function Builder({
       return;
     }
     const ink: WadaColor = closest.color;
-    setSlots((current) => current.map((item, index) => (index === active ? { hex: ink.hex, name: ink.name, locked: false } : item)));
+    setSlots((current) => current.map((item, index) => (index === active ? autoSlotName({ ...item, locked: false }, ink.hex) : item)));
     setAnnouncement(`Snapped to ${ink.name}, ${ink.hex}.`);
   }
 
@@ -318,6 +313,7 @@ export default function Builder({
               setTone(next);
               editActive(hslToHex(hue, sat, next));
             }}
+            style={{ background: toneSliderGradient(hue, sat) }}
             className="wada-slider w-full"
           />
           <p className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{tone}% lightness</p>
@@ -367,7 +363,7 @@ export default function Builder({
                     }
                     const [h, s, l] = hexToHsl(ink.hex);
                     setHue(h); setSat(s); setTone(l);
-                    setSlots((current) => current.map((item, index) => (index === active ? { hex: ink.hex, name: ink.name, locked: false } : item)));
+                    setSlots((current) => current.map((item, index) => (index === active ? autoSlotName({ ...item, locked: false }, ink.hex) : item)));
                     setAnnouncement(`Slot ${active + 1} now uses ${ink.name}.`);
                   }}
                   className="w-9 h-9 rounded-sm border border-light-outline dark:border-dark-outline hover:-translate-y-0.5 hover:shadow-[2px_2px_0px_0px_#181C1E] transition-transform duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary"
@@ -421,7 +417,7 @@ export default function Builder({
                     aria-label={`Slot ${index + 1} name`}
                     value={slot.name}
                     maxLength={MAX_NAME}
-                    onChange={(event) => setSlots((current) => current.map((item, i) => (i === index ? { ...item, name: event.target.value } : item)))}
+                    onChange={(event) => setSlots((current) => current.map((item, i) => (i === index ? { ...item, name: event.target.value, autoName: false } : item)))}
                     className="min-w-24 flex-1 font-body text-body-sm bg-transparent border-b border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface"
                   />
                   <button

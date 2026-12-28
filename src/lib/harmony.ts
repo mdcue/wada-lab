@@ -1,4 +1,4 @@
-export type BuilderSlot = { hex: string; name: string; locked: boolean };
+export type BuilderSlot = { hex: string; name: string; locked: boolean; autoName?: boolean };
 export type HarmonyMode = 'free' | 'complementary' | 'triadic' | 'analogous';
 
 export const HARMONY_OFFSETS: Record<Exclude<HarmonyMode, 'free'>, [number, number, number, number]> = {
@@ -25,6 +25,11 @@ export function hslToHex(h: number, s: number, l: number): string {
   return '#' + parts.map((v) => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
 }
 
+/** The visible gradient painted on a tone slider's track: the hue at its darkest, mid and lightest stops. Shared by WheelStudio and the Custom Builder, in both themes. */
+export function toneSliderGradient(hue: number, sat: number): string {
+  return `linear-gradient(to right, hsl(${hue} ${sat}% 18%), hsl(${hue} ${sat}% 50%), hsl(${hue} ${sat}% 85%))`;
+}
+
 export function hexToHsl(hex: string): [number, number, number] {
   const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
   const max = Math.max(r, g, b);
@@ -45,7 +50,12 @@ export function applyHarmony(slots: BuilderSlot[], mode: HarmonyMode, tone: numb
     const lightness = index === 1 ? (tone < 50 ? 84 : 20) : tone;
     const saturation = index === 1 ? 72 : hexToHsl(slot.hex)[1] || 70;
     const hex = hslToHex(hues[index], saturation, lightness);
-    // A generated colour is the user's own, never one of Wada's inks.
-    return { hex, name: 'Custom', locked: false };
+    // A generated colour is the user's own, never one of Wada's inks. Keep a typed name.
+    return {
+      hex,
+      name: slot.autoName === false ? slot.name : 'Custom',
+      locked: false,
+      autoName: slot.autoName,
+    };
   });
 }

@@ -204,7 +204,7 @@ describe('the plate dialog', () => {
       assert.ok(await page.$('dialog[open]'), 'still open after resizing');
       // a click on the dimmed backdrop closes it (the dialog was moved to the top-left corner)
       await page.mouse.click(1400, 860);
-      await page.waitForSelector('dialog', { hidden: true, timeout: 2000 }).catch(() => {});
+      await page.waitForFunction(() => !document.querySelector('dialog'), { timeout: 2000 });
       assert.equal(await page.$('dialog'), null, 'backdrop click closes');
       // Escape closes and focus goes back to the plate that was opened
       await openFirstPlate(page);
@@ -647,6 +647,34 @@ describe('custom builder', () => {
       await pressButton(page, 'Combinations');
       await settle(200);
       assert.equal(await cardCount(page), 348, 'custom plates never join the 348 grid');
+    }));
+
+  it('shows the visible tone gradient on the builder slider in both themes', () =>
+    withPage({ path: '#tab=custom' }, async (page) => {
+      const trackImage = () => page.$eval('#builder-tone', (input) => getComputedStyle(input).backgroundImage);
+      assert.match(await trackImage(), /linear-gradient/, 'the tone track paints a gradient in the Paper theme');
+      await page.click('button[aria-label*="Paper and Ink"]');
+      await page.waitForFunction(() => document.querySelector('button[aria-label*="Paper and Ink"]').textContent.trim() === 'Ink');
+      await settle(200);
+      assert.match(await trackImage(), /linear-gradient/, 'the tone track paints a gradient in the Ink theme');
+    }));
+
+  it('names slots automatically from the current colour and never overwrites a typed name', () =>
+    withPage({ path: '#tab=custom' }, async (page) => {
+      const nameOf = (n) => page.$eval(`input[aria-label="Slot ${n} name"]`, (e) => e.value);
+      await pressButton(page, 'Add ink');
+      assert.equal(await nameOf(3), 'Custom');
+      await typeInto(page, 'input[aria-label="Slot 3 hex"]', '#0093a5');
+      await settle(150);
+      assert.equal(await nameOf(3), 'Cerulian Blue', 'an exact Wada ink uses its exact name');
+      await typeInto(page, 'input[aria-label="Slot 3 hex"]', '#0093a6');
+      await settle(150);
+      assert.equal(await nameOf(3), 'Near Cerulian Blue', 'a near colour is named after the closest ink');
+      await typeInto(page, 'input[aria-label="Slot 3 name"]', 'My red');
+      await page.keyboard.press('Tab');
+      await typeInto(page, 'input[aria-label="Slot 3 hex"]', '#d96629');
+      await settle(150);
+      assert.equal(await nameOf(3), 'My red', 'a typed name is never overwritten');
     }));
 });
 
@@ -1113,6 +1141,200 @@ describe('motion', () => {
         assert.ok(entry.keyframes.every((frame) => !('transform' in frame) && !('clipPath' in frame)), 'dialog keyframes are opacity only');
         assert.ok(entry.keyframes.some((frame) => 'opacity' in frame));
       }
+    }));
+
+  it('uses only opacity and transform on touch and small screens, and skips the View Transition', () =>
+    withPage({ width: 390, height: 844, path: '#tab=combinations' }, async (page) => {
+      assert.equal(await page.evaluate(() => matchMedia('(max-width: 767px)').matches), true);
+      await installAnimationLog(page);
+      await page.evaluate(() => {
+        window.__createImageDataCalls = 0;
+        const original = CanvasRenderingContext2D.prototype.createImageData;
+        CanvasRenderingContext2D.prototype.createImageData = function (...args) {
+          window.__createImageDataCalls += 1;
+          return original.apply(this, args);
+        };
+      });
+      const sectionState = () =>
+        page.$eval('section[aria-label="Colour wheel studio"]', (section) => ({
+          height: section.style.height,
+          overflow: section.style.overflow,
+        }));
+
+      await pressButton(page, 'Expand wheel');
+      let log = await motionLog(page);
+      assert.equal(log.filter((entry) => entry.tag === 'SECTION').length, 0, 'no height animation on the wheel section');
+      let content = log.filter((entry) => entry.tag === 'DIV' && Array.isArray(entry.keyframes));
+      assert.ok(content.length >= 1, 'the wheel content still animates');
+      for (const entry of content) {
+        assert.equal(entry.timing.duration, 200);
+        assert.ok(entry.keyframes.every((frame) => !('height' in frame)), 'no height keyframes');
+        assert.ok(entry.keyframes.every((frame) => Object.keys(frame).every((key) => key === 'opacity' || key === 'transform')));
+        assert.ok(entry.keyframes.some((frame) => 'opacity' in frame));
+        assert.ok(entry.keyframes.some((frame) => 'transform' in frame));
+      }
+      assert.deepEqual(await sectionState(), { height: '', overflow: '' });
+      assert.equal(await page.evaluate(() => window.__createImageDataCalls), 1, 'the first expand paints the wheel once');
+      await settle(220);
+      assert.equal(
+        await page.$eval('section[aria-label="Colour wheel studio"] canvas', (canvas) => canvas.getContext('2d').getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data[3]),
+        255,
+      );
+
+      await pressButton(page, 'Collapse');
+      log = await motionLog(page);
+      assert.equal(log.filter((entry) => entry.tag === 'SECTION').length, 0, 'no height animation on collapse');
+      await settle(220);
+      assert.deepEqual(await sectionState(), { height: '', overflow: '' });
+      assert.equal(await page.$('section[aria-label="Colour wheel studio"] canvas'), null);
+      await pressButton(page, 'Expand wheel');
+      await settle(220);
+      assert.equal(await page.evaluate(() => window.__createImageDataCalls), 1, 'reopening reuses the cached wheel pixels');
+      assert.equal(
+        await page.$eval('section[aria-label="Colour wheel studio"] canvas', (canvas) => canvas.getContext('2d').getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data[3]),
+        255,
+        'the remounted canvas is painted from the cache',
+      );
+
+      await page.evaluate(() => { window.__motionLog = []; });
+      await pressButton(page, 'More filters');
+      log = await motionLog(page);
+      assert.equal(log.filter((entry) => Array.isArray(entry.keyframes) && entry.keyframes.some((frame) => 'height' in frame)).length, 0, 'More filters never animates height');
+      const moreExpand = log.find((entry) => entry.id === 'more-filters');
+      assert.ok(moreExpand, 'More filters content fades and rises');
+      assert.equal(moreExpand.timing.duration, 260);
+      assert.ok(moreExpand.keyframes.every((frame) => !('height' in frame)));
+      assert.ok(moreExpand.keyframes.every((frame) => Object.keys(frame).every((key) => key === 'opacity' || key === 'transform')));
+      assert.deepEqual(
+        await page.$eval('#more-filters', (node) => ({ height: node.style.height, overflow: node.style.overflow })),
+        { height: '', overflow: '' },
+      );
+      await settle(220);
+      await page.evaluate(() => { window.__motionLog = []; });
+      await pressButton(page, 'More filters');
+      log = await motionLog(page);
+      assert.equal(log.filter((entry) => Array.isArray(entry.keyframes) && entry.keyframes.some((frame) => 'height' in frame)).length, 0, 'closing More filters never animates height');
+      assert.deepEqual(
+        await page.$eval('#more-filters', (node) => ({ height: node.style.height, overflow: node.style.overflow })),
+        { height: '', overflow: '' },
+      );
+
+      await page.evaluate(() => { window.__motionLog = []; window.scrollTo(0, 0); });
+      const themeSel = 'button[aria-label="Switch between Paper and Ink theme"]';
+      await page.click(themeSel);
+      await page.waitForFunction((sel) => document.querySelector(sel).textContent.trim() === 'Ink', {}, themeSel);
+      await settle(260);
+      log = await motionLog(page);
+      assert.equal(log.filter((entry) => entry.timing?.pseudoElement === '::view-transition-new(root)').length, 0, 'no View Transition on small screens');
+      const fades = log.filter((entry) => entry.tag === 'HTML');
+      assert.equal(fades.length, 1, 'the theme switch uses one lightweight fade');
+      assert.equal(fades[0].timing.duration, 180);
+      assert.equal(fades[0].timing.pseudoElement, undefined);
+      assert.ok(fades[0].keyframes.every((frame) => Object.keys(frame).every((key) => key === 'opacity')), 'the fade only animates opacity');
+      assert.ok(fades[0].keyframes[0].opacity < fades[0].keyframes[1].opacity);
+      const theme = await page.evaluate(() => ({
+        dark: document.documentElement.classList.contains('dark'),
+        switching: document.documentElement.classList.contains('theme-switching'),
+        styleAttr: document.documentElement.getAttribute('style'),
+        animations: document.getAnimations().length,
+      }));
+      assert.deepEqual(theme, { dark: true, switching: false, styleAttr: null, animations: 0 });
+    }));
+
+  it('keeps desktop height animations on the wheel and More filters', () =>
+    withPage({ path: '#tab=combinations' }, async (page) => {
+      assert.equal(await page.evaluate(() => matchMedia('(max-width: 767px), (hover: none), (pointer: coarse)').matches), false);
+      await installAnimationLog(page);
+      const clearLog = () => page.evaluate(() => { window.__motionLog = []; });
+      const heightEntries = async () =>
+        (await motionLog(page)).filter((entry) => Array.isArray(entry.keyframes) && entry.keyframes.some((frame) => 'height' in frame));
+
+      await pressButton(page, 'Expand wheel');
+      let heights = await heightEntries();
+      let section = heights.find((entry) => entry.tag === 'SECTION');
+      assert.ok(section, 'the wheel still grows by height on desktop');
+      assert.equal(section.timing.duration, 300);
+      assert.ok(section.keyframes.every((frame) => 'height' in frame));
+      const content = (await motionLog(page)).find((entry) => entry.tag === 'DIV' && Array.isArray(entry.keyframes));
+      assert.ok(content);
+      assert.equal(content.timing.duration, 200);
+      assert.ok(content.keyframes.every((frame) => Object.keys(frame).every((key) => key === 'opacity')));
+      await settle(350);
+
+      await clearLog();
+      await pressButton(page, 'Collapse');
+      heights = await heightEntries();
+      section = heights.find((entry) => entry.tag === 'SECTION');
+      assert.ok(section, 'the wheel still shrinks by height on desktop');
+      assert.equal(section.timing.duration, 300);
+      await settle(350);
+
+      await clearLog();
+      await pressButton(page, 'More filters');
+      heights = await heightEntries();
+      let panel = heights.find((entry) => entry.id === 'more-filters');
+      assert.ok(panel, 'More filters still grows by height on desktop');
+      assert.equal(panel.timing.duration, 260);
+      assert.ok(panel.keyframes.every((frame) => 'height' in frame && 'opacity' in frame));
+      await settle(300);
+
+      await clearLog();
+      await pressButton(page, 'More filters');
+      heights = await heightEntries();
+      panel = heights.find((entry) => entry.id === 'more-filters');
+      assert.ok(panel, 'More filters still shrinks by height on desktop');
+      assert.equal(panel.timing.duration, 260);
+      await settle(300);
+    }));
+
+  it('skips off-screen palette cards without clipping hover effects or shifting scroll', () =>
+    withPage({ path: '#tab=combinations' }, async (page) => {
+      const styles = await page.evaluate(() => {
+        const cards = [...document.querySelectorAll('article[data-combo-id]')];
+        return {
+          count: cards.length,
+          visibility: getComputedStyle(cards[0]).contentVisibility,
+          intrinsicSize: getComputedStyle(cards[0]).containIntrinsicSize,
+        };
+      });
+      assert.equal(styles.count, 348);
+      assert.equal(styles.visibility, 'auto');
+      assert.equal(styles.intrinsicSize, 'auto 185px');
+
+      const stable = await page.evaluate(async () => {
+        window.scrollTo(0, 5000);
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        const first = window.scrollY;
+        await new Promise((resolve) => setTimeout(resolve, 350));
+        return { first, second: window.scrollY };
+      });
+      assert.equal(stable.first, 5000, 'the target scroll position is reached');
+      assert.equal(stable.second, stable.first, 'rendering cards while scrolling does not move the page');
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await settle(250);
+
+      const hover = await page.evaluate(() => {
+        const card = document.querySelector('article[data-combo-id]:nth-child(2)');
+        const rect = card.getBoundingClientRect();
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      });
+      await page.mouse.move(hover.x, hover.y);
+      await settle(400);
+      const hovered = await page.$eval('article[data-combo-id]:nth-child(2)', (card) => {
+        const cs = getComputedStyle(card);
+        const matrix = new DOMMatrixReadOnly(cs.transform);
+        return {
+          contentVisibility: cs.contentVisibility,
+          lifted: matrix.f < -3,
+          rotated: Math.abs(matrix.b) > 0.01,
+          shadow: cs.boxShadow,
+        };
+      });
+      assert.equal(hovered.contentVisibility, 'auto');
+      assert.equal(hovered.lifted, true, 'the hover lift still applies');
+      assert.equal(hovered.rotated, true, 'the hover tilt still applies');
+      assert.notEqual(hovered.shadow, 'none', 'the hover shadow still applies');
+      assert.match(hovered.shadow, /4px 4px 0px 0px/);
     }));
 
   it('switches tabs instantly from the keyboard and moves focus with the wheel toggle', () =>

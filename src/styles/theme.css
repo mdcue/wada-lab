@@ -152,6 +152,7 @@
   --motion-duration-swatch: 320ms;
   --motion-duration-card: 280ms;
   --motion-duration-reduced-fade: 180ms;
+  --motion-duration-touch-wash: 180ms;
 }
 
 @utility duration-state-change { transition-duration: var(--motion-duration-state); }
@@ -161,6 +162,10 @@
 
 /* ---- Component CSS from the design (icon-font rules removed; icons are inline SVG) ---- */
 [hidden] { display: none !important; }
+.wada-palette-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 185px;
+}
 .wada-card-flair {
   transition:
     transform var(--motion-duration-card) var(--ease-spring),

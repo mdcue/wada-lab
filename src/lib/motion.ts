@@ -7,6 +7,11 @@ export function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+/** Touch devices and narrow screens skip layout animations and View Transition captures. */
+export function prefersLightMotion(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(max-width: 767px), (hover: none), (pointer: coarse)').matches;
+}
+
 /** Read a time token (for example --motion-duration-panel) in milliseconds. */
 export function motionDuration(token: string, fallback: number): number {
   if (typeof window === 'undefined') return fallback;

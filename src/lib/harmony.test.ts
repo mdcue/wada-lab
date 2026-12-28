@@ -46,4 +46,12 @@ describe('harmony offsets', () => {
       expect(['English Red', 'Cerulian Blue', 'Raw Sienna', 'Yellow Orange']).not.toContain(slot.name);
     }
   });
+
+  it('keeps a name the user typed when it recolours an unlocked slot', () => {
+    const base = slots(2).map((slot, index) => (index === 0 ? { ...slot, name: 'My background', autoName: false } : slot));
+    const next = applyHarmony(base, 'triadic', 48, 188);
+    expect(next[0]).toMatchObject({ name: 'My background', autoName: false });
+    expect(next[1].name).toBe('Custom');
+    expect(next[1].autoName).toBeUndefined();
+  });
 });

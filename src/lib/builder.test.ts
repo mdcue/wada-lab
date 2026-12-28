@@ -6,6 +6,7 @@ import {
   MAX_TITLE,
   MIN_SLOTS,
   addSlot,
+  autoSlotName,
   removeSlot,
   swapUnlocked,
   toSavedCustom,
@@ -64,5 +65,39 @@ describe('builder slot rules', () => {
     expect(item.title).toHaveLength(60);
     expect(item.colors.every((color) => color.name.length <= 40)).toBe(true);
     expect(loadSaved(saveSaved([item]))).toEqual([item]);
+  });
+});
+
+describe('builder automatic slot names', () => {
+  const realNames = new Set(allColors.map((color) => color.name));
+  const slot = (name: string): BuilderSlot => ({ hex: '#ffffff', name, locked: false });
+  const typed = (name: string): BuilderSlot => ({ hex: '#ffffff', name, locked: false, autoName: false });
+
+  it('uses the exact ink name when the colour matches a Wada ink', () => {
+    expect(autoSlotName(slot('Custom'), '#d96629').name).toBe('English Red');
+    expect(autoSlotName(slot('Near Something'), '#0093a5').name).toBe('Cerulian Blue');
+  });
+
+  it('uses "Near <closest Wada ink>" when the colour does not match an ink exactly', () => {
+    const result = autoSlotName(slot('Custom'), '#d9662a');
+    expect(result.hex).toBe('#d9662a');
+    expect(result.name).toBe('Near English Red');
+    const far = autoSlotName(slot('Custom'), '#123456');
+    expect(far.name.startsWith('Near ')).toBe(true);
+    expect(realNames.has(far.name.slice('Near '.length))).toBe(true);
+  });
+
+  it('updates a previously automatic name to follow the new colour, even after an exact ink name', () => {
+    expect(autoSlotName({ hex: '#d96629', name: 'English Red', locked: false }, '#d9662a').name).toBe('Near English Red');
+    expect(autoSlotName({ hex: '#d96629', name: 'English Red', locked: false }, '#0093a5').name).toBe('Cerulian Blue');
+    expect(autoSlotName(slot('Near Cerulian Blue'), '#d96629').name).toBe('English Red');
+    expect(autoSlotName(slot('Near English Red'), '#d9662a').name).toBe('Near English Red');
+  });
+
+  it('never overwrites a name the user typed, even one that looks automatic or ink-like', () => {
+    expect(autoSlotName(typed('My red'), '#d96629')).toEqual({ hex: '#d96629', name: 'My red', locked: false, autoName: false });
+    expect(autoSlotName(typed('Background'), '#123456').name).toBe('Background');
+    expect(autoSlotName(typed('English Red'), '#0093a5').name).toBe('English Red');
+    expect(autoSlotName(typed('Near English Red'), '#0093a5').name).toBe('Near English Red');
   });
 });

@@ -1,6 +1,6 @@
 import { flushSync } from 'react-dom';
 import type { Theme } from './hash';
-import { motionDuration, motionEasing } from './motion';
+import { motionDuration, motionEasing, prefersLightMotion } from './motion';
 
 export const THEME_KEY = 'wada-lab:v1:theme';
 
@@ -39,6 +39,7 @@ type ViewTransitionDocument = Document & {
 
 let generation = 0;
 let activeTransition: ViewTransitionLike | null = null;
+let activeFade: Animation | null = null;
 
 /**
  * Switch theme with a circular View Transition reveal from the button that asked for it. The
@@ -55,6 +56,8 @@ export function switchTheme(
   const mine = ++generation;
   const previous = activeTransition;
   activeTransition = null;
+  activeFade?.cancel();
+  activeFade = null;
   try {
     previous?.skipTransition();
   } catch {
@@ -69,11 +72,28 @@ export function switchTheme(
     );
 
   const viewDocument = document as ViewTransitionDocument;
-  if (reduced || typeof viewDocument.startViewTransition !== 'function') {
+  const light = prefersLightMotion();
+  if (reduced || typeof viewDocument.startViewTransition !== 'function' || light) {
     root.classList.add('theme-switching');
     applyTheme(next);
     flushSync(() => commit(next));
     muteTransitions();
+    if (!reduced && light) {
+      const fade = root.animate(
+        [{ opacity: 0.65 }, { opacity: 1 }],
+        {
+          duration: motionDuration('--motion-duration-touch-wash', 180),
+          easing: motionEasing('--ease-out', 'cubic-bezier(0.23, 1, 0.32, 1)'),
+          fill: 'none',
+        },
+      );
+      activeFade = fade;
+      const done = () => {
+        if (activeFade === fade) activeFade = null;
+      };
+      fade.addEventListener('finish', done);
+      fade.addEventListener('cancel', done);
+    }
     return;
   }
 

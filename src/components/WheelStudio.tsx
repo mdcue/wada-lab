@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { hexToRgb, type WadaColor } from '../lib/color';
+import { toneSliderGradient } from '../lib/harmony';
 import { closenessLabel, findClosestInk } from '../lib/match';
 import { allColors, collectionNames } from '../lib/data';
-import { motionDuration, motionEasing, prefersReducedMotion } from '../lib/motion';
+import { motionDuration, motionEasing, prefersLightMotion, prefersReducedMotion } from '../lib/motion';
 import { Hint } from './Hint';
 import { Icon } from './Icon';
 
@@ -17,10 +18,38 @@ const hslToRgb = (hue: number, sat: number, light: number): [number, number, num
   const c = (1 - Math.abs(2 * l - 1)) * s;
   const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
   const m = l - c / 2;
-  const [r, g, b] =
-    hue < 60 ? [c, x, 0] : hue < 120 ? [x, c, 0] : hue < 180 ? [0, c, x]
-      : hue < 240 ? [0, x, c] : hue < 300 ? [x, 0, c] : [c, 0, x];
-  return [r, g, b].map((v) => Math.round((v + m) * 255)) as [number, number, number];
+  const channel = (v: number) => Math.round((v + m) * 255);
+  if (hue < 60) return [channel(c), channel(x), channel(0)];
+  if (hue < 120) return [channel(x), channel(c), channel(0)];
+  if (hue < 180) return [channel(0), channel(c), channel(x)];
+  if (hue < 240) return [channel(0), channel(x), channel(c)];
+  if (hue < 300) return [channel(x), channel(0), channel(c)];
+  return [channel(c), channel(0), channel(x)];
+};
+
+type WheelGeometry = { hue: Float32Array; sat: Float32Array; inside: Uint8Array };
+let wheelGeometry: WheelGeometry | null = null;
+
+/** Hue and saturation never change with tone, so compute them once for all 102,400 pixels. */
+const getWheelGeometry = (): WheelGeometry => {
+  if (wheelGeometry) return wheelGeometry;
+  const hue = new Float32Array(SIZE * SIZE);
+  const sat = new Float32Array(SIZE * SIZE);
+  const inside = new Uint8Array(SIZE * SIZE);
+  for (let y = 0; y < SIZE; y += 1) {
+    for (let x = 0; x < SIZE; x += 1) {
+      const dx = ((x + 0.5) / SIZE) * 2 - 1;
+      const dy = ((y + 0.5) / SIZE) * 2 - 1;
+      const radius = Math.hypot(dx, dy);
+      if (radius > 1) continue;
+      const index = y * SIZE + x;
+      inside[index] = 1;
+      hue[index] = ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360;
+      sat[index] = radius * 100;
+    }
+  }
+  wheelGeometry = { hue, sat, inside };
+  return wheelGeometry;
 };
 
 const hexToHsl = (hex: string): Pick => {
@@ -76,6 +105,7 @@ export default function WheelStudio({
   initiallyExpanded?: boolean;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const wheelCache = useRef<{ tone: number; image: ImageData } | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const heightAnimation = useRef<Animation | null>(null);
@@ -102,26 +132,25 @@ export default function WheelStudio({
     const node = canvas.current;
     const context = node?.getContext('2d');
     if (!context) return;
-    const image = context.createImageData(SIZE, SIZE);
-    for (let y = 0; y < SIZE; y += 1) {
-      for (let x = 0; x < SIZE; x += 1) {
-        const dx = ((x + 0.5) / SIZE) * 2 - 1;
-        const dy = ((y + 0.5) / SIZE) * 2 - 1;
-        const radius = Math.hypot(dx, dy);
-        const offset = (y * SIZE + x) * 4;
-        if (radius > 1) {
-          image.data[offset + 3] = 0;
+    if (wheelCache.current?.tone !== pick.tone) {
+      const image = context.createImageData(SIZE, SIZE);
+      const { hue, sat, inside } = getWheelGeometry();
+      const data = image.data;
+      for (let index = 0; index < inside.length; index += 1) {
+        const offset = index * 4;
+        if (!inside[index]) {
+          data[offset + 3] = 0;
           continue;
         }
-        const hue = ((Math.atan2(dy, dx) * 180) / Math.PI + 360) % 360;
-        const [r, g, b] = hslToRgb(hue, radius * 100, pick.tone);
-        image.data[offset] = r;
-        image.data[offset + 1] = g;
-        image.data[offset + 2] = b;
-        image.data[offset + 3] = 255;
+        const [r, g, b] = hslToRgb(hue[index], sat[index], pick.tone);
+        data[offset] = r;
+        data[offset + 1] = g;
+        data[offset + 2] = b;
+        data[offset + 3] = 255;
       }
+      wheelCache.current = { tone: pick.tone, image };
     }
-    context.putImageData(image, 0, 0);
+    context.putImageData(wheelCache.current.image, 0, 0);
   }, [pick.tone, collapsed]);
 
   // A landing path can switch the wheel open or closed after it has already mounted.
@@ -136,7 +165,8 @@ export default function WheelStudio({
 
   const changeCollapsed = (next: boolean) => {
     const node = sectionRef.current;
-    pendingHeight.current = node && !prefersReducedMotion() ? node.getBoundingClientRect().height : null;
+    const animate = node && !prefersReducedMotion();
+    pendingHeight.current = animate ? (prefersLightMotion() ? 0 : node.getBoundingClientRect().height) : null;
     restoreFocus.current = next ? 'expand' : 'collapse';
     setCollapsed(next);
   };
@@ -170,6 +200,29 @@ export default function WheelStudio({
     node.style.height = '';
     node.style.overflow = '';
     if (prefersReducedMotion()) return;
+
+    if (prefersLightMotion()) {
+      if (content) {
+        const contentAnim = content.animate(
+          [
+            { opacity: 0, transform: 'translate3d(0, 6px, 0)' },
+            { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+          ],
+          {
+            duration: motionDuration('--motion-duration-wheel-content', 200),
+            easing: motionEasing('--ease-out', 'cubic-bezier(0.23, 1, 0.32, 1)'),
+            fill: 'none',
+          },
+        );
+        contentAnimation.current = contentAnim;
+        const finishContent = () => {
+          if (contentAnimation.current === contentAnim) contentAnimation.current = null;
+        };
+        contentAnim.addEventListener('finish', finishContent);
+        contentAnim.addEventListener('cancel', finishContent);
+      }
+      return;
+    }
 
     const target = node.getBoundingClientRect().height;
     const start = Math.max(0, from);
@@ -337,7 +390,7 @@ export default function WheelStudio({
                   setPick((current) => ({ ...current, tone: Number(event.target.value) }));
                 }}
                 aria-label="Adjust colour lightness"
-                style={{ background: `linear-gradient(to right, hsl(${pick.hue} ${pick.sat}% 18%), hsl(${pick.hue} ${pick.sat}% 50%), hsl(${pick.hue} ${pick.sat}% 85%))` }}
+                style={{ background: toneSliderGradient(pick.hue, pick.sat) }}
                 className="wada-slider w-full border border-light-outline-variant"
               />
             </div>

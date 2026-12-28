@@ -1,4 +1,5 @@
 import { allColors } from './data';
+import { findClosestInk } from './match';
 import type { BuilderSlot } from './harmony';
 import type { SavedItem } from './saved';
 
@@ -18,6 +19,17 @@ export function addSlot(slots: BuilderSlot[]): BuilderSlot[] {
 
 export function removeSlot(slots: BuilderSlot[]): BuilderSlot[] {
   return slots.length <= MIN_SLOTS ? slots : slots.slice(0, -1);
+}
+
+/**
+ * Name a slot after its colour: an exact Wada ink keeps its name, otherwise "Near <closest Wada ink>".
+ * A name the user typed (marked with autoName: false) is never overwritten.
+ */
+export function autoSlotName(slot: BuilderSlot, hex: string): BuilderSlot {
+  if (slot.autoName === false) return { ...slot, hex };
+  const match = findClosestInk(hex, allColors);
+  const name = match.distance === 0 ? match.color.name : `Near ${match.color.name}`;
+  return { ...slot, hex, name };
 }
 
 export function swapUnlocked(slots: BuilderSlot[]): { slots: BuilderSlot[]; allLocked: boolean } {

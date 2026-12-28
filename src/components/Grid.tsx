@@ -94,7 +94,7 @@ export default function Grid({
           role="listitem"
           data-combo-id={combo.id}
           onClick={(event) => onOpen(combo.id, originOf(event.currentTarget))}
-          className={`group wada-card-flair flex flex-col justify-between rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-light-primary dark:focus-within:outline-dark-primary ${
+          className={`group wada-card-flair wada-palette-card flex flex-col justify-between rounded-md bg-light-surface-container-lowest dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-light-primary dark:focus-within:outline-dark-primary ${
             selectedId === combo.id ? ' border-light-on-surface dark:border-dark-on-surface' : ''
           }`}
         >

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { collectionNames, tierOrder, toneLabels, type FilterState } from '../lib/data';
 import { toggleIn, toggleTone } from '../lib/filter';
-import { motionDuration, motionEasing, prefersReducedMotion } from '../lib/motion';
+import { motionDuration, motionEasing, prefersLightMotion, prefersReducedMotion } from '../lib/motion';
 import { Hint } from './Hint';
 import { Icon } from './Icon';
 import { tierLabel } from './tier';
@@ -72,7 +72,8 @@ export default function Filters({
 
   const toggleMore = () => {
     const node = moreRef.current;
-    pendingHeight.current = node && !prefersReducedMotion() ? node.getBoundingClientRect().height : null;
+    const animate = node && !prefersReducedMotion();
+    pendingHeight.current = animate ? (prefersLightMotion() ? 0 : node.getBoundingClientRect().height) : null;
     setMore(!showMore);
   };
 
@@ -87,6 +88,27 @@ export default function Filters({
     node.style.height = '';
     node.style.overflow = '';
     if (prefersReducedMotion()) return;
+    if (prefersLightMotion()) {
+      if (!showMore) return;
+      const animation = node.animate(
+        [
+          { opacity: 0, transform: 'translate3d(0, -6px, 0)' },
+          { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+        ],
+        {
+          duration: motionDuration('--motion-duration-panel', 260),
+          easing: motionEasing('--ease-out', 'cubic-bezier(0.23, 1, 0.32, 1)'),
+          fill: 'none',
+        },
+      );
+      moreAnimation.current = animation;
+      const done = () => {
+        if (moreAnimation.current === animation) moreAnimation.current = null;
+      };
+      animation.addEventListener('finish', done);
+      animation.addEventListener('cancel', done);
+      return;
+    }
     const target = node.getBoundingClientRect().height;
     node.style.overflow = 'hidden';
     const animation = node.animate(
