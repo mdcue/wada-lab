@@ -43,7 +43,7 @@
     "check": "npm test && npm run e2e && npm audit --omit=dev"
   },
   "dependencies": {
-    "@fontsource-variable/edu-vic-wa-nt-hand": "^5.3.1",
+    "@fontsource-variable/edu-vic-wa-nt-hand": "^6.0.0",
     "@fontsource-variable/spline-sans": "^5.3.1",
     "@fontsource-variable/syne": "^5.3.1",
     "@fontsource/space-mono": "^5.3.1",
