@@ -255,7 +255,7 @@ export default function PaletteStudio({
   );
 
   return (
-    <div className="flex flex-col gap-gutter-lg">
+    <div className={`flex flex-col ${showProof ? 'gap-gutter-sm' : 'gap-gutter-lg'}`}>
       <div className="flex flex-wrap items-start justify-between gap-gutter-md">
         <div>
           {header}
@@ -338,7 +338,7 @@ export default function PaletteStudio({
               </div>
             )}
           >
-            <ProofRoom key={identity} roles={roles} onApplyRoles={applyRoles} onReset={resetColours} resetSeq={resetSeq}>
+            <ProofRoom key={identity} roles={roles} colors={colors} onApplyRoles={applyRoles} onReset={resetColours} resetSeq={resetSeq}>
               {roleControls}
             </ProofRoom>
           </Suspense>

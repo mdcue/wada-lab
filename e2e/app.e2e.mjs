@@ -2100,6 +2100,138 @@ describe('proof room', () => {
       assert.match(root, /Readable\. All 4 text areas use studio black \(not Wada colours\) because the palette's own colours only reach 1\.0:1\. Lowest contrast 5\.5:1\./);
     }));
 
+  it('shows the whole proof, its ink line and its result together at 1440x900', () =>
+    withPage({ path: '#plate=241&mode=light' }, async (page) => {
+      await page.waitForSelector('dialog[open]');
+      await settle(200);
+      await selectPaletteSection(page, 'Preview');
+      await page.waitForSelector('dialog section[aria-label="Proof Room"]', { timeout: 5000 });
+      await settle(200);
+      const layout = await page.$eval('dialog', (dialog) => {
+        const root = dialog.querySelector('section[aria-label="Proof Room"]');
+        const rect = (el) => {
+          const r = el.getBoundingClientRect();
+          return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
+        };
+        const input = root.querySelector('input');
+        const helperId = input.getAttribute('aria-describedby').split(' ')[0];
+        return {
+          scrollTop: dialog.scrollTop,
+          dialog: rect(dialog),
+          sheet: rect(root.querySelector('[data-proof]')),
+          status: rect(root.querySelector('[role="status"]')),
+          inks: rect([...root.querySelectorAll('p')].find((p) => p.textContent.startsWith('Inks:'))),
+          label: rect(root.querySelector('label[for]')),
+          input: rect(input),
+          helper: { ...rect(root.querySelector(`[id="${CSS.escape(helperId)}"]`)), fontSize: getComputedStyle(root.querySelector(`[id="${CSS.escape(helperId)}"]`)).fontSize },
+        };
+      });
+      assert.equal(layout.scrollTop, 0, 'opening Preview does not scroll the dialog');
+      assert.ok(layout.sheet.top >= layout.dialog.top && layout.sheet.bottom <= layout.dialog.bottom, `the whole proof is in view (${JSON.stringify(layout)})`);
+      assert.ok(layout.status.top >= layout.sheet.bottom && layout.status.bottom <= layout.dialog.bottom, 'the result is directly below the proof and in view');
+      assert.ok(layout.inks.top >= layout.sheet.bottom && layout.inks.bottom <= layout.dialog.bottom, 'the ink line is directly below the proof and in view');
+      assert.ok(layout.label.top >= layout.input.top && layout.label.top - layout.input.top < 12, 'headline label and input share one compact row');
+      assert.ok(layout.helper.top >= layout.input.bottom, 'the helper sits beneath the headline row');
+      assert.ok(parseFloat(layout.helper.fontSize) <= 13, `the helper uses small text (${layout.helper.fontSize})`);
+    }));
+
+  it('keeps the primary button outlined and readable when its fill matches the background', () =>
+    withPage({ path: '#plate=1&mode=light' }, async (page) => {
+      await page.waitForSelector('dialog[open]');
+      await settle(200);
+      await selectPaletteSection(page, 'Preview');
+      await page.waitForSelector('dialog section[aria-label="Proof Room"]', { timeout: 5000 });
+      await settle(200);
+      await pressButton(page, 'Shuffle colours', { within: 'dialog' });
+      await settle(100);
+      const button = await page.$eval('[data-primary-action]', (el) => {
+        const cs = getComputedStyle(el);
+        return {
+          bg: cs.backgroundColor,
+          color: cs.color,
+          borderColor: cs.borderTopColor,
+          borderWidth: cs.borderTopWidth,
+          borderStyle: cs.borderTopStyle,
+          sheetBg: getComputedStyle(el.closest('[data-proof]')).backgroundColor,
+          text: el.textContent.trim(),
+        };
+      });
+      const lum = (value) => {
+        const [r, g, b] = value.match(/\d+/g).slice(0, 3).map((v) => {
+          const c = Number(v) / 255;
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const ratio = (a, b) => {
+        const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+        return (hi + 0.05) / (lo + 0.05);
+      };
+      assert.equal(button.text, 'Book a press run');
+      assert.equal(button.bg, button.sheetBg, 'the shuffled button fill matches the sheet background');
+      assert.equal(button.borderStyle, 'solid');
+      assert.equal(button.borderWidth, '2px');
+      assert.notEqual(button.borderColor, button.bg, 'the solid outline uses a different colour');
+      assert.ok(ratio(button.color, button.bg) >= 4.5, `the label stays readable (${ratio(button.color, button.bg)})`);
+    }));
+
+  it('frames the art panel when surface equals background and adds press-proof ink details', () =>
+    withPage({ path: '#plate=3&mode=light' }, async (page) => {
+      await page.waitForSelector('dialog[open]');
+      await settle(200);
+      await selectPaletteSection(page, 'Preview');
+      await page.waitForSelector('dialog section[aria-label="Proof Room"]', { timeout: 5000 });
+      await settle(200);
+      const proof = await page.$eval('dialog section[aria-label="Proof Room"]', (root) => {
+        const panel = root.querySelector('[data-art-panel]');
+        const ps = getComputedStyle(panel);
+        const heading = panel.closest('[data-proof]').querySelector('h4');
+        const art = panel.getBoundingClientRect();
+        const text = heading.getBoundingClientRect();
+        return {
+          borderStyle: ps.borderTopStyle,
+          borderWidth: parseFloat(ps.borderTopWidth),
+          border: ps.borderTopColor,
+          fill: ps.backgroundColor,
+          marks: root.querySelectorAll('[data-proof] [data-registration-mark]').length,
+          shapes: root.querySelectorAll('[data-art-shapes] > *').length,
+          overlap: !(art.right <= text.left || art.left >= text.right || art.bottom <= text.top || art.top >= text.bottom),
+        };
+      });
+      assert.equal(proof.borderStyle, 'solid');
+      assert.ok(proof.borderWidth >= 2, 'the art panel has a solid frame');
+      assert.notEqual(proof.border, proof.fill, 'the frame differs from the panel fill');
+      assert.ok(proof.marks >= 2, 'registration marks are drawn');
+      assert.ok(proof.shapes >= 4, 'the artwork is overlapping ink shapes');
+      assert.equal(proof.overlap, false, 'artwork stays clear of the headline');
+    }));
+
+  it('lists every palette ink with its name and hex on the sheet edge across 2, 3 and 4 colours', async () => {
+    const cases = [
+      [1, [['English Red', '#d96629'], ['Cerulian Blue', '#0093a5']]],
+      [3, [['Raw Sienna', '#bb7125'], ['Pale Lemon Yellow', '#ffefae']]],
+      [131, [['Raw Sienna', '#bb7125'], ['English Red', '#d96629'], ['Peacock Blue', '#00939b']]],
+      [241, [['Red Orange', '#dd4027'], ['Pale Lemon Yellow', '#ffefae'], ['Isabella Color', '#c5a56e'], ['Dark Medici Blue', '#547076']]],
+    ];
+    for (const [plate, colors] of cases) {
+      await withPage({ path: `#plate=${plate}&mode=light` }, async (page) => {
+        await page.waitForSelector('dialog[open]');
+        await settle(200);
+        await selectPaletteSection(page, 'Preview');
+        await page.waitForSelector('dialog section[aria-label="Proof Room"]', { timeout: 5000 });
+        await settle(200);
+        const strip = await page.$eval('[data-ink-strip]', (el) => ({
+          text: el.textContent,
+          count: el.querySelectorAll('li').length,
+        }));
+        assert.equal(strip.count, colors.length, `#${plate} shows one strip entry per palette ink`);
+        for (const [name, hex] of colors) {
+          assert.ok(strip.text.includes(name) && strip.text.includes(hex), `#${plate} strip names ${name} ${hex}`);
+        }
+      });
+    }
+  });
+
   it('edits the headline, shows the count, and keeps the draft across sections', () =>
     withPage({ path: '#plate=139&mode=light' }, async (page) => {
       await page.waitForSelector('dialog[open]');
@@ -2169,6 +2301,42 @@ describe('proof room', () => {
       const detailsOpen = await page.evaluate(() => document.querySelector('dialog details')?.open === true);
       assert.equal(detailsOpen, false, 'Adjust colours is collapsed');
     }));
+
+  it('has no sideways scroll and keeps artwork off text at 320px across 2, 3 and 4 colours in both themes', async () => {
+    for (const plate of [1, 3, 131, 241]) {
+      for (const mode of ['light', 'dark']) {
+        await withPage({ width: 320, height: 844, path: `#plate=${plate}&mode=${mode}` }, async (page) => {
+          await page.setViewport({ width: 320, height: 844, hasTouch: true, isMobile: true });
+          await page.waitForSelector('dialog[open]');
+          await settle(150);
+          await selectPaletteSection(page, 'Preview');
+          await page.waitForSelector('dialog section[aria-label="Proof Room"]', { timeout: 5000 });
+          await settle(150);
+          const layout = await page.evaluate(() => {
+            const dialog = document.querySelector('dialog');
+            const room = dialog.querySelector('section[aria-label="Proof Room"]');
+            const proof = room.querySelector('[data-proof]');
+            const art = room.querySelector('[data-art-panel]').getBoundingClientRect();
+            const texts = [...proof.querySelectorAll('header, footer, h4, p, [data-primary-action]')].map((el) => el.getBoundingClientRect());
+            const overlap = texts.some((r) => !(art.right <= r.left || art.left >= r.right || art.bottom <= r.top || art.top >= r.bottom));
+            return {
+              doc: document.documentElement.scrollWidth - window.innerWidth,
+              dialog: dialog.scrollWidth - dialog.clientWidth,
+              detailsOpen: room.querySelector('details')?.open === true,
+              overlap,
+              stripItems: room.querySelectorAll('[data-ink-strip] li').length,
+              marks: room.querySelectorAll('[data-registration-mark]').length,
+            };
+          });
+          assert.ok(layout.doc <= 1, `no page overflow for #${plate} ${mode}`);
+          assert.ok(layout.dialog <= 1, `no dialog overflow for #${plate} ${mode}`);
+          assert.equal(layout.detailsOpen, false, `Adjust colours stays collapsed for #${plate} ${mode}`);
+          assert.equal(layout.overlap, false, `art stays clear of text for #${plate} ${mode}`);
+          assert.ok(layout.stripItems > 0 && layout.marks >= 2, `strip and marks survive at 320px for #${plate} ${mode}`);
+        });
+      }
+    }
+  });
 });
 
 describe('hint tooltips', () => {
