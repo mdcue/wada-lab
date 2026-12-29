@@ -53,7 +53,7 @@ export default function ExportPanel({
           <Hint text="Copy these colours as CSS, Tailwind or JSON to use in your own project. Your role changes are included." label="About export" />
         </div>
         <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-          Original colours only. Roles can be swapped above.
+          Wada colours only. Showing the roles currently chosen above.
         </p>
       </div>
       <div role="group" aria-label="Export format" className="flex flex-wrap gap-gutter-xs">

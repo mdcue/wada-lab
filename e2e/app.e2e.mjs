@@ -342,9 +342,14 @@ describe('palette sections', () => {
         sections.filter((s) => !s.hidden && !s.closest('[hidden]')).map((s) => s.getAttribute('aria-label')));
       assert.deepEqual(await shownSections(), ['Swatches'], 'only Colours shows first');
       await selectPaletteSection(page, 'Preview');
-      assert.deepEqual(await shownSections(), ['Roles', 'Layout previews', 'Specimen'], 'Preview holds roles, live specimen and layouts');
+      await page.waitForSelector('dialog section[aria-label="Proof Room"]', { timeout: 5000 });
+      assert.deepEqual(await shownSections(), ['Proof Room'], 'Preview holds the proof');
       await selectPaletteSection(page, 'Readability');
-      assert.deepEqual(await shownSections(), ['Colour vision simulation', 'Contrast matrix'], 'Readability holds contrast and vision');
+      assert.deepEqual(
+        await shownSections(),
+        ['Colour vision simulation', 'Reading test', 'Contrast matrix'],
+        'Readability holds the reading test and contrast',
+      );
       await selectPaletteSection(page, 'Export');
       assert.deepEqual(await shownSections(), ['Export tokens']);
       assert.ok(await page.$('dialog pre code'), 'the export code is visible');
@@ -379,6 +384,9 @@ describe('exports', () => {
       assert.notDeepEqual(css[0], css[1], 'the dark block is not a copy of the light block');
       // the same must hold after switching the preview to Dark and back
       await selectPaletteSection(page, 'Preview');
+      await page.waitForSelector('dialog details summary', { timeout: 5000 });
+      await page.$eval('dialog details summary', (summary) => summary.click());
+      await settle(100);
       await pressButton(page, 'Dark', { within: 'dialog' });
       await selectPaletteSection(page, 'Export');
       const afterDark = cssTokens(await read());
@@ -415,6 +423,7 @@ describe('share links and themes', () => {
       await page.waitForSelector('dialog[open]');
       assert.equal(await page.evaluate(() => document.documentElement.classList.contains('dark')), true);
       await selectPaletteSection(page, 'Preview');
+      await page.waitForSelector('dialog section[aria-label="Proof Room"]', { timeout: 5000 });
       const pressed = await page.$$eval('dialog [aria-pressed="true"]', (b) => b.map((x) => x.textContent.trim()));
       assert.ok(pressed.includes('Dark'));
       assert.match(await page.$eval('#plate-dialog-title', (h) => h.textContent), /014/);
@@ -872,38 +881,18 @@ describe('motion', () => {
       assert.ok(entries.some((entry) => entry.timing.delay > 0), 'cards stagger rather than moving in lockstep');
     }));
 
-  it('fades the backdrop in step with the plate and reveals its colour bands 40ms apart', () =>
+  it('fades the plate and backdrop in step without colour bands', () =>
     withPage({ path: '#tab=combinations' }, async (page) => {
       await installAnimationLog(page);
       await page.click('article ::-p-text(Open palette)');
       await page.waitForSelector('dialog[open]');
       const running = await page.evaluate(() => {
         const dialog = document.querySelector('dialog');
-        const bands = [...dialog.querySelectorAll('[data-plate-band]')];
         return {
-          bands: bands.length,
-          bandAnimations: bands.map((band) => band.getAnimations().length),
           backdropAnimations: document.getAnimations().filter((animation) => animation.effect?.pseudoElement === '::backdrop').length,
         };
       });
-      assert.equal(running.bands, 3, 'the plate has three colour bands');
-      assert.deepEqual(running.bandAnimations, [1, 1, 1], 'each band is revealing');
       assert.ok(running.backdropAnimations > 0, 'the backdrop is fading with the plate');
-      await selectPaletteSection(page, 'Preview');
-
-      // The reveal never holds up input: switch the band ratio while it is still running.
-      await page.evaluate(() => {
-        [...document.querySelectorAll('dialog button')].find((button) => button.textContent.trim() === 'Equal bands').click();
-      });
-      assert.deepEqual(
-        await page.$$eval('dialog section[aria-label="Layout previews"] button[aria-pressed="true"]', (buttons) =>
-          buttons.map((button) => button.textContent.trim()),
-        ),
-        ['Equal bands'],
-        'the preview controls respond immediately during the reveal',
-      );
-      assert.ok(await page.$('[aria-label="Equal bands preview"]'), 'the preview switches during the reveal');
-
       await page.keyboard.press('Escape');
       await page.waitForFunction(() => !document.querySelector('dialog'), { timeout: 1000 });
 
@@ -931,25 +920,6 @@ describe('motion', () => {
         closeBackdrop.keyframes.every((frame) => !('transform' in frame) && !('clipPath' in frame)),
         'the backdrop only fades',
       );
-
-      const bands = log.filter(
-        (entry) =>
-          Array.isArray(entry.keyframes) &&
-          entry.keyframes.some((frame) => typeof frame.clipPath === 'string' && frame.clipPath.startsWith('inset(')),
-      );
-      assert.equal(bands.length, 3, 'three colour bands reveal in sequence');
-      const delays = bands.map((entry) => entry.timing.delay).sort((a, b) => a - b);
-      assert.deepEqual(delays, [0, 40, 80], 'the bands start 40ms apart');
-      for (const band of bands) {
-        assert.equal(band.tag, 'DIV');
-        assert.equal(band.timing.duration, 200);
-        assert.match(String(band.timing.easing), /\.32\b.*\.72\b/);
-        assert.equal(band.timing.fill, 'backwards', 'a delayed band stays hidden until its turn');
-        assert.equal(band.keyframes[0].clipPath, 'inset(0 100% 0 0)');
-        assert.equal(band.keyframes[1].clipPath, 'inset(0 0 0 0)');
-      }
-      const total = Math.max(...delays) + bands[0].timing.duration;
-      assert.ok(total < 400, `the whole reveal stays under 400ms (${total}ms)`);
     }));
 
   it('scales buttons to 0.98 on press and stamps the bookmark only when saving', () =>
@@ -1089,8 +1059,6 @@ describe('motion', () => {
           styleTransform: dialog.style.transform,
           styleClipPath: dialog.style.clipPath,
           animations: dialog.getAnimations().length,
-          bandAnimations: [...dialog.querySelectorAll('[data-plate-band]')].reduce((sum, band) => sum + band.getAnimations().length, 0),
-          bandClipPaths: [...dialog.querySelectorAll('[data-plate-band]')].map((band) => getComputedStyle(band).clipPath),
         };
       });
       assert.ok(cleanOpen.transform === 'none' || cleanOpen.transform === 'matrix(1, 0, 0, 1, 0, 0)', `the dialog does not travel (${cleanOpen.transform})`);
@@ -1098,8 +1066,6 @@ describe('motion', () => {
       assert.equal(cleanOpen.styleTransform, '');
       assert.equal(cleanOpen.styleClipPath, '');
       assert.equal(cleanOpen.animations, 0);
-      assert.equal(cleanOpen.bandAnimations, 0, 'plate bands appear without animation');
-      assert.deepEqual(cleanOpen.bandClipPaths, ['none', 'none', 'none'], 'plate bands are never clipped');
 
       const saveCenter = await page.evaluate(() => {
         const button = [...document.querySelectorAll('dialog button')].find((item) => item.textContent.trim() === 'Save');
@@ -1124,11 +1090,6 @@ describe('motion', () => {
       await page.waitForFunction(() => !document.querySelector('dialog'), { timeout: 1000 });
 
       const reducedLog = await motionLog(page);
-      assert.equal(
-        reducedLog.filter((entry) => Array.isArray(entry.keyframes) && entry.keyframes.some((frame) => 'clipPath' in frame)).length,
-        0,
-        'no clip-path band reveal in reduced motion',
-      );
       const dialogAnimations = reducedLog.filter((entry) => entry.tag === 'DIALOG');
       assert.equal(dialogAnimations.length, 4, 'the plate and backdrop each use a plain fade open and closed');
       assert.equal(
@@ -2040,7 +2001,7 @@ describe('live specimen', () => {
   it('keeps the Primary action label readable for every 2, 3 and 4 colour palette in Light and Dark', () =>
     withPage({ path: '#plate=1&mode=light' }, async (page) => {
       await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
-      await selectPaletteSection(page, 'Preview');
+      await selectPaletteSection(page, 'Readability');
       const failures = await page.evaluate(async () => {
         const rgb = (value) => value.match(/[\d.]+/g).slice(0, 3).map(Number);
         const luminance = (value) => {
@@ -2085,6 +2046,131 @@ describe('live specimen', () => {
 });
  
 
+describe('proof room', () => {
+  it('only loads the Proof Room chunk when Preview opens', () =>
+    withPage({ path: '#tab=combinations' }, async (page) => {
+      await openFirstPlate(page);
+      const before = page.requests.filter((url) => url.includes('ProofRoom'));
+      assert.deepEqual(before, [], 'no Proof Room chunk before Preview opens');
+      await selectPaletteSection(page, 'Preview');
+      await settle(600);
+      const after = page.requests.filter((url) => url.includes('ProofRoom'));
+      assert.ok(after.length > 0, 'the Proof Room chunk loads after Preview opens');
+      const origin = new URL(page.url()).origin;
+      const foreign = page.requests.filter((url) => !url.startsWith(origin) && !url.startsWith('data:'));
+      assert.deepEqual(foreign, [], 'no foreign requests');
+    }));
+
+  it('#139 shows the proof slip with every text area passing', () =>
+    withPage({ path: '#plate=139&mode=light' }, async (page) => {
+      await page.waitForSelector('dialog[open]');
+      await settle(200);
+      await selectPaletteSection(page, 'Preview');
+      await page.waitForSelector('dialog section[aria-label="Proof Room"]', { timeout: 5000 });
+      await settle(200);
+      const slip = await page.$eval('dialog section[aria-label="Proof Room"]', (root) => {
+        const inks = [...root.querySelectorAll('p')].find((p) => p.textContent.startsWith('Inks:'))?.textContent ?? '';
+        return { inks, result: root.querySelector('[role="status"]')?.textContent ?? '' };
+      });
+      assert.equal(slip.inks, 'Inks: Wada colours only');
+      assert.match(slip.result, /Readable\. All 4 text areas pass AA\. Lowest contrast 9\.8:1\./);
+    }));
+
+  it('#241 rescues the website button once and names the studio ink', () =>
+    withPage({ path: '#plate=241&mode=light' }, async (page) => {
+      await page.waitForSelector('dialog[open]');
+      await settle(200);
+      await selectPaletteSection(page, 'Preview');
+      await page.waitForSelector('dialog section[aria-label="Proof Room"]', { timeout: 5000 });
+      await settle(200);
+      const root = await page.$eval('dialog section[aria-label="Proof Room"]', (root) => root.textContent);
+      assert.match(root, /Inks: Wada colours plus studio black #000000 for text \(not a Wada colour\)/);
+      assert.match(root, /Readable\. 1 of 4 text areas use studio black \(not Wada colours\) because the palette's own colours only reach 2\.2:1\. Lowest contrast 4\.6:1\./);
+    }));
+
+  it('#131 rescues all four text areas with studio black', () =>
+    withPage({ path: '#plate=131&mode=light' }, async (page) => {
+      await page.waitForSelector('dialog[open]');
+      await settle(200);
+      await selectPaletteSection(page, 'Preview');
+      await page.waitForSelector('dialog section[aria-label="Proof Room"]', { timeout: 5000 });
+      await settle(200);
+      const root = await page.$eval('dialog section[aria-label="Proof Room"]', (root) => root.textContent);
+      assert.match(root, /Inks: Wada colours plus studio black #000000 for text \(not a Wada colour\)/);
+      assert.match(root, /Readable\. All 4 text areas use studio black \(not Wada colours\) because the palette's own colours only reach 1\.0:1\. Lowest contrast 5\.5:1\./);
+    }));
+
+  it('edits the headline, shows the count, and keeps the draft across sections', () =>
+    withPage({ path: '#plate=139&mode=light' }, async (page) => {
+      await page.waitForSelector('dialog[open]');
+      await settle(200);
+      await selectPaletteSection(page, 'Preview');
+      await page.waitForSelector('dialog section[aria-label="Proof Room"]', { timeout: 5000 });
+      await settle(200);
+      const text = () => page.$eval('dialog section[aria-label="Proof Room"]', (root) => root.textContent);
+      assert.match(await text(), /Print worth keeping\./);
+      await typeInto(page, 'dialog input[aria-describedby]', 'Autumn press fair');
+      await settle(100);
+      assert.match(await text(), /Autumn press fair/);
+      assert.match(await text(), /17\/40/);
+      await selectPaletteSection(page, 'Readability');
+      await selectPaletteSection(page, 'Preview');
+      assert.match(await text(), /Autumn press fair/);
+    }));
+
+  it('switches text colour between Readable and Palette only', () =>
+    withPage({ path: '#plate=241&mode=light' }, async (page) => {
+      await page.waitForSelector('dialog[open]');
+      await settle(200);
+      await selectPaletteSection(page, 'Preview');
+      await page.waitForSelector('dialog section[aria-label="Proof Room"]', { timeout: 5000 });
+      await settle(200);
+      assert.ok(await page.$('dialog [role="group"][aria-label="Text colour"]'), 'the text colour choice is shown when the palette fails');
+      await pressButton(page, 'Palette only', { within: 'dialog' });
+      await settle(100);
+      assert.match(await page.$eval('dialog section[aria-label="Proof Room"] [role="status"]', (el) => el.textContent), /Hard to read\./);
+      await pressButton(page, 'Readable', { within: 'dialog' });
+      await settle(100);
+      assert.match(await page.$eval('dialog section[aria-label="Proof Room"] [role="status"]', (el) => el.textContent), /Readable\./);
+    }));
+
+  it('applies Shuffle and Reset colours to the export for the active mode only', () =>
+    withPage({ path: '#plate=139&mode=light' }, async (page) => {
+      await page.waitForSelector('dialog[open]');
+      await settle(200);
+      await selectPaletteSection(page, 'Preview');
+      await page.waitForSelector('dialog section[aria-label="Proof Room"]', { timeout: 5000 });
+      await settle(200);
+      await pressButton(page, 'Export tokens', { within: 'dialog' });
+      const before = await page.$eval('dialog pre code', (code) => code.textContent);
+      await selectPaletteSection(page, 'Preview');
+      await pressButton(page, 'Shuffle colours', { within: 'dialog' });
+      await selectPaletteSection(page, 'Export');
+      const after = await page.$eval('dialog pre code', (code) => code.textContent);
+      assert.notDeepEqual(after, before, 'shuffling roles changes the exported light tokens');
+      await selectPaletteSection(page, 'Preview');
+      await pressButton(page, 'Reset colours', { within: 'dialog' });
+      await selectPaletteSection(page, 'Export');
+      const restored = await page.$eval('dialog pre code', (code) => code.textContent);
+      assert.deepEqual(restored, before, 'resetting roles restores the exported light tokens');
+    }));
+
+  it('stays on one column with no sideways scroll at 320px', () =>
+    withPage({ width: 320, height: 844, path: '#plate=139&mode=light' }, async (page) => {
+      await page.setViewport({ width: 320, height: 844, hasTouch: true, isMobile: true });
+      await page.waitForSelector('dialog[open]');
+      await settle(200);
+      await selectPaletteSection(page, 'Preview');
+      await page.waitForSelector('dialog section[aria-label="Proof Room"]', { timeout: 5000 });
+      await settle(200);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth <= 1), 'no page overflow at 320px');
+      const dialog = await page.$eval('dialog', (d) => ({ sw: d.scrollWidth, cw: d.clientWidth }));
+      assert.ok(dialog.sw <= dialog.cw + 1, 'no dialog sideways overflow');
+      const detailsOpen = await page.evaluate(() => document.querySelector('dialog details')?.open === true);
+      assert.equal(detailsOpen, false, 'Adjust colours is collapsed');
+    }));
+});
+
 describe('hint tooltips', () => {
   const tipText = (page) => page.$eval('[role="tooltip"]', (el) => el.textContent.trim());
   const tipBounds = (page) => page.evaluate(() => {
@@ -2128,6 +2214,9 @@ describe('hint tooltips', () => {
       await openFirstPlate(page);
       assert.ok(await page.$('dialog[open]'), 'the palette dialog is open');
       await selectPaletteSection(page, 'Preview');
+      await page.waitForSelector('dialog details summary', { timeout: 5000 });
+      await page.$eval('dialog details summary', (summary) => summary.click());
+      await settle(100);
       const trigger = await page.$('dialog button[aria-label="About colour roles"]');
       await trigger.focus();
       await settle(30);
@@ -2212,8 +2301,8 @@ describe('hint tooltips', () => {
       await expandWheel(page);
       assert.equal(await focusedText('button[aria-label="About ΔE"]'), 'How different your pick is from the closest Wada ink (ΔE). Smaller means a closer match.');
       await openFirstPlate(page);
-      await selectPaletteSection(page, 'Preview');
-      assert.equal(await focusedText('dialog button[aria-label="About the live specimen"]'), 'A sample screen using this palette, so you can see whether it is comfortable to read. The button label may use black or white to stay readable.');
+      await selectPaletteSection(page, 'Readability');
+      assert.equal(await focusedText('dialog button[aria-label="About the reading test"]'), 'A diagnostic check of the palette\'s own text colour on the surface colour, so you can see whether it is comfortable to read. The button label may use black or white to stay readable.');
       await selectPaletteSection(page, 'Export');
       assert.equal(await focusedText('dialog button[aria-label="About export"]'), 'Copy these colours as CSS, Tailwind or JSON to use in your own project. Your role changes are included.');
     }));

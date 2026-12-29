@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import {
   contrast,
@@ -7,17 +7,20 @@ import {
   type Combo,
   type Mode,
   type RoleName,
+  type Roles,
   type WadaColor,
 } from '../lib/color';
 import type { ExportMeta } from '../lib/export';
 import { motionDuration, motionEasing, prefersReducedMotion } from '../lib/motion';
-import { noOverrides, resolveRoles, ROLE_NAMES, tokensFor, type RoleOverrides } from '../lib/roles';
+import { noOverrides, resolveRoles, roleOverridesFor, ROLE_NAMES, swapRoles, tokensFor, type RoleOverrides } from '../lib/roles';
 import { simulateHex, type VisionMode } from '../lib/vision';
 import ContrastMatrix from './ContrastMatrix';
 import ExportPanel from './ExportPanel';
 import { Hint } from './Hint';
 import { Icon } from './Icon';
 import { tierLabel } from './tier';
+
+const ProofRoom = lazy(() => import('./proof/ProofRoom'));
 
 export type PaletteSection = 'colours' | 'preview' | 'readability' | 'export';
 
@@ -35,6 +38,90 @@ const segmentClass = (active: boolean) =>
       : 'bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant border-light-outline-variant dark:border-dark-outline-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
   }`;
 
+function RolesControls({
+  colors,
+  roles,
+  mode,
+  onModeChange,
+  onRoleChange,
+  onSwap,
+  onCopy,
+  visible,
+  headingLevel,
+}: {
+  colors: WadaColor[];
+  roles: Roles;
+  mode: Mode;
+  onModeChange: (mode: Mode) => void;
+  onRoleChange: (name: RoleName, hex: string) => void;
+  onSwap: () => void;
+  onCopy: (hex: string, name: string) => void;
+  visible: (hex: string) => string;
+  headingLevel: 3 | 4;
+}) {
+  const Heading = headingLevel === 4 ? 'h4' : 'h3';
+  return (
+    <div className="flex min-w-0 flex-col gap-gutter-sm">
+      <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
+        <div className="flex items-center gap-gutter-xs">
+          <Heading className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Roles</Heading>
+          <Hint
+            text="Choose which colour is the background, surface, text or accent. The Proof Room and export code update to match."
+            label="About colour roles"
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-gutter-sm">
+          <div role="group" aria-label="Preview theme" className="inline-flex gap-gutter-xs">
+            {(['light', 'dark'] as Mode[]).map((value) => (
+              <button key={value} type="button" aria-pressed={mode === value} onClick={() => onModeChange(value)} className={segmentClass(mode === value)}>
+                {value === 'light' ? 'Light' : 'Dark'}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={onSwap}
+            className="inline-flex items-center gap-gutter-xs min-h-10 px-gutter-sm rounded font-label text-label-sm border border-light-on-surface dark:border-dark-outline bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary"
+          >
+            <Icon name="swapHoriz" size={18} />
+            <span>Swap roles</span>
+          </button>
+        </div>
+      </div>
+      <div className="grid min-w-0 grid-cols-1 gap-gutter-sm sm:grid-cols-2">
+        {roleNames.map((name) => (
+          <div key={name} className="flex min-w-0 flex-col gap-gutter-xs rounded border border-light-outline-variant dark:border-dark-outline-variant p-gutter-sm">
+            <div className="flex min-w-0 items-center gap-gutter-sm">
+              <span className="w-8 h-8 rounded-sm border border-light-outline dark:border-dark-outline shrink-0" style={{ backgroundColor: visible(roles[name].hex) }} aria-hidden="true" />
+              <label className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{roleLabel(name)}</span>
+                <select
+                  value={roles[name].hex}
+                  onChange={(event) => onRoleChange(name, event.target.value)}
+                  className="min-h-10 w-full min-w-0 rounded-sm border border-light-outline-variant bg-transparent px-gutter-xs font-body text-body-sm text-light-on-surface dark:border-dark-outline-variant dark:text-dark-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary"
+                >
+                  {colors.map((color, index) => <option key={`${color.name}-${index}`} value={color.hex}>{color.name}</option>)}
+                </select>
+              </label>
+            </div>
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-gutter-xs">
+              <code className="min-w-0 font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">{roles[name].hex}</code>
+              <button
+                type="button"
+                onClick={() => onCopy(roles[name].hex, roleLabel(name))}
+                aria-label={`Copy ${roleLabel(name)} ${roles[name].hex}`}
+                className="min-h-10 px-gutter-sm rounded font-label text-label-sm border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:border-light-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary"
+              >
+                Copy
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function PaletteStudio({
   combo,
   colors,
@@ -44,8 +131,7 @@ export default function PaletteStudio({
   onModeChange,
   header,
   actions,
-  showBands = false,
-  showVision = false,
+  showProof = false,
   showTitle = true,
   titleId,
   section,
@@ -59,21 +145,20 @@ export default function PaletteStudio({
   onModeChange: (mode: Mode) => void;
   header?: ReactNode;
   actions?: ReactNode;
-  showBands?: boolean;
-  showVision?: boolean;
+  showProof?: boolean;
   showTitle?: boolean;
   titleId?: string;
   section: PaletteSection;
   onSectionChange: (section: PaletteSection) => void;
 }) {
   const [overrides, setOverrides] = useState<RoleOverrides>(noOverrides);
-  const [swapped, setSwapped] = useState(false);
   const [vision, setVision] = useState<VisionMode>('normal');
-  const [bands, setBands] = useState<'60' | 'equal'>('60');
   const [copied, setCopied] = useState('');
+  const [proofMounted, setProofMounted] = useState(false);
+  const [resetSeq, setResetSeq] = useState(0);
   const contentRef = useRef<HTMLDivElement>(null);
   const fade = useRef<Animation | null>(null);
-  const showPreview = showBands || showVision;
+  const showPreview = showProof;
 
   useLayoutEffect(() => {
     const node = contentRef.current;
@@ -95,17 +180,25 @@ export default function PaletteStudio({
   const identity = colors.map((color) => color.hex).join(',');
   useEffect(() => {
     setOverrides(noOverrides());
-    setSwapped(false);
   }, [identity]);
 
-  const roles = resolveRoles(colors, mode, overrides, swapped);
-  const lightTokens = tokensFor(colors, 'light', overrides, swapped);
-  const darkTokens = tokensFor(colors, 'dark', overrides, swapped);
+  useEffect(() => {
+    if (showProof && section === 'preview') setProofMounted(true);
+  }, [showProof, section]);
 
-  const visible = (hex: string) => (showVision ? simulateHex(hex, vision) : hex);
-  const textRatio = contrast(roles.text.hex, roles.background.hex);
-  const whiteRatio = contrast('#ffffff', roles.background.hex);
-  const blackRatio = contrast('#111314', roles.background.hex);
+  const roles = resolveRoles(colors, mode, overrides);
+  const lightTokens = tokensFor(colors, 'light', overrides);
+  const darkTokens = tokensFor(colors, 'dark', overrides);
+  const applyRoles = (nextRoles: Roles) => setOverrides((prev) => roleOverridesFor(prev, mode, nextRoles));
+  const resetColours = () => {
+    setOverrides(noOverrides());
+    setResetSeq((seq) => seq + 1);
+  };
+
+  const visible = (hex: string) => (showProof ? simulateHex(hex, vision) : hex);
+  const textRatio = contrast(roles.text.hex, roles.surface.hex);
+  const whiteRatio = contrast('#ffffff', roles.surface.hex);
+  const blackRatio = contrast('#111314', roles.surface.hex);
   const failsAA = textRatio < 4.5;
   const accentHex = visible(roles.accent.hex);
   const paletteTextHex = visible(roles.text.hex);
@@ -124,10 +217,10 @@ export default function PaletteStudio({
 
   const sectionFor = {
     swatches: 'colours',
-    roles: showPreview ? 'preview' : 'readability',
-    specimen: showPreview ? 'preview' : 'readability',
-    bands: 'preview',
+    roles: showProof ? 'preview' : 'readability',
+    proof: 'preview',
     vision: 'readability',
+    specimen: 'readability',
     matrix: 'readability',
     export: 'export',
   };
@@ -146,6 +239,20 @@ export default function PaletteStudio({
       setCopied('');
     }
   };
+
+  const roleControls = (
+    <RolesControls
+      colors={colors}
+      roles={roles}
+      mode={mode}
+      onModeChange={onModeChange}
+      onRoleChange={(name, hex) => setOverrides((prev) => ({ ...prev, [mode]: { ...prev[mode], [name]: hex } }))}
+      onSwap={() => applyRoles(swapRoles(roles))}
+      onCopy={(hex, name) => void copy(hex, name)}
+      visible={visible}
+      headingLevel={showProof ? 4 : 3}
+    />
+  );
 
   return (
     <div className="flex flex-col gap-gutter-lg">
@@ -216,79 +323,29 @@ export default function PaletteStudio({
         )}
       </section>
 
-      <section aria-label="Roles" hidden={section !== sectionFor.roles} className="flex flex-col gap-gutter-sm">
-        <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
-          <div className="flex items-center gap-gutter-xs">
-            <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Roles</h3>
-            <Hint text="Choose which colour is the background, surface, text or accent. The previews and export code update to match." label="About colour roles" />
-          </div>
-          <div className="flex flex-wrap items-center gap-gutter-sm">
-            <div role="group" aria-label="Preview theme" className="inline-flex gap-gutter-xs">
-              {(['light', 'dark'] as Mode[]).map((value) => (
-                <button key={value} type="button" aria-pressed={mode === value} onClick={() => onModeChange(value)} className={segmentClass(mode === value)}>
-                  {value === 'light' ? 'Light' : 'Dark'}
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={() => { setSwapped((current) => !current); setOverrides(noOverrides()); }}
-              className="inline-flex items-center gap-gutter-xs min-h-10 px-gutter-sm rounded font-label text-label-sm border border-light-on-surface dark:border-dark-outline bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary"
-            >
-              <Icon name="swapHoriz" size={18} />
-              <span>Swap roles</span>
-            </button>
-          </div>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
-          {roleNames.map((name) => (
-            <div key={name} className="flex items-center gap-gutter-sm rounded border border-light-outline-variant dark:border-dark-outline-variant p-gutter-sm">
-              <span className="w-8 h-8 rounded-sm border border-light-outline dark:border-dark-outline shrink-0" style={{ backgroundColor: visible(roles[name].hex) }} aria-hidden="true" />
-              <label className="flex flex-col gap-0.5 min-w-0 flex-1">
-                <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{roleLabel(name)}</span>
-                <select
-                  value={roles[name].hex}
-                  onChange={(event) => setOverrides((prev) => ({ ...prev, [mode]: { ...prev[mode], [name]: event.target.value } }))}
-                  className="bg-transparent font-body text-body-sm text-light-on-surface dark:text-dark-on-surface border-b border-light-outline-variant dark:border-dark-outline-variant focus:outline-light-primary"
-                >
-                  {colors.map((color, index) => <option key={`${color.name}-${index}`} value={color.hex}>{color.name}</option>)}
-                </select>
-              </label>
-              <code className="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">{roles[name].hex}</code>
-              <button
-                type="button"
-                onClick={() => void copy(roles[name].hex, roleLabel(name))}
-                aria-label={`Copy ${roleLabel(name)} ${roles[name].hex}`}
-                className="min-h-10 px-gutter-sm rounded font-label text-label-sm border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:border-light-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary"
-              >
-                Copy
-              </button>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {showBands && (
-        <section aria-label="Layout previews" hidden={section !== sectionFor.bands} className="flex flex-col gap-gutter-sm">
-          <div className="flex items-center gap-gutter-xs">
-            <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Layout previews</h3>
-            <Hint text="Compare a 60 / 30 / 10 split with three equal bands to see how the roles balance on screen. The line below shows the text contrast on the background." label="About layout previews" />
-          </div>
-          <div className="flex flex-wrap gap-gutter-sm">
-            <button type="button" aria-pressed={bands === '60'} onClick={() => setBands('60')} className={segmentClass(bands === '60')}>60 / 30 / 10 UI</button>
-            <button type="button" aria-pressed={bands === 'equal'} onClick={() => setBands('equal')} className={segmentClass(bands === 'equal')}>Equal bands</button>
-          </div>
-          <div className="flex h-28 rounded overflow-hidden border border-light-outline dark:border-dark-outline" aria-label={`${bands === '60' ? '60 / 30 / 10' : 'Equal bands'} preview`}>
-            {(bands === '60' ? ['flex-[60]', 'flex-[30]', 'flex-[10]'] : ['flex-1', 'flex-1', 'flex-1']).map((grow, index) => {
-              const hex = [roles.background.hex, roles.surface.hex, roles.accent.hex][index];
-              return <div key={index} data-plate-band={index} className={`${grow} flex items-end p-gutter-sm font-mono text-mono-sm`} style={{ backgroundColor: visible(hex), color: visible(roles.text.hex) }}>{hex}</div>;
-            })}
-          </div>
-          <p className="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Text on background: {formatRatio(textRatio)}</p>
+      {!showProof && (
+        <section aria-label="Roles" hidden={section !== sectionFor.roles} className="flex flex-col gap-gutter-sm">
+          {roleControls}
         </section>
       )}
 
-      {showVision && (
+      {showProof && proofMounted && (
+        <div hidden={section !== sectionFor.proof} className="min-w-0">
+          <Suspense
+            fallback={(
+              <div role="status" className="flex min-h-[24rem] items-center justify-center rounded border border-dashed border-light-outline-variant p-gutter-md font-body text-body-md text-light-on-surface-variant dark:border-dark-outline-variant dark:text-dark-on-surface-variant">
+                Setting out the proof...
+              </div>
+            )}
+          >
+            <ProofRoom key={identity} roles={roles} onApplyRoles={applyRoles} onReset={resetColours} resetSeq={resetSeq}>
+              {roleControls}
+            </ProofRoom>
+          </Suspense>
+        </div>
+      )}
+
+      {showProof && (
         <section aria-label="Colour vision simulation" hidden={section !== sectionFor.vision} className="flex flex-col gap-gutter-sm">
           <div className="flex items-center gap-gutter-xs">
             <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Colour vision</h3>
@@ -302,15 +359,19 @@ export default function PaletteStudio({
             ))}
           </div>
           <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Simulation, approximate. Copied hex values and exports stay original.
+            Simulation, approximate. The reading test and swatches use the simulated colours; original ratios, exports and the Proof Room stay unchanged.
           </p>
         </section>
       )}
 
-      <section aria-label="Specimen" hidden={section !== sectionFor.specimen} className="flex flex-col gap-gutter-sm">
+      <section aria-label={showProof ? 'Reading test' : 'Specimen'} hidden={section !== sectionFor.specimen} className="flex flex-col gap-gutter-sm">
         <div className="flex items-center gap-gutter-xs">
-          <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Live specimen</h3>
-          <Hint text="A sample screen using this palette, so you can see whether it is comfortable to read. The button label may use black or white to stay readable." label="About the live specimen" />
+          <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">{showProof ? 'Reading test' : 'Live specimen'}</h3>
+          {showProof ? (
+            <Hint text="A diagnostic check of the palette's own text colour on the surface colour, so you can see whether it is comfortable to read. The button label may use black or white to stay readable." label="About the reading test" />
+          ) : (
+            <Hint text="A sample screen using this palette, so you can see whether it is comfortable to read. The button label may use black or white to stay readable." label="About the live specimen" />
+          )}
         </div>
         <div className="rounded border border-light-outline dark:border-dark-outline p-gutter-md flex flex-col gap-gutter-sm" style={specimenStyle}>
           <div style={{ backgroundColor: 'var(--sp-surface)', color: 'var(--sp-text)' }} className="p-gutter-md rounded">
@@ -320,7 +381,7 @@ export default function PaletteStudio({
             <button type="button" className="min-h-10 mt-gutter-sm px-gutter-md rounded font-label text-label-sm border" style={{ backgroundColor: accentHex, color: buttonText }}>Primary action</button>
           </div>
         </div>
-        <p className="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">Text on background: {formatRatio(textRatio)}</p>
+        <p className="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">Text on surface: {formatRatio(textRatio)}</p>
         {buttonText !== paletteTextHex && (
           <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
             Primary action uses {buttonText === '#ffffff' ? 'white' : 'dark'} label text (not the palette's own text colour) so the label passes AA.
@@ -332,13 +393,13 @@ export default function PaletteStudio({
               Text fails AA ({formatRatio(textRatio)})
             </p>
             <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant mt-gutter-xs">
-              This specimen uses the palette's own text colour; it has not been swapped. On this background white text is {formatRatio(whiteRatio)} and dark text is {formatRatio(blackRatio)}.{' '}
+              {showProof ? 'This reading test' : 'This specimen'} uses the palette's own text colour; it has not been swapped. On this surface white text is {formatRatio(whiteRatio)} and dark text is {formatRatio(blackRatio)}.{' '}
               {whiteRatio >= 4.5 ? 'White text would pass AA.' : blackRatio >= 4.5 ? 'Dark text would pass AA.' : 'Neither white nor dark text reaches 4.5:1.'}
             </p>
           </div>
         ) : (
           <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Text uses the palette's own text colour and passes AA.
+            {showProof ? 'The reading test uses' : 'Text uses'} the palette's own text colour and passes AA.
           </p>
         )}
       </section>
@@ -358,4 +419,3 @@ export default function PaletteStudio({
     </div>
   );
 }
-

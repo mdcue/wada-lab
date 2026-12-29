@@ -9,6 +9,7 @@ import {
 } from './color';
 import { comboById, combos } from './data';
 import {
+  artColours,
   evaluateProof,
   foregroundChain,
   HEADLINE_MAX,
@@ -18,6 +19,8 @@ import {
   PROOF_SCENE_IDS,
   PROOF_SCENES,
   proofHeadline,
+  proofInksLine,
+  proofResultMessage,
   rotateRoles,
   shuffleRoles,
   STUDIO_INKS,
@@ -448,5 +451,70 @@ describe('single-colour palettes', () => {
     expect(formatRatio(paletteOnly.lowest)).toBe('1.0:1');
     expect(paletteOnly.zones.every((zone) => zone.ink === only.hex && !zone.passes)).toBe(true);
     expect(shuffleRoles(roles)).toEqual(roles);
+  });
+});
+
+describe('proof slip wording', () => {
+  it('reports a palette where every text area passes, with no studio inks', () => {
+    const result = evaluateProof('website', rolesOf(139));
+    expect(proofInksLine(result)).toBe('Inks: Wada colours only');
+    expect(proofResultMessage(result)).toBe('Readable. All 4 text areas pass AA. Lowest contrast 9.8:1.');
+  });
+
+  it('names one studio ink, the palette’s worst ratio and the rescued ratio', () => {
+    const result = evaluateProof('website', rolesOf(241));
+    expect(result.rescued).toBe(1);
+    expect(proofInksLine(result)).toBe('Inks: Wada colours plus studio black #000000 for text (not a Wada colour)');
+    expect(proofResultMessage(result)).toBe(
+      `Readable. 1 of 4 text areas use studio black (not Wada colours) because the palette's own colours only reach ${formatRatio(result.paletteLowest)}. Lowest contrast ${formatRatio(result.lowest)}.`,
+    );
+    expect(proofResultMessage(result)).toBe(
+      "Readable. 1 of 4 text areas use studio black (not Wada colours) because the palette's own colours only reach 2.2:1. Lowest contrast 4.6:1.",
+    );
+  });
+
+  it('says All when every text area is rescued and explains palette-only failures', () => {
+    const roles = rolesOf(131);
+    const result = evaluateProof('website', roles);
+    expect(result.rescued).toBe(4);
+    expect(proofResultMessage(result)).toContain('Readable. All 4 text areas use studio black (not Wada colours)');
+    expect(proofResultMessage(result)).toContain(`Lowest contrast ${formatRatio(result.lowest)}.`);
+
+    const paletteOnly = evaluateProof('website', roles, 'palette');
+    expect(proofInksLine(paletteOnly)).toBe('Inks: Wada colours only');
+    expect(proofResultMessage(paletteOnly)).toBe(
+      `Hard to read. 4 of 4 text areas are too faint for AA. Lowest contrast ${formatRatio(paletteOnly.lowest)}. Choose Readable to add studio black or white where needed.`,
+    );
+  });
+
+  it('lists black and white together when both studio inks are used', () => {
+    const fake = (hex: string) => ({ name: 'Fake', hex, rgb: [0, 0, 0] as [number, number, number], cmyk: [], lab: [0, 0, 0] as [number, number, number], swatch: 0 });
+    const roles: Roles = {
+      background: fake('#404040'),
+      surface: fake('#c0c0c0'),
+      text: fake('#808080'),
+      accent: fake('#c0c0c0'),
+    };
+    const paletteOnly = evaluateProof('website', roles, 'palette');
+    const readable = evaluateProof('website', roles);
+    expect(readable.studioInks).toHaveLength(2);
+    expect(proofInksLine(paletteOnly)).toBe('Inks: Wada colours only');
+    expect(proofInksLine(readable)).toBe(
+      'Inks: Wada colours plus studio black #000000 and studio white #FFFFFF for text (not Wada colours)',
+    );
+    expect(proofResultMessage(readable)).toContain('use studio black and studio white (not Wada colours)');
+  });
+});
+
+describe('artwork colours', () => {
+  it('keeps the accent dots when they read against the surface', () => {
+    expect(artColours(rolesOf(139))).toEqual({ accent: '#051230', ink: '#051230' });
+    expect(artColours(rolesOf(241)).accent).toBe('#c5a56e');
+  });
+
+  it('falls back to an on-palette role when dark-mode roles collapse onto the surface', () => {
+    const dark = rolesOf(139, 'dark');
+    expect(dark.accent.hex).toBe(dark.surface.hex);
+    expect(artColours(dark)).toEqual({ accent: '#051230', ink: '#051230' });
   });
 });

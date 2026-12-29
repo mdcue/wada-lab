@@ -1,4 +1,4 @@
-import { contrast, type RoleName, type Roles } from './color';
+import { contrast, formatRatio, type RoleName, type Roles } from './color';
 
 export const PROOF_SCENE_IDS = ['website', 'poster'] as const;
 export type ProofScene = (typeof PROOF_SCENE_IDS)[number];
@@ -153,6 +153,46 @@ export type ProofResult = {
   paletteLowest: number;
   studioInks: StudioInk[];
 };
+
+/** The proof slip's inks line, naming studio inks whenever they appear in this scene. */
+export function proofInksLine(result: ProofResult): string {
+  const inks = [STUDIO_INKS.black, STUDIO_INKS.white].filter((ink) =>
+    result.studioInks.some((used) => used.hex === ink.hex),
+  );
+  if (inks.length === 0) return 'Inks: Wada colours only';
+  if (inks.length === 1) {
+    return `Inks: Wada colours plus ${inks[0].name} ${inks[0].hex} for text (not a Wada colour)`;
+  }
+  return `Inks: Wada colours plus ${inks.map((ink) => `${ink.name} ${ink.hex}`).join(' and ')} for text (not Wada colours)`;
+}
+
+/** The result sentence for a proof, covering all-pass, studio rescues and palette-only failures. */
+export function proofResultMessage(result: ProofResult): string {
+  const n = result.zones.length;
+  if (result.textMode === 'palette' && result.failed > 0) {
+    return `Hard to read. ${result.failed} of ${n} text areas are too faint for AA. Lowest contrast ${formatRatio(result.lowest)}. Choose Readable to add studio black or white where needed.`;
+  }
+  if (result.rescued > 0) {
+    const inks = [STUDIO_INKS.black, STUDIO_INKS.white].filter((ink) =>
+      result.studioInks.some((used) => used.hex === ink.hex),
+    );
+    const subject = result.rescued === n ? `All ${n}` : `${result.rescued} of ${n}`;
+    return `Readable. ${subject} text areas use ${inks.map((ink) => ink.name).join(' and ')} (not Wada colours) because the palette's own colours only reach ${formatRatio(result.paletteLowest)}. Lowest contrast ${formatRatio(result.lowest)}.`;
+  }
+  return `Readable. All ${n} text areas pass AA. Lowest contrast ${formatRatio(result.lowest)}.`;
+}
+
+/** Artwork colours: accent dots and ink rules, with a fallback when either vanishes into the surface. */
+export function artColours(roles: Roles): { accent: string; ink: string } {
+  const surface = roles.surface.hex;
+  const fallback = [roles.background, roles.text, roles.accent]
+    .filter((color) => color.hex !== surface)
+    .sort((a, b) => contrast(b.hex, surface) - contrast(a.hex, surface))[0]?.hex ?? roles.text.hex;
+  return {
+    accent: contrast(roles.accent.hex, surface) >= 1.35 ? roles.accent.hex : fallback,
+    ink: contrast(roles.text.hex, surface) >= 1.5 ? roles.text.hex : fallback,
+  };
+}
 
 export function evaluateProof(scene: ProofScene, roles: Roles, textMode: ProofTextMode = 'readable'): ProofResult {
   const zones = PROOF_SCENES[scene].zones.map((zone): ProofZoneResult => {

@@ -77,7 +77,6 @@ export default function DetailDialog({
   const closeAnimation = useRef<Animation | null>(null);
   const backdropAnimation = useRef<Animation | null>(null);
   const backdropResume = useRef<number | null>(null);
-  const bandAnimations = useRef<Animation[]>([]);
   const bookmarkIcon = useRef<HTMLSpanElement>(null);
   const stampAnimation = useRef<Animation | null>(null);
   const closing = useRef(false);
@@ -134,9 +133,6 @@ export default function DetailDialog({
     const runningBackdrop = backdropAnimation.current;
     backdropAnimation.current = null;
     runningBackdrop?.cancel();
-    const runningBands = bandAnimations.current;
-    bandAnimations.current = [];
-    runningBands.forEach((animation) => animation.cancel());
     clearInline(node);
 
     const base = node.getBoundingClientRect();
@@ -269,9 +265,6 @@ export default function DetailDialog({
       backdropAnimation.current = null;
       runningBackdrop?.cancel();
       backdropResume.current = null;
-      const runningBands = bandAnimations.current;
-      bandAnimations.current = [];
-      runningBands.forEach((animation) => animation.cancel());
       const runningStamp = stampAnimation.current;
       stampAnimation.current = null;
       runningStamp?.cancel();
@@ -300,9 +293,6 @@ export default function DetailDialog({
     const runningBackdrop = backdropAnimation.current;
     backdropAnimation.current = null;
     runningBackdrop?.cancel();
-    const runningBands = bandAnimations.current;
-    bandAnimations.current = [];
-    runningBands.forEach((animation) => animation.cancel());
     closeAnimation.current = null;
     runningClose?.cancel();
     closing.current = false;
@@ -364,26 +354,6 @@ export default function DetailDialog({
       backdrop.addEventListener('cancel', clearBackdrop);
     }
 
-    const startedBands: Animation[] = [];
-    if (!reduced) {
-      const bandDuration = motionDuration('--motion-duration-band', 200);
-      const bandStagger = motionDuration('--motion-duration-band-stagger', 40);
-      node.querySelectorAll<HTMLElement>('[data-plate-band]').forEach((band, index) => {
-        startedBands.push(
-          band.animate(
-            [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
-            {
-              duration: bandDuration,
-              delay: index * bandStagger,
-              easing,
-              fill: 'backwards',
-            },
-          ),
-        );
-      });
-    }
-    bandAnimations.current = startedBands;
-
     return () => {
       if (openAnimation.current === animation) {
         openAnimation.current = null;
@@ -393,10 +363,6 @@ export default function DetailDialog({
         backdropResume.current = backdropOpacity(node);
         backdropAnimation.current = null;
         backdrop.cancel();
-      }
-      if (bandAnimations.current === startedBands) {
-        bandAnimations.current = [];
-        startedBands.forEach((bandAnimation) => bandAnimation.cancel());
       }
     };
   }, [combo.id, openSeq, centerDialog]);
@@ -439,17 +405,16 @@ export default function DetailDialog({
         </button>
       </div>
 
-      <div className="p-gutter-lg">
+      <div className="p-gutter-md sm:p-gutter-lg">
       <PaletteStudio
         combo={combo}
         colors={combo.colors}
         title={`Palette #${String(combo.id).padStart(3, '0')}`}
-        subtitle="Values come from colors.json. Roles, previews and exports follow the swaps you make."
+        subtitle="Values come from colors.json. Roles, previews and exports update to match."
         mode={mode}
         onModeChange={onModeChange}
         showTitle={false}
-        showBands
-        showVision
+        showProof={true}
         section={section}
         onSectionChange={setSection}
         actions={
