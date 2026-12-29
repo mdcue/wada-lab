@@ -2085,7 +2085,7 @@ describe('proof room', () => {
       await settle(200);
       const root = await page.$eval('dialog section[aria-label="Proof Room"]', (root) => root.textContent);
       assert.match(root, /Inks: Wada colours plus studio black #000000 for text \(not a Wada colour\)/);
-      assert.match(root, /Readable\. 1 of 4 text areas use studio black \(not Wada colours\) because the palette's own colours only reach 2\.2:1\. Lowest contrast 4\.6:1\./);
+      assert.match(root, /Readable\. 1 of 4 text areas uses studio black \(not Wada colours\) because the palette's own colours only reach 2\.2:1\. Lowest contrast 4\.6:1\./);
     }));
 
   it('#131 rescues all four text areas with studio black', () =>
@@ -2174,6 +2174,180 @@ describe('proof room', () => {
       assert.notEqual(button.borderColor, button.bg, 'the solid outline uses a different colour');
       assert.ok(ratio(button.color, button.bg) >= 4.5, `the label stays readable (${ratio(button.color, button.bg)})`);
     }));
+
+  it('outlines the primary button when its fill is below 3:1 against the background, and not at 3:1 or above', async () => {
+    const cases = [
+      { plate: 241, outlined: true },
+      { plate: 3, outlined: false },
+      { plate: 139, outlined: false },
+    ];
+    for (const { plate, outlined } of cases) {
+      await withPage({ path: `#plate=${plate}&mode=light` }, async (page) => {
+        await page.waitForSelector('dialog[open]');
+        await settle(200);
+        await selectPaletteSection(page, 'Preview');
+        await page.waitForSelector('dialog section[aria-label="Proof Room"]', { timeout: 5000 });
+        await settle(200);
+        const button = await page.$eval('[data-primary-action]', (el) => {
+          const cs = getComputedStyle(el);
+          return {
+            bg: cs.backgroundColor,
+            color: cs.color,
+            borderColor: cs.borderTopColor,
+            borderWidth: cs.borderTopWidth,
+            borderStyle: cs.borderTopStyle,
+            sheetBg: getComputedStyle(el.closest('[data-proof]')).backgroundColor,
+          };
+        });
+        const lum = (value) => {
+          const [r, g, b] = value.match(/\d+/g).slice(0, 3).map((v) => {
+            const c = Number(v) / 255;
+            return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const ratio = (a, b) => {
+          const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+          return (hi + 0.05) / (lo + 0.05);
+        };
+        const fillRatio = ratio(button.bg, button.sheetBg);
+        if (outlined) {
+          assert.ok(fillRatio < 3, `#${plate} button fill is below 3:1 (${fillRatio})`);
+          assert.equal(button.borderStyle, 'solid', `#${plate} button has a solid outline`);
+          assert.equal(button.borderWidth, '2px', `#${plate} button outline is 2px`);
+          assert.notEqual(button.borderColor, button.bg, `#${plate} button outline differs from its fill`);
+          assert.equal(button.borderColor, button.color, `#${plate} button outline matches its label`);
+        } else {
+          assert.ok(fillRatio >= 3, `#${plate} button fill is at least 3:1 (${fillRatio})`);
+          assert.equal(button.borderColor, 'rgba(0, 0, 0, 0)', `#${plate} button outline stays transparent`);
+        }
+      });
+    }
+  });
+
+  it('keeps overlapping artwork shapes distinct with palette-only outlines when accent and ink match', async () => {
+    const cases = [
+      { plate: 1, surface: 'rgb(217, 102, 41)', surfaceHex: '#d96629' },
+      { plate: 3, surface: 'rgb(255, 239, 174)', surfaceHex: '#ffefae' },
+      { plate: 131, surface: 'rgb(0, 147, 155)', surfaceHex: '#00939b' },
+    ];
+    for (const { plate, surface, surfaceHex } of cases) {
+      await withPage({ path: `#plate=${plate}&mode=light` }, async (page) => {
+        await page.waitForSelector('dialog[open]');
+        await settle(200);
+        await selectPaletteSection(page, 'Preview');
+        await page.waitForSelector('dialog section[aria-label="Proof Room"]', { timeout: 5000 });
+        await settle(200);
+        const art = await page.$eval('dialog section[aria-label="Proof Room"]', (root) => {
+          const group = root.querySelector('[data-art-shapes]');
+          const shapes = [...group.children].map((el) => ({
+            tag: el.tagName.toLowerCase(),
+            fill: el.getAttribute('fill'),
+            stroke: el.getAttribute('stroke'),
+            strokeWidth: el.getAttribute('stroke-width'),
+          }));
+          return {
+            outlined: group.hasAttribute('data-art-outlined'),
+            panelFill: root.querySelector('[data-art-panel]').style.backgroundColor.toLowerCase(),
+            shapes,
+          };
+        });
+        assert.equal(art.outlined, true, `#${plate} marks shared-colour artwork as outlined`);
+        assert.equal(art.panelFill, surface, `#${plate} outlines use the palette surface colour`);
+        for (const [index, shape] of art.shapes.entries()) {
+          if (index < 4) {
+            assert.equal(shape.stroke?.toLowerCase(), surfaceHex, `#${plate} shape ${index} has a palette outline`);
+            assert.equal(shape.strokeWidth, '5', `#${plate} shape ${index} outline is visible`);
+            assert.ok(shape.fill && shape.fill.toLowerCase() !== surfaceHex, `#${plate} shape ${index} keeps its palette fill`);
+          } else if (shape.tag === 'circle') {
+            assert.equal(shape.stroke?.toLowerCase(), surfaceHex, `#${plate} ring switches to the palette outline colour`);
+          }
+        }
+      });
+    }
+  });
+
+  it('leaves four-colour artwork with distinct accent and ink unchanged', () =>
+    withPage({ path: '#plate=241&mode=light' }, async (page) => {
+      await page.waitForSelector('dialog[open]');
+      await settle(200);
+      await selectPaletteSection(page, 'Preview');
+      await page.waitForSelector('dialog section[aria-label="Proof Room"]', { timeout: 5000 });
+      await settle(200);
+      const art = await page.$eval('dialog section[aria-label="Proof Room"]', (root) => {
+        const group = root.querySelector('[data-art-shapes]');
+        return {
+          outlined: group.hasAttribute('data-art-outlined'),
+          shapes: [...group.children].map((el) => ({
+            tag: el.tagName.toLowerCase(),
+            fill: el.getAttribute('fill'),
+            stroke: el.getAttribute('stroke'),
+          })),
+        };
+      });
+      assert.equal(art.outlined, false, '#241 keeps its current artwork treatment');
+      assert.deepEqual(
+        art.shapes.slice(0, 4).map(({ fill, stroke }) => ({ fill: fill?.toLowerCase(), stroke })),
+        [
+          { fill: '#c5a56e', stroke: null },
+          { fill: '#ffefae', stroke: null },
+          { fill: '#c5a56e', stroke: null },
+          { fill: '#ffefae', stroke: null },
+        ],
+      );
+      assert.equal(art.shapes[4].stroke?.toLowerCase(), '#ffefae');
+    }));
+
+  it('uses a compact two-by-two action grid and hides the proof subline below 640px only', async () => {
+    for (const width of [390, 1440]) {
+      await withPage({ width, height: 900, path: '#plate=1&mode=light' }, async (page) => {
+        await page.setViewport({ width, height: 900, hasTouch: width < 640, isMobile: width < 640 });
+        await page.waitForSelector('dialog[open]');
+        await settle(200);
+        await selectPaletteSection(page, 'Preview');
+        await page.waitForSelector('dialog section[aria-label="Proof Room"]', { timeout: 5000 });
+        await settle(200);
+        const layout = await page.$eval('dialog', (dialog) => {
+          const labels = ['Save', 'Copy share link', 'Export tokens', 'Lock & tweak in Builder'];
+          const buttons = labels.map((label) =>
+            [...dialog.querySelectorAll('button')].find((button) => button.textContent.trim() === label),
+          );
+          const wrapper = buttons[0].parentElement;
+          const subline = [...dialog.querySelectorAll('section[aria-label="Proof Room"] p')].find((p) =>
+            p.textContent.startsWith('See this palette'),
+          );
+          return {
+            display: getComputedStyle(wrapper).display,
+            gridColumns: getComputedStyle(wrapper).gridTemplateColumns.split(' ').filter(Boolean).length,
+            gap: parseFloat(getComputedStyle(wrapper).rowGap),
+            rects: buttons.map((button) => {
+              const r = button.getBoundingClientRect();
+              return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+            }),
+            sublineDisplay: subline ? getComputedStyle(subline).display : null,
+            overflow: document.documentElement.scrollWidth - window.innerWidth,
+          };
+        });
+        assert.ok(layout.overflow <= 1, `no sideways overflow at ${width}px`);
+        if (width < 640) {
+          assert.equal(layout.display, 'grid', 'the action wrapper is a grid below 640px');
+          assert.equal(layout.gridColumns, 2, 'the action grid has two columns');
+          assert.ok(layout.gap <= 4, `the action grid is compact (${layout.gap}px gap)`);
+          const [first, second, third, fourth] = layout.rects;
+          assert.ok(Math.abs(first.top - second.top) <= 1, 'the first two actions share the top row');
+          assert.ok(Math.abs(third.top - fourth.top) <= 1, 'the last two actions share the second row');
+          assert.ok(third.top >= first.bottom, 'the second row sits below the first');
+          assert.ok(Math.abs(first.left - third.left) <= 1, 'the first column aligns');
+          assert.ok(Math.abs(second.left - fourth.left) <= 1, 'the second column aligns');
+          assert.ok(second.left >= first.right, 'the two columns sit side by side');
+          assert.equal(layout.sublineDisplay, 'none', 'the Proof Room subline is hidden below 640px');
+        } else {
+          assert.equal(layout.display, 'contents', 'the action wrapper leaves the desktop flex row unchanged');
+          assert.notEqual(layout.sublineDisplay, 'none', 'the Proof Room subline shows on desktop');
+        }
+      });
+    }
+  });
 
   it('frames the art panel when surface equals background and adds press-proof ink details', () =>
     withPage({ path: '#plate=3&mode=light' }, async (page) => {

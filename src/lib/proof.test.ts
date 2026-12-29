@@ -466,10 +466,10 @@ describe('proof slip wording', () => {
     expect(result.rescued).toBe(1);
     expect(proofInksLine(result)).toBe('Inks: Wada colours plus studio black #000000 for text (not a Wada colour)');
     expect(proofResultMessage(result)).toBe(
-      `Readable. 1 of 4 text areas use studio black (not Wada colours) because the palette's own colours only reach ${formatRatio(result.paletteLowest)}. Lowest contrast ${formatRatio(result.lowest)}.`,
+      `Readable. 1 of 4 text areas uses studio black (not Wada colours) because the palette's own colours only reach ${formatRatio(result.paletteLowest)}. Lowest contrast ${formatRatio(result.lowest)}.`,
     );
     expect(proofResultMessage(result)).toBe(
-      "Readable. 1 of 4 text areas use studio black (not Wada colours) because the palette's own colours only reach 2.2:1. Lowest contrast 4.6:1.",
+      "Readable. 1 of 4 text areas uses studio black (not Wada colours) because the palette's own colours only reach 2.2:1. Lowest contrast 4.6:1.",
     );
   });
 

@@ -73,7 +73,7 @@ export default function ProofRoom({
                 label="About the Proof Room"
               />
             </div>
-            <p className="max-w-[62ch] font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <p className="hidden max-w-[62ch] font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant sm:block">
               See this palette on a sample website and poster. Edit the headline to try your words.
             </p>
           </div>

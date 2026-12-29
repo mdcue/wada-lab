@@ -418,7 +418,7 @@ export default function DetailDialog({
         section={section}
         onSectionChange={setSection}
         actions={
-          <>
+          <div className="grid w-full grid-cols-2 gap-gutter-xs sm:contents">
             <button type="button" className={actionClass} aria-pressed={isSaved} onClick={handleToggleSave}>
               <span ref={bookmarkIcon} data-bookmark-icon className="inline-flex">
                 <Icon name={isSaved ? 'bookmarkFill' : 'bookmarkAdd'} size={18} />
@@ -428,7 +428,7 @@ export default function DetailDialog({
             <button type="button" className={actionClass} onClick={onShare}>Copy share link</button>
             <button type="button" className={actionClass} onClick={() => setSection('export')}>Export tokens</button>
             <button type="button" className={actionClass} onClick={onBuilderStub}>Lock &amp; tweak in Builder</button>
-          </>
+          </div>
         }
       />
       </div>

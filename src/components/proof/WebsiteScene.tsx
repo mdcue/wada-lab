@@ -1,5 +1,5 @@
 import { artColours, type ProofResult, type ProofZoneId } from '../../lib/proof';
-import type { Roles } from '../../lib/color';
+import { contrast, type Roles } from '../../lib/color';
 
 type PaletteInk = { name: string; hex: string };
 
@@ -46,8 +46,10 @@ export default function WebsiteScene({
   const button = zoneOf(result, 'button');
   const visit = zoneOf(result, 'visit');
   const { accent, ink } = artColours(roles);
-  const buttonOnBackground = sameHex(button.fill, roles.background.hex);
+  const buttonNeedsOutline = contrast(button.fill, roles.background.hex) < 3;
   const panelOnBackground = sameHex(roles.surface.hex, roles.background.hex);
+  const sharedArt = sameHex(accent, ink);
+  const artOutline = roles.surface.hex;
 
   return (
     <div
@@ -89,7 +91,7 @@ export default function WebsiteScene({
               style={{
                 backgroundColor: button.fill,
                 color: button.ink,
-                borderColor: buttonOnBackground ? button.ink : 'transparent',
+                borderColor: buttonNeedsOutline ? button.ink : 'transparent',
               }}
             >
               Book a press run
@@ -116,12 +118,54 @@ export default function WebsiteScene({
             preserveAspectRatio="xMidYMid slice"
             className="absolute inset-0 h-full w-full"
           >
-            <g data-art-shapes="">
-              <circle cx="198" cy="138" r="92" fill={accent} />
-              <rect x="34" y="132" width="146" height="86" rx="43" transform="rotate(-18 107 175)" fill={ink} />
-              <circle cx="246" cy="222" r="44" fill={accent} />
-              <rect x="82" y="228" width="166" height="20" rx="10" transform="rotate(-8 165 238)" fill={ink} />
-              <circle cx="198" cy="138" r="62" fill="none" stroke={ink} strokeWidth="7" strokeDasharray="4 9" />
+            <g data-art-shapes="" data-art-outlined={sharedArt ? '' : undefined}>
+              <circle
+                cx="198"
+                cy="138"
+                r="92"
+                fill={accent}
+                stroke={sharedArt ? artOutline : undefined}
+                strokeWidth={sharedArt ? 5 : undefined}
+              />
+              <rect
+                x="34"
+                y="132"
+                width="146"
+                height="86"
+                rx="43"
+                transform="rotate(-18 107 175)"
+                fill={ink}
+                stroke={sharedArt ? artOutline : undefined}
+                strokeWidth={sharedArt ? 5 : undefined}
+              />
+              <circle
+                cx="246"
+                cy="222"
+                r="44"
+                fill={accent}
+                stroke={sharedArt ? artOutline : undefined}
+                strokeWidth={sharedArt ? 5 : undefined}
+              />
+              <rect
+                x="82"
+                y="228"
+                width="166"
+                height="20"
+                rx="10"
+                transform="rotate(-8 165 238)"
+                fill={ink}
+                stroke={sharedArt ? artOutline : undefined}
+                strokeWidth={sharedArt ? 5 : undefined}
+              />
+              <circle
+                cx="198"
+                cy="138"
+                r="62"
+                fill="none"
+                stroke={sharedArt ? artOutline : ink}
+                strokeWidth="7"
+                strokeDasharray="4 9"
+              />
               <path d="M36 96H92M228 286H284" stroke={accent} strokeWidth="6" strokeLinecap="round" />
             </g>
           </svg>
