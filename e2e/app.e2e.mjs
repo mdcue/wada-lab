@@ -3095,7 +3095,7 @@ describe('proof room', () => {
       await openProofRoom(page);
       await pressButton(page, 'Enlarge', { within: 'dialog' });
       await page.waitForSelector('dialog[data-proof-dialog][open]');
-      await settle(150);
+      await settle(260);
       const view = await page.evaluate(() => {
         const outer = document.querySelector('dialog');
         const inner = outer.querySelector('dialog[data-proof-dialog]');
@@ -3166,7 +3166,7 @@ describe('proof room', () => {
       await selectProofScene(page, 'Poster');
       await pressButton(page, 'Enlarge', { within: 'dialog' });
       await page.waitForSelector('dialog[data-proof-dialog][open]');
-      await settle(150);
+      await settle(260);
       const view = await page.evaluate(() => {
         const outer = document.querySelector('dialog');
         const inner = outer.querySelector('dialog[data-proof-dialog]');
@@ -3278,7 +3278,7 @@ describe('proof room', () => {
           if (scene === 'Poster') await selectProofScene(page, 'Poster');
           await pressButton(page, 'Enlarge', { within: 'dialog' });
           await page.waitForSelector('dialog[data-proof-dialog][open]');
-          await settle(150);
+          await settle(260);
           const layout = await page.evaluate(() => {
             const outer = document.querySelector('dialog');
             const inner = outer.querySelector('dialog[data-proof-dialog]');
@@ -3343,6 +3343,310 @@ describe('proof room', () => {
       }
     }
   });
+
+  it('fades the lazy Proof Room in over 150ms and animates desktop scene switches', () =>
+    withPage({ path: '#plate=139&mode=light' }, async (page) => {
+      await page.waitForSelector('dialog[open]');
+      await settle(200);
+      await installAnimationLog(page);
+      await selectPaletteSection(page, 'Preview');
+      await page.waitForSelector('dialog section[aria-label="Proof Room"]', { timeout: 5000 });
+      await page.waitForFunction(
+        () => window.__motionLog.some((entry) => entry.tag === 'SECTION' && entry.timing.duration === 150),
+        { timeout: 1000 },
+      );
+      const enter = (await motionLog(page)).find(
+        (entry) => entry.tag === 'SECTION' && entry.timing.duration === 150,
+      );
+      assert.deepEqual(enter.keyframes, [{ opacity: 0 }, { opacity: 1 }], 'the lazy Proof Room fades in without movement');
+      await settle(220);
+      await page.evaluate(() => { window.__motionLog = []; });
+      await selectProofScene(page, 'Poster');
+      const switchEntry = (await motionLog(page)).find(
+        (entry) => entry.tag === 'DIV' && entry.timing.duration === 180,
+      );
+      assert.ok(switchEntry, 'desktop scene switch uses the 180ms motion');
+      assert.deepEqual(switchEntry.keyframes, [
+        { opacity: 0, transform: 'translate3d(0, 6px, 0)' },
+        { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+      ]);
+      assert.ok(
+        switchEntry.keyframes.every((frame) => Object.keys(frame).every((key) => key === 'opacity' || key === 'transform')),
+        'scene motion only touches opacity and transform',
+      );
+    }));
+
+  it('uses 140ms opacity-only scene switches in light motion', () =>
+    withPage({ width: 390, height: 844, path: '#plate=139&mode=light' }, async (page) => {
+      await page.setViewport({ width: 390, height: 844, hasTouch: true, isMobile: true });
+      await openProofRoom(page);
+      await installAnimationLog(page);
+      await selectProofScene(page, 'Poster');
+      const log = await motionLog(page);
+      const entry = log.find((item) => item.tag === 'DIV' && item.timing.duration === 140);
+      assert.ok(entry, 'the phone scene switch uses the 140ms light motion');
+      assert.deepEqual(entry.keyframes, [{ opacity: 0 }, { opacity: 1 }], 'light motion drops the 6px travel');
+      assert.equal(log.some((item) => item.timing.duration === 180), false, 'light motion does not use the desktop duration');
+    }));
+
+  it('skips the Proof Room fades and switches scenes instantly under reduced motion', () =>
+    withPage({ path: '#plate=139&mode=light' }, async (page) => {
+      await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+      await page.reload({ waitUntil: 'networkidle0' });
+      await page.waitForSelector('dialog[open]');
+      await settle(200);
+      await installAnimationLog(page);
+      await selectPaletteSection(page, 'Preview');
+      await page.waitForSelector('dialog section[aria-label="Proof Room"]', { timeout: 5000 });
+      await settle(150);
+      assert.deepEqual(await motionLog(page), [], 'mounting the Proof Room runs no WAAPI under reduced motion');
+      await selectProofScene(page, 'Poster');
+      assert.deepEqual(await motionLog(page), [], 'a reduced-motion scene switch is instant');
+      assert.ok(await page.$('dialog [data-proof="poster"]'));
+    }));
+
+  it('opens the enlarged proof with a 220ms scale fade and closes it with a 150ms fade', () =>
+    withPage({ path: '#plate=241&mode=light' }, async (page) => {
+      await openProofRoom(page);
+      await installAnimationLog(page);
+      await pressButton(page, 'Enlarge', { within: 'dialog' });
+      await page.waitForSelector('dialog[data-proof-dialog][open]');
+      const open = (await motionLog(page)).find((entry) => entry.tag === 'DIALOG' && entry.timing.duration === 220);
+      assert.ok(open, 'the enlarged view opens with the 220ms motion');
+      assert.deepEqual(open.keyframes, [
+        { opacity: 0, transform: 'scale(0.97)' },
+        { opacity: 1, transform: 'scale(1)' },
+      ]);
+      await settle(200);
+      await page.evaluate(() => { window.__motionLog = []; });
+      await pressButton(page, 'Close', { within: 'dialog[data-proof-dialog]' });
+      await page.waitForFunction(() => !document.querySelector('dialog[data-proof-dialog]'), { timeout: 1000 });
+      const close = (await motionLog(page)).find((entry) => entry.tag === 'DIALOG' && entry.timing.duration === 150);
+      assert.ok(close, 'the enlarged view closes with the 150ms fade');
+      assert.deepEqual(close.keyframes, [{ opacity: 1 }, { opacity: 0 }]);
+      assert.equal(close.timing.fill, 'forwards');
+    }));
+
+  it('uses opacity-only enlarged open and close with no transform under reduced motion', () =>
+    withPage({ path: '#plate=241&mode=light' }, async (page) => {
+      await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+      await page.reload({ waitUntil: 'networkidle0' });
+      await openProofRoom(page);
+      await installAnimationLog(page);
+      await pressButton(page, 'Enlarge', { within: 'dialog' });
+      await page.waitForSelector('dialog[data-proof-dialog][open]');
+      const open = (await motionLog(page)).find((entry) => entry.tag === 'DIALOG' && entry.timing.duration === 150);
+      assert.ok(open, 'the reduced-motion enlarged view fades open in 150ms');
+      assert.deepEqual(open.keyframes, [{ opacity: 0 }, { opacity: 1 }]);
+      await settle(100);
+      await page.evaluate(() => { window.__motionLog = []; });
+      await pressButton(page, 'Close', { within: 'dialog[data-proof-dialog]' });
+      await page.waitForFunction(() => !document.querySelector('dialog[data-proof-dialog]'), { timeout: 1000 });
+      const close = (await motionLog(page)).find((entry) => entry.tag === 'DIALOG' && entry.timing.duration === 150);
+      assert.ok(close, 'the reduced-motion enlarged view fades closed in 150ms');
+      assert.deepEqual(close.keyframes, [{ opacity: 1 }, { opacity: 0 }]);
+      assert.equal(close.timing.fill, 'forwards');
+    }));
+
+  it('applies Shuffle, Swap, Reset, text colour and typing without any WAAPI motion', () =>
+    withPage({ path: '#plate=241&mode=light' }, async (page) => {
+      await openProofRoom(page);
+      await installAnimationLog(page);
+      const immediate = await page.evaluate(async () => {
+        const root = document.querySelector('dialog section[aria-label="Proof Room"]');
+        const proof = () => root.querySelector('[data-proof="website"]');
+        const button = (text) => [...root.querySelectorAll('button')].find((b) => b.textContent.trim() === text);
+        const before = getComputedStyle(proof()).backgroundColor;
+        button('Shuffle colours').click();
+        await new Promise((done) => requestAnimationFrame(done));
+        return { before, after: getComputedStyle(proof()).backgroundColor };
+      });
+      assert.notEqual(immediate.after, immediate.before, 'Shuffle recolours the proof in the next frame');
+      await page.$eval('dialog section[aria-label="Proof Room"] details', (el) => { el.open = true; });
+      await pressButton(page, 'Palette only', { within: 'dialog' });
+      await pressButton(page, 'Readable', { within: 'dialog' });
+      await pressButton(page, 'Reset colours', { within: 'dialog' });
+      await pressButton(page, 'Swap roles', { within: 'dialog' });
+      await typeInto(page, 'dialog input[aria-describedby]', 'Typed instantly');
+      await settle(100);
+      assert.deepEqual(await motionLog(page), [], 'role, colour and text changes never tween');
+      assert.match(await page.$eval('dialog [data-proof="website"] h4', (h) => h.textContent), /Typed instantly/);
+    }));
+
+  it('keeps the Proof Room on original colours while vision simulation is active', () =>
+    withPage({ path: '#plate=241&mode=light' }, async (page) => {
+      await openProofRoom(page);
+      const snapshot = () =>
+        page.$eval('dialog section[aria-label="Proof Room"]', (root) => {
+          const proof = root.querySelector('[data-proof="website"]');
+          return {
+            bg: getComputedStyle(proof).backgroundColor,
+            text: getComputedStyle(proof.querySelector('h4')).color,
+            html: proof.outerHTML,
+            status: root.querySelector('[role="status"]')?.textContent ?? '',
+          };
+        });
+      const swatches = () =>
+        page.$$eval('dialog section[aria-label="Swatches"] span[aria-hidden="true"]', (els) =>
+          els.map((el) => getComputedStyle(el).backgroundColor),
+        );
+      const before = await snapshot();
+      const beforeSwatches = await swatches();
+      await selectPaletteSection(page, 'Readability');
+      await pressButton(page, 'Protan', { within: 'dialog [role="group"][aria-label="Colour vision simulation"]' });
+      assert.equal(
+        await page.$eval('dialog [role="group"][aria-label="Colour vision simulation"] button[aria-pressed="true"]', (b) => b.textContent.trim()),
+        'Protan',
+      );
+      await selectPaletteSection(page, 'Colours');
+      assert.notDeepEqual(await swatches(), beforeSwatches, 'the simulation still changes the swatches');
+      await selectPaletteSection(page, 'Preview');
+      assert.deepEqual(await snapshot(), before, 'the Proof Room stays on the original Wada colours');
+    }));
+
+  it('keeps 10 rapid Shuffle and Swap operations under 500ms at 4x CPU throttle on a 320px phone', () =>
+    withPage({ width: 320, height: 844, path: '#plate=241&mode=light' }, async (page) => {
+      await page.setViewport({ width: 320, height: 844, hasTouch: true, isMobile: true });
+      await openProofRoom(page);
+      await page.$eval('dialog section[aria-label="Proof Room"] details', (el) => { el.open = true; });
+      await page.emulateCPUThrottling(4);
+      let result;
+      try {
+        result = await page.evaluate(async () => {
+          const root = document.querySelector('dialog section[aria-label="Proof Room"]');
+          const proof = () => root.querySelector('[data-proof="website"]');
+          const button = (text) => [...root.querySelectorAll('button')].find((b) => b.textContent.trim() === text && !b.disabled);
+          const nextFrame = () => new Promise((done) => requestAnimationFrame(() => done()));
+          const times = [];
+          let unchanged = 0;
+          for (let index = 0; index < 10; index += 1) {
+            const target = button(index % 2 === 0 ? 'Shuffle colours' : 'Swap roles');
+            if (!target) return { missing: index % 2 === 0 ? 'Shuffle colours' : 'Swap roles' };
+            const before = getComputedStyle(proof()).backgroundColor;
+            const start = performance.now();
+            target.click();
+            await nextFrame();
+            times.push(performance.now() - start);
+            if (getComputedStyle(proof()).backgroundColor === before) unchanged += 1;
+            await nextFrame();
+          }
+          const dialog = document.querySelector('dialog');
+          const dr = dialog.getBoundingClientRect();
+          const pr = proof().getBoundingClientRect();
+          return {
+            times,
+            unchanged,
+            pageOverflowX: document.documentElement.scrollWidth - window.innerWidth,
+            dialogOverflowX: dialog.scrollWidth - dialog.clientWidth,
+            proofLeft: pr.left,
+            proofRight: pr.right,
+            dialogLeft: dr.left,
+            dialogRight: dr.right,
+          };
+        });
+      } finally {
+        await page.emulateCPUThrottling(1);
+      }
+      assert.equal(result.missing, undefined, 'both Shuffle and Swap stay enabled');
+      assert.equal(result.times.length, 10);
+      assert.equal(result.unchanged, 0, 'each of the 10 operations changes the proof immediately');
+      const slowest = Math.max(...result.times);
+      assert.ok(slowest < 500, `slowest throttled interaction was ${slowest.toFixed(1)}ms, under 500ms`);
+      assert.ok(result.pageOverflowX <= 1, 'the page never scrolls sideways after rapid operations');
+      assert.ok(result.dialogOverflowX <= 1, 'the palette dialog never scrolls sideways after rapid operations');
+      assert.ok(result.proofLeft >= result.dialogLeft - 1 && result.proofRight <= result.dialogRight + 1, 'the proof stays inside the dialog');
+    }));
+
+  it('handles blank, long unbroken, RTL and special-character headlines literally on both scenes at 320px', () =>
+    withPage({ width: 320, height: 844, path: '#plate=139&mode=light' }, async (page) => {
+      await page.setViewport({ width: 320, height: 844, hasTouch: true, isMobile: true });
+      await openProofRoom(page);
+      const input = 'dialog input[aria-describedby]';
+      const read = () =>
+        page.evaluate(() => {
+          const root = document.querySelector('dialog section[aria-label="Proof Room"]');
+          const proof = root.querySelector('[data-proof]');
+          const heading = proof.querySelector('h4');
+          const inputEl = root.querySelector('input[aria-describedby]');
+          const rect = (el) => {
+            const r = el.getBoundingClientRect();
+            return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
+          };
+          const dialog = document.querySelector('dialog');
+          const sheet = rect(proof);
+          const headingRect = rect(heading);
+          return {
+            scene: proof.dataset.proof,
+            heading: heading.textContent,
+            innerHTML: heading.innerHTML,
+            dir: heading.getAttribute('dir'),
+            direction: getComputedStyle(heading).direction,
+            inputValue: inputEl.value,
+            count: [...root.querySelectorAll('span')].find((span) => /^\d+\/40$/.test(span.textContent))?.textContent,
+            lines: headingRect.height / parseFloat(getComputedStyle(heading).lineHeight),
+            headingOverflowX: heading.scrollWidth - heading.clientWidth,
+            headingRect,
+            sheetRect: sheet,
+            dialogRect: rect(dialog),
+            dialogOverflowX: dialog.scrollWidth - dialog.clientWidth,
+            pageOverflowX: document.documentElement.scrollWidth - window.innerWidth,
+            children: heading.children.length,
+            injected: root.querySelectorAll('script,img').length,
+          };
+        });
+      const fits = (state) =>
+        state.headingOverflowX <= 1 &&
+        state.headingRect.left >= state.sheetRect.left - 1 &&
+        state.headingRect.right <= state.sheetRect.right + 1 &&
+        state.headingRect.bottom <= state.sheetRect.bottom + 1 &&
+        state.sheetRect.left >= state.dialogRect.left - 1 &&
+        state.sheetRect.right <= state.dialogRect.right + 1 &&
+        state.dialogOverflowX <= 1 &&
+        state.pageOverflowX <= 1;
+
+      for (const scene of ['Website', 'Poster']) {
+        if (scene === 'Poster') await selectProofScene(page, 'Poster');
+        const sample = scene === 'Website' ? 'Print worth keeping.' : 'The Paper Fair';
+
+        await typeInto(page, input, '   ');
+        await settle(100);
+        let state = await read();
+        assert.equal(state.scene, scene.toLowerCase());
+        assert.equal(state.heading, sample, `${scene} shows its sample for a whitespace headline`);
+        assert.equal(state.count, '3/40');
+        assert.ok(fits(state), `${scene} blank headline stays inside the sheet`);
+
+        const long = (scene === 'Website' ? 'W' : 'M').repeat(40);
+        await typeInto(page, input, long);
+        await settle(100);
+        state = await read();
+        assert.equal(state.inputValue, long);
+        assert.equal(state.count, '40/40');
+        assert.equal(state.heading, long);
+        assert.ok(state.lines >= 2, `${scene} long unbroken headline wraps onto several lines at 320px`);
+        assert.ok(fits(state), `${scene} long headline wraps inside the sheet with no sideways scroll`);
+
+        const rtl = 'مطبعة الورق';
+        await typeInto(page, input, rtl);
+        await settle(100);
+        state = await read();
+        assert.equal(state.heading, rtl);
+        assert.equal(state.dir, 'auto');
+        assert.equal(state.direction, 'rtl');
+        assert.ok(fits(state), `${scene} RTL headline stays inside the sheet`);
+
+        const special = '<b>Print & "keep"</b> 🖨️';
+        await typeInto(page, input, special);
+        await settle(100);
+        state = await read();
+        assert.equal(state.inputValue, special);
+        assert.equal(state.heading, special);
+        assert.equal(state.children, 0, `${scene} renders markup characters as text`);
+        assert.equal(state.injected, 0);
+        assert.ok(state.innerHTML.startsWith('&lt;b&gt;'), `${scene} escapes the angle brackets`);
+        assert.ok(fits(state), `${scene} special characters stay inside the sheet`);
+      }
+    }));
 });
 
 describe('hint tooltips', () => {

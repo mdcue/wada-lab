@@ -153,6 +153,11 @@
   --motion-duration-card: 280ms;
   --motion-duration-reduced-fade: 180ms;
   --motion-duration-touch-wash: 180ms;
+  --motion-duration-proof-enter: 150ms;
+  --motion-duration-proof-scene: 180ms;
+  --motion-duration-proof-scene-light: 140ms;
+  --motion-duration-proof-dialog-open: 220ms;
+  --motion-duration-proof-dialog-close: 150ms;
 }
 
 @utility duration-state-change { transition-duration: var(--motion-duration-state); }

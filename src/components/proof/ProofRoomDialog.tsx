@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, type KeyboardEvent } from 'react';
 import type { Roles } from '../../lib/color';
+import { motionDuration, motionEasing, prefersReducedMotion } from '../../lib/motion';
 import { PROOF_SCENES, type ProofResult, type ProofScene } from '../../lib/proof';
 import { Icon } from '../Icon';
 import PosterScene from './PosterScene';
@@ -23,6 +24,9 @@ export default function ProofRoomDialog({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
+  const openAnimation = useRef<Animation | null>(null);
+  const closeAnimation = useRef<Animation | null>(null);
+  const closing = useRef(false);
   const titleId = useId();
 
   useLayoutEffect(() => {
@@ -30,10 +34,60 @@ export default function ProofRoomDialog({
     if (!node) return;
     if (!node.open) node.showModal();
     closeButton.current?.focus({ preventScroll: true });
+    const reduced = prefersReducedMotion();
+    const animation = node.animate(
+      reduced
+        ? [{ opacity: 0 }, { opacity: 1 }]
+        : [{ opacity: 0, transform: 'scale(0.97)' }, { opacity: 1, transform: 'scale(1)' }],
+      {
+        duration: motionDuration(
+          reduced ? '--motion-duration-proof-dialog-close' : '--motion-duration-proof-dialog-open',
+          reduced ? 150 : 220,
+        ),
+        easing: motionEasing('--ease-out', 'cubic-bezier(0.23, 1, 0.32, 1)'),
+        fill: 'none',
+      },
+    );
+    openAnimation.current = animation;
+    const clear = () => {
+      if (openAnimation.current === animation) openAnimation.current = null;
+    };
+    animation.addEventListener('finish', clear);
+    animation.addEventListener('cancel', clear);
     return () => {
+      openAnimation.current?.cancel();
+      openAnimation.current = null;
+      closeAnimation.current?.cancel();
+      closeAnimation.current = null;
       if (node.open) node.close();
     };
   }, []);
+
+  const requestClose = () => {
+    const node = dialog.current;
+    if (!node || !node.open || closing.current) return;
+    const currentOpacity = Number.parseFloat(getComputedStyle(node).opacity);
+    openAnimation.current?.cancel();
+    openAnimation.current = null;
+    closing.current = true;
+    node.classList.add('wada-dialog-closing');
+    const animation = node.animate(
+      [{ opacity: Number.isFinite(currentOpacity) ? currentOpacity : 1 }, { opacity: 0 }],
+      {
+        duration: motionDuration('--motion-duration-proof-dialog-close', 150),
+        easing: motionEasing('--ease-out', 'cubic-bezier(0.23, 1, 0.32, 1)'),
+        fill: 'forwards',
+      },
+    );
+    closeAnimation.current = animation;
+    animation.addEventListener('finish', () => {
+      if (closeAnimation.current !== animation) return;
+      closeAnimation.current = null;
+      closing.current = false;
+      node.classList.remove('wada-dialog-closing');
+      onClose();
+    });
+  };
 
   // The enlarged view only has Close to focus, but keep Tab contained if that ever changes.
   const onKeyDown = (event: KeyboardEvent<HTMLDialogElement>) => {
@@ -68,7 +122,7 @@ export default function ProofRoomDialog({
       onCancel={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        onClose();
+        requestClose();
       }}
       onKeyDown={onKeyDown}
       aria-labelledby={titleId}
@@ -85,7 +139,7 @@ export default function ProofRoomDialog({
         <button
           ref={closeButton}
           type="button"
-          onClick={onClose}
+          onClick={requestClose}
           className="inline-flex min-h-10 shrink-0 items-center justify-center gap-gutter-xs rounded border border-light-outline-variant px-gutter-sm py-gutter-xs font-label text-label-sm text-light-on-surface hover:bg-light-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:border-dark-outline-variant dark:bg-dark-surface-container dark:text-dark-on-surface dark:hover:bg-dark-surface-container-high dark:focus-visible:outline-dark-primary"
         >
           <Icon name="close" size={18} />

@@ -50,7 +50,7 @@ export default function WebsiteScene({
             <span aria-hidden="true" className="inline-block h-[3px] w-6 shrink-0" style={{ backgroundColor: hero.ink }} />
             Letterpress and risograph
           </p>
-          <h4 className="min-w-0 max-w-full font-headline text-[clamp(1.8rem,3.8vw,2.5rem)] font-extrabold leading-[0.94] tracking-[-0.045em] [overflow-wrap:anywhere]">
+          <h4 dir="auto" className="min-w-0 max-w-full font-headline text-[clamp(1.8rem,3.8vw,2.5rem)] font-extrabold leading-[0.94] tracking-[-0.045em] [overflow-wrap:anywhere]">
             {headline}
           </h4>
           <p className="max-w-[36ch] font-body text-body-sm leading-[1.45]">

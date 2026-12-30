@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { RoleName, Roles } from '../../lib/color';
+import { motionDuration, motionEasing, prefersLightMotion, prefersReducedMotion } from '../../lib/motion';
 import {
   evaluateProof,
   HEADLINE_MAX,
@@ -44,9 +45,59 @@ export default function ProofRoom({
   const [enlarged, setEnlarged] = useState(false);
   const enlargeButton = useRef<HTMLButtonElement>(null);
   const wasEnlarged = useRef(false);
+  const section = useRef<HTMLElement>(null);
+  const sceneStage = useRef<HTMLDivElement>(null);
+  const firstScene = useRef(true);
+  const sceneAnimation = useRef<Animation | null>(null);
   const headlineId = useId();
   const helperId = useId();
   const countId = useId();
+
+  useLayoutEffect(() => {
+    const node = section.current;
+    if (!node || prefersReducedMotion()) return;
+    const animation = node.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: motionDuration('--motion-duration-proof-enter', 150),
+      easing: motionEasing('--ease-out', 'cubic-bezier(0.23, 1, 0.32, 1)'),
+      fill: 'none',
+    });
+    return () => animation.cancel();
+  }, []);
+
+  useLayoutEffect(() => {
+    if (firstScene.current) {
+      firstScene.current = false;
+      return;
+    }
+    const node = sceneStage.current;
+    sceneAnimation.current?.cancel();
+    sceneAnimation.current = null;
+    if (!node || prefersReducedMotion()) return;
+    const light = prefersLightMotion();
+    const animation = node.animate(
+      light
+        ? [{ opacity: 0 }, { opacity: 1 }]
+        : [{ opacity: 0, transform: 'translate3d(0, 6px, 0)' }, { opacity: 1, transform: 'translate3d(0, 0, 0)' }],
+      {
+        duration: motionDuration(
+          light ? '--motion-duration-proof-scene-light' : '--motion-duration-proof-scene',
+          light ? 140 : 180,
+        ),
+        easing: motionEasing('--ease-out', 'cubic-bezier(0.23, 1, 0.32, 1)'),
+        fill: 'none',
+      },
+    );
+    sceneAnimation.current = animation;
+    const clear = () => {
+      if (sceneAnimation.current === animation) sceneAnimation.current = null;
+    };
+    animation.addEventListener('finish', clear);
+    animation.addEventListener('cancel', clear);
+    return () => {
+      animation.cancel();
+      if (sceneAnimation.current === animation) sceneAnimation.current = null;
+    };
+  }, [scene]);
 
   // Reset returns the proof to Readable; the draft stays put.
   useEffect(() => {
@@ -65,7 +116,7 @@ export default function ProofRoom({
   const canShuffle = roleNames.some((name) => shuffled[name].hex !== roles[name].hex);
 
   return (
-    <section aria-label="Proof Room" className="flex min-w-0 flex-col gap-gutter-xs">
+    <section ref={section} aria-label="Proof Room" className="flex min-w-0 flex-col gap-gutter-xs">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-gutter-md gap-y-gutter-sm">
           <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-gutter-sm">
             <div className="flex items-center gap-gutter-xs">
@@ -167,6 +218,7 @@ export default function ProofRoom({
         }`}
       >
         <div
+          ref={sceneStage}
           className={`relative mx-auto w-full min-w-0 ${scene === 'poster' ? 'max-w-[17.5rem] lg:max-w-[24rem]' : 'max-w-[46rem]'}`}
         >
           <span aria-hidden="true" className="pointer-events-none absolute -left-2 -top-2 h-3.5 w-3.5 border-l-2 border-t-2 border-light-on-surface dark:border-dark-on-surface" />

@@ -124,6 +124,7 @@ export default function PosterScene({
         </div>
 
         <h4
+          dir="auto"
           data-zone="headline"
           className="mt-1.5 min-w-0 font-headline text-[1.95rem] font-extrabold leading-[0.88] tracking-[-0.05em] [overflow-wrap:anywhere] lg:mt-2 lg:text-[2.7rem]"
           style={{ backgroundColor: head.fill, color: head.ink }}
