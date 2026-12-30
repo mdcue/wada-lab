@@ -177,7 +177,7 @@ export function proofResultMessage(result: ProofResult): string {
       result.studioInks.some((used) => used.hex === ink.hex),
     );
     const subject = result.rescued === n ? `All ${n}` : `${result.rescued} of ${n}`;
-    const verb = result.rescued === n ? 'use' : 'uses';
+    const verb = result.rescued === 1 ? 'uses' : 'use';
     return `Readable. ${subject} text areas ${verb} ${inks.map((ink) => ink.name).join(' and ')} (not Wada colours) because the palette's own colours only reach ${formatRatio(result.paletteLowest)}. Lowest contrast ${formatRatio(result.lowest)}.`;
   }
   return `Readable. All ${n} text areas pass AA. Lowest contrast ${formatRatio(result.lowest)}.`;

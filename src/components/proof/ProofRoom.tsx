@@ -5,14 +5,18 @@ import {
   HEADLINE_MAX,
   PROOF_AA_RATIO,
   PROOF_HEADLINES,
+  PROOF_SCENE_IDS,
+  PROOF_SCENES,
   proofHeadline,
   proofInksLine,
   proofResultMessage,
   shuffleRoles,
+  type ProofScene,
   type ProofTextMode,
 } from '../../lib/proof';
 import { Hint } from '../Hint';
 import { Icon } from '../Icon';
+import PosterScene from './PosterScene';
 import WebsiteScene from './WebsiteScene';
 
 const roleNames: RoleName[] = ['background', 'surface', 'text', 'accent'];
@@ -42,7 +46,8 @@ export default function ProofRoom({
   resetSeq: number;
   children: ReactNode;
 }) {
-  const [draft, setDraft] = useState('');
+  const [scene, setScene] = useState<ProofScene>('website');
+  const [drafts, setDrafts] = useState<Record<ProofScene, string>>({ website: '', poster: '' });
   const [textMode, setTextMode] = useState<ProofTextMode>('readable');
   const headlineId = useId();
   const helperId = useId();
@@ -53,16 +58,16 @@ export default function ProofRoom({
     setTextMode('readable');
   }, [resetSeq]);
 
-  const headline = proofHeadline(draft, 'website');
-  const result = evaluateProof('website', roles, textMode);
+  const draft = drafts[scene];
+  const headline = proofHeadline(draft, scene);
+  const result = evaluateProof(scene, roles, textMode);
   const shuffled = shuffleRoles(roles);
   const canShuffle = roleNames.some((name) => shuffled[name].hex !== roles[name].hex);
   const hasPaletteFailure = result.zones.some((zone) => zone.paletteRatio < PROOF_AA_RATIO);
 
   return (
     <section aria-label="Proof Room" className="flex min-w-0 flex-col gap-gutter-xs">
-      <div className="flex min-w-0 flex-col gap-gutter-xs">
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-gutter-md gap-y-gutter-sm">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-gutter-md gap-y-gutter-sm">
           <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-gutter-sm">
             <div className="flex items-center gap-gutter-xs">
               <h3 className="font-headline text-headline-md font-bold text-light-on-surface dark:text-dark-on-surface">
@@ -86,50 +91,97 @@ export default function ProofRoom({
               <span>Reset colours</span>
             </button>
           </div>
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-0.5 rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-sm py-1 dark:border-dark-outline-variant dark:bg-dark-surface-container-low">
-          <div className="flex min-w-0 items-center gap-gutter-sm">
-            <label htmlFor={headlineId} className="shrink-0 font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
-              Headline
-            </label>
-            <div className="relative min-w-0 flex-1">
-              <input
-                id={headlineId}
-                type="text"
-                value={draft}
-                maxLength={HEADLINE_MAX}
-                dir="auto"
-                placeholder={PROOF_HEADLINES.website}
-                aria-describedby={`${helperId} ${countId}`}
-                onChange={(event) => setDraft(event.target.value.slice(0, HEADLINE_MAX))}
-                className="min-h-10 w-full min-w-0 rounded-sm border border-light-outline bg-transparent py-gutter-xs pl-gutter-sm pr-14 font-headline text-title-md font-bold text-light-on-surface placeholder:text-light-on-surface-variant/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:border-dark-outline dark:text-dark-on-surface dark:placeholder:text-dark-on-surface-variant/60 dark:focus-visible:outline-dark-primary"
-              />
-              <span
-                id={countId}
-                className="pointer-events-none absolute right-gutter-sm top-1/2 -translate-y-1/2 font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
-              >
-                {draft.length}/{HEADLINE_MAX}
-              </span>
-            </div>
-          </div>
-          <p id={helperId} className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Up to 40 characters. Leave empty for the sample headline.
-          </p>
-        </div>
       </div>
 
-      <div className="wada-desk-bg relative overflow-hidden rounded-md border border-light-outline-variant p-gutter-md dark:border-dark-outline-variant sm:p-gutter-md">
-        <div className="relative mx-auto w-full min-w-0 max-w-[46rem]">
+      <div
+        className={
+          scene === 'poster'
+            ? 'flex min-w-0 flex-col gap-gutter-xs lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-gutter-md'
+            : 'contents'
+        }
+      >
+        <div
+          className={`flex min-w-0 flex-col gap-gutter-xs sm:flex-row sm:items-stretch sm:gap-gutter-sm ${
+            scene === 'poster' ? 'lg:col-start-2 lg:row-start-1 lg:flex-col lg:gap-gutter-sm' : ''
+          }`}
+        >
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5 rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-sm py-1 dark:border-dark-outline-variant dark:bg-dark-surface-container-low">
+            <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-gutter-sm">
+              <label htmlFor={headlineId} className="shrink-0 font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">
+                Headline
+              </label>
+              <div className="relative min-w-0 flex-1">
+                <input
+                  id={headlineId}
+                  type="text"
+                  value={draft}
+                  maxLength={HEADLINE_MAX}
+                  dir="auto"
+                  placeholder={PROOF_HEADLINES[scene]}
+                  aria-describedby={`${helperId} ${countId}`}
+                  onChange={(event) =>
+                    setDrafts((current) => ({ ...current, [scene]: event.target.value.slice(0, HEADLINE_MAX) }))
+                  }
+                  className="min-h-10 w-full min-w-0 rounded-sm border border-light-outline bg-transparent py-gutter-xs pl-gutter-sm pr-14 font-headline text-title-md font-bold text-light-on-surface placeholder:text-light-on-surface-variant/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:border-dark-outline dark:text-dark-on-surface dark:placeholder:text-dark-on-surface-variant/60 dark:focus-visible:outline-dark-primary"
+                />
+                <span
+                  id={countId}
+                  className="pointer-events-none absolute right-gutter-sm top-1/2 -translate-y-1/2 font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                >
+                  {draft.length}/{HEADLINE_MAX}
+                </span>
+              </div>
+            </div>
+            <p id={helperId} className="sr-only font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant sm:not-sr-only">
+              Up to 40 characters. Leave empty for the sample headline.
+            </p>
+          </div>
+
+          <div className="flex min-w-0 shrink-0 flex-row items-center justify-between gap-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-sm py-1 dark:border-dark-outline-variant dark:bg-dark-surface-container-low sm:flex-col sm:items-stretch sm:justify-center sm:gap-1">
+            <span className="shrink-0 whitespace-nowrap font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Proof scene
+            </span>
+            <div role="group" aria-label="Proof scene" className="flex flex-nowrap gap-gutter-xs sm:flex-wrap">
+              {PROOF_SCENE_IDS.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={scene === id}
+                  className={segmentClass(scene === id)}
+                  onClick={() => setScene(id)}
+                >
+                  {PROOF_SCENES[id].name}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+      <div
+        className={`wada-desk-bg relative overflow-hidden rounded-md border border-light-outline-variant dark:border-dark-outline-variant ${
+          scene === 'poster'
+            ? 'mx-auto w-full max-w-[34rem] p-3 lg:col-start-1 lg:row-span-2'
+            : 'p-gutter-md sm:p-gutter-md'
+        }`}
+      >
+        <div
+          className={`relative mx-auto w-full min-w-0 ${scene === 'poster' ? 'max-w-[17.5rem] lg:max-w-[24rem]' : 'max-w-[46rem]'}`}
+        >
           <span aria-hidden="true" className="pointer-events-none absolute -left-2 -top-2 h-3.5 w-3.5 border-l-2 border-t-2 border-light-on-surface dark:border-dark-on-surface" />
           <span aria-hidden="true" className="pointer-events-none absolute -right-2 -top-2 h-3.5 w-3.5 border-r-2 border-t-2 border-light-on-surface dark:border-dark-on-surface" />
           <span aria-hidden="true" className="pointer-events-none absolute -bottom-2 -left-2 h-3.5 w-3.5 border-b-2 border-l-2 border-light-on-surface dark:border-dark-on-surface" />
           <span aria-hidden="true" className="pointer-events-none absolute -bottom-2 -right-2 h-3.5 w-3.5 border-b-2 border-r-2 border-light-on-surface dark:border-dark-on-surface" />
-          <WebsiteScene result={result} roles={roles} headline={headline} colors={colors} />
+          {scene === 'poster' ? (
+            <PosterScene result={result} roles={roles} headline={headline} colors={colors} />
+          ) : (
+            <WebsiteScene result={result} roles={roles} headline={headline} colors={colors} />
+          )}
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-col gap-gutter-xs rounded-sm border border-light-outline bg-light-surface-container-lowest p-gutter-sm shadow-[3px_3px_0px_0px_#EDE7DD] dark:border-dark-outline dark:bg-dark-surface-container-low dark:shadow-[3px_3px_0px_0px_#1C2022]">
+      <div className={`flex min-w-0 flex-col gap-gutter-xs rounded-sm border border-light-outline bg-light-surface-container-lowest p-gutter-sm shadow-[3px_3px_0px_0px_#EDE7DD] dark:border-dark-outline dark:bg-dark-surface-container-low dark:shadow-[3px_3px_0px_0px_#1C2022] ${
+        scene === 'poster' ? 'lg:col-start-2 lg:row-start-2' : ''
+      }`}>
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-gutter-md gap-y-gutter-xs">
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-gutter-sm gap-y-0.5">
             <h4 className="shrink-0 font-headline text-title-md font-bold text-light-on-surface dark:text-dark-on-surface">Proof slip</h4>
@@ -170,9 +222,11 @@ export default function ProofRoom({
             aria-atomic="true"
             className="min-w-0 flex-1 basis-[24rem] font-body text-body-sm text-light-on-surface [overflow-wrap:anywhere] dark:text-dark-on-surface"
           >
+            <span className="sr-only">{PROOF_SCENES[scene].name} scene. </span>
             {proofResultMessage(result)}
           </p>
         </div>
+      </div>
       </div>
 
       <details className="group min-w-0 rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low">

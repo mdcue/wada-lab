@@ -473,6 +473,14 @@ describe('proof slip wording', () => {
     );
   });
 
+  it('uses the plural verb when some but not all text areas are rescued', () => {
+    const result = evaluateProof('poster', rolesOf(241));
+    expect(result.rescued).toBe(2);
+    expect(proofResultMessage(result)).toBe(
+      "Readable. 2 of 4 text areas use studio black (not Wada colours) because the palette's own colours only reach 1.2:1. Lowest contrast 4.6:1.",
+    );
+  });
+
   it('says All when every text area is rescued and explains palette-only failures', () => {
     const roles = rolesOf(131);
     const result = evaluateProof('website', roles);

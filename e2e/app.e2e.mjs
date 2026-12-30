@@ -64,6 +64,17 @@ const openMoreFilters = async (page) => {
 const selectPaletteSection = (page, label) =>
   pressButton(page, label, { within: 'dialog [role="group"][aria-label="Palette sections"]' });
 
+const openProofRoom = async (page) => {
+  await page.waitForSelector('dialog[open]');
+  await settle(200);
+  await selectPaletteSection(page, 'Preview');
+  await page.waitForSelector('dialog section[aria-label="Proof Room"]', { timeout: 5000 });
+  await settle(200);
+};
+
+const selectProofScene = (page, name) =>
+  pressButton(page, name, { within: 'dialog [role="group"][aria-label="Proof scene"]' });
+
 describe('loading and safety', () => {
   it('shows all 348 plates with no console problems', () =>
     withPage({ path: '#tab=combinations' }, async (page) => {
@@ -2507,6 +2518,573 @@ describe('proof room', () => {
           assert.equal(layout.detailsOpen, false, `Adjust colours stays collapsed for #${plate} ${mode}`);
           assert.equal(layout.overlap, false, `art stays clear of text for #${plate} ${mode}`);
           assert.ok(layout.stripItems > 0 && layout.marks >= 2, `strip and marks survive at 320px for #${plate} ${mode}`);
+        });
+      }
+    }
+  });
+
+  it('switches between website and poster with one scene group and a draft kept for each scene', () =>
+    withPage({ path: '#plate=139&mode=light' }, async (page) => {
+      await openProofRoom(page);
+      const room = 'dialog section[aria-label="Proof Room"]';
+      const sceneButtons = await page.$$eval('dialog [role="group"][aria-label="Proof scene"] button', (buttons) =>
+        buttons.map((button) => ({
+          text: button.textContent.trim(),
+          type: button.getAttribute('type'),
+          pressed: button.getAttribute('aria-pressed'),
+        })),
+      );
+      assert.deepEqual(sceneButtons, [
+        { text: 'Website', type: 'button', pressed: 'true' },
+        { text: 'Poster', type: 'button', pressed: 'false' },
+      ]);
+
+      const state = () =>
+        page.$eval(room, (root) => {
+          const input = root.querySelector('input[aria-describedby]');
+          return {
+            proof: root.querySelector('[data-proof]')?.getAttribute('data-proof'),
+            input: input.value,
+            placeholder: input.placeholder,
+            count: [...root.querySelectorAll('span')].find((span) => /^\d+\/40$/.test(span.textContent))?.textContent,
+            heading: root.querySelector('[data-proof] h4')?.textContent,
+            status: root.querySelector('[role="status"]')?.textContent,
+            pressed: [...root.querySelectorAll('[role="group"][aria-label="Proof scene"] button')].map(
+              (button) => `${button.textContent.trim()}:${button.getAttribute('aria-pressed')}`,
+            ),
+          };
+        });
+
+      assert.deepEqual(await state(), {
+        proof: 'website',
+        input: '',
+        placeholder: 'Print worth keeping.',
+        count: '0/40',
+        heading: 'Print worth keeping.',
+        status: 'Website scene. Readable. All 4 text areas pass AA. Lowest contrast 9.8:1.',
+        pressed: ['Website:true', 'Poster:false'],
+      });
+
+      await typeInto(page, 'dialog input[aria-describedby]', 'Autumn press fair');
+      await settle(100);
+      assert.equal((await state()).heading, 'Autumn press fair');
+      assert.equal((await state()).count, '17/40');
+      assert.equal(
+        (await state()).status,
+        'Website scene. Readable. All 4 text areas pass AA. Lowest contrast 9.8:1.',
+        'typing a headline does not announce a new proof result',
+      );
+
+      await selectProofScene(page, 'Poster');
+      assert.deepEqual(await state(), {
+        proof: 'poster',
+        input: '',
+        placeholder: 'The Paper Fair',
+        count: '0/40',
+        heading: 'The Paper Fair',
+        status: 'Poster scene. Readable. All 4 text areas pass AA. Lowest contrast 7.9:1.',
+        pressed: ['Website:false', 'Poster:true'],
+      });
+
+      await typeInto(page, 'dialog input[aria-describedby]', '   ');
+      await settle(100);
+      assert.equal((await state()).heading, 'The Paper Fair', 'a whitespace draft shows the poster sample');
+      assert.equal((await state()).count, '3/40');
+
+      await typeInto(page, 'dialog input[aria-describedby]', 'Winter zine swap');
+      await settle(100);
+      assert.equal((await state()).heading, 'Winter zine swap');
+
+      await selectPaletteSection(page, 'Readability');
+      await selectPaletteSection(page, 'Preview');
+      assert.equal((await state()).proof, 'poster', 'the active scene survives a section change');
+      assert.equal((await state()).input, 'Winter zine swap');
+
+      await pressButton(page, 'Shuffle colours', { within: 'dialog' });
+      assert.equal((await state()).input, 'Winter zine swap', 'the draft survives a role change');
+
+      await selectProofScene(page, 'Website');
+      assert.equal((await state()).input, 'Autumn press fair');
+      assert.equal((await state()).heading, 'Autumn press fair');
+      await selectProofScene(page, 'Poster');
+      assert.equal((await state()).input, 'Winter zine swap');
+      assert.equal((await state()).heading, 'Winter zine swap');
+
+      await page.click('dialog button[aria-label="Close palette"]');
+      await page.waitForFunction(() => !document.querySelector('dialog'), { timeout: 1000 });
+      await page.click('article[data-combo-id="139"] ::-p-text(Open palette)');
+      await openProofRoom(page);
+      assert.deepEqual(
+        await state(),
+        {
+          proof: 'website',
+          input: '',
+          placeholder: 'Print worth keeping.',
+          count: '0/40',
+          heading: 'Print worth keeping.',
+          status: 'Website scene. Readable. All 4 text areas pass AA. Lowest contrast 9.8:1.',
+          pressed: ['Website:true', 'Poster:false'],
+        },
+        'closing the palette discards both drafts and resets the scene',
+      );
+    }));
+
+  it('rescues 1 website text area for #241 but 2 on its poster, and Reset turns Readable back on', () =>
+    withPage({ path: '#plate=241&mode=light' }, async (page) => {
+      await openProofRoom(page);
+      const room = 'dialog section[aria-label="Proof Room"]';
+      const status = () => page.$eval(`${room} [role="status"]`, (el) => el.textContent);
+      const zone = (id) =>
+        page.$eval(`${room} [data-zone="${id}"]`, (el) => {
+          const style = getComputedStyle(el);
+          return { background: style.backgroundColor, color: style.color };
+        });
+
+      assert.equal(
+        await status(),
+        'Website scene. Readable. 1 of 4 text areas uses studio black (not Wada colours) because the palette\'s own colours only reach 2.2:1. Lowest contrast 4.6:1.',
+      );
+      assert.deepEqual(
+        await page.$eval(`${room} [data-primary-action]`, (el) => {
+          const style = getComputedStyle(el);
+          return { background: style.backgroundColor, color: style.color };
+        }),
+        { background: 'rgb(197, 165, 110)', color: 'rgb(0, 0, 0)' },
+      );
+
+      await selectProofScene(page, 'Poster');
+      assert.equal(
+        await status(),
+        'Poster scene. Readable. 2 of 4 text areas use studio black (not Wada colours) because the palette\'s own colours only reach 1.2:1. Lowest contrast 4.6:1.',
+      );
+      assert.deepEqual(await zone('dates'), { background: 'rgb(255, 239, 174)', color: 'rgb(84, 112, 118)' });
+      assert.deepEqual(await zone('headline'), { background: 'rgb(255, 239, 174)', color: 'rgb(84, 112, 118)' });
+      assert.deepEqual(await zone('info'), { background: 'rgb(221, 64, 39)', color: 'rgb(0, 0, 0)' });
+      assert.deepEqual(await zone('stamp'), { background: 'rgb(197, 165, 110)', color: 'rgb(0, 0, 0)' });
+
+      await pressButton(page, 'Palette only', { within: 'dialog' });
+      assert.equal(
+        await status(),
+        'Poster scene. Hard to read. 2 of 4 text areas are too faint for AA. Lowest contrast 1.2:1. Choose Readable to add studio black or white where needed.',
+      );
+      assert.deepEqual(await zone('info'), { background: 'rgb(221, 64, 39)', color: 'rgb(84, 112, 118)' });
+      assert.deepEqual(await zone('stamp'), { background: 'rgb(197, 165, 110)', color: 'rgb(84, 112, 118)' });
+      assert.equal(
+        await page.$eval(`${room} p.font-mono`, (el) => el.textContent.trim()),
+        'Inks: Wada colours only',
+      );
+
+      await pressButton(page, 'Shuffle colours', { within: 'dialog' });
+      await pressButton(page, 'Reset colours', { within: 'dialog' });
+      await settle(150);
+      assert.equal(
+        await status(),
+        'Poster scene. Readable. 2 of 4 text areas use studio black (not Wada colours) because the palette\'s own colours only reach 1.2:1. Lowest contrast 4.6:1.',
+        'Reset clears the overrides and turns Readable back on without leaving the poster',
+      );
+      assert.deepEqual(await zone('info'), { background: 'rgb(221, 64, 39)', color: 'rgb(0, 0, 0)' });
+      assert.equal(
+        await page.$eval(`${room} [aria-label="Proof scene"] button[aria-pressed="true"]`, (el) => el.textContent.trim()),
+        'Poster',
+      );
+    }));
+
+  it('gives the poster its own portrait composition with distinct artwork for 2, 3 and 4 colour palettes', async () => {
+    const cases = [
+      { plate: 1, colours: 2, variant: 'two' },
+      { plate: 139, colours: 3, variant: 'three' },
+      { plate: 241, colours: 4, variant: 'four' },
+    ];
+    const signatures = [];
+    for (const { plate, colours, variant } of cases) {
+      await withPage({ path: `#plate=${plate}&mode=light` }, async (page) => {
+        await openProofRoom(page);
+        await selectProofScene(page, 'Poster');
+        const poster = await page.evaluate(() => {
+          const room = document.querySelector('dialog section[aria-label="Proof Room"]');
+          const proof = room.querySelector('[data-proof="poster"]');
+          const rect = (el) => {
+            const r = el.getBoundingClientRect();
+            return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+          };
+          const art = proof.querySelector('[data-poster-art]');
+          const svg = art.querySelector('svg');
+          const desk = proof.parentElement.parentElement;
+          const wrapper = proof.parentElement;
+          const headlineEl = proof.querySelector('[data-zone="headline"]');
+          const stampEl = proof.querySelector('[data-zone="stamp"]');
+          const styleOf = (el) => {
+            const s = getComputedStyle(el);
+            return { background: s.backgroundColor, color: s.color };
+          };
+          return {
+            width: rect(proof).width,
+            height: rect(proof).height,
+            centered: Math.abs(rect(proof).left - rect(desk).left - (rect(desk).right - rect(proof).right)),
+            deskInside: rect(proof).left >= rect(desk).left && rect(proof).right <= rect(desk).right,
+            variant: art.getAttribute('data-art-variant'),
+            shapes: [...art.querySelectorAll('[data-art-shapes] > *')].map((shape) => shape.outerHTML),
+            marks: proof.querySelectorAll('[data-registration-mark]').length,
+            cropMarks: [...wrapper.querySelectorAll(':scope > span[aria-hidden="true"]')].map((mark) => rect(mark))
+              .filter((mark) => mark.width > 0 && mark.height > 0).length,
+            frame: { border: getComputedStyle(proof).borderTopWidth, shadow: getComputedStyle(proof).boxShadow },
+            headlineLines: headlineEl.innerText.split('\n').map((line) => line.trim()).filter(Boolean),
+            stampWords: [...stampEl.children].map((word) => word.textContent),
+            stampGap: parseFloat(getComputedStyle(stampEl).columnGap),
+            zones: {
+              dates: { text: proof.querySelector('[data-zone="dates"]').textContent, ...styleOf(proof.querySelector('[data-zone="dates"]')) },
+              headline: { text: headlineEl.textContent, ...styleOf(headlineEl) },
+              info: { text: proof.querySelector('[data-zone="info"]').textContent, ...styleOf(proof.querySelector('[data-zone="info"]')) },
+              stamp: { text: stampEl.textContent, ...styleOf(stampEl) },
+            },
+            rects: {
+              dates: rect(proof.querySelector('[data-zone="dates"]')),
+              artwork: rect(svg),
+              headline: rect(proof.querySelector('[data-zone="headline"]')),
+              info: rect(proof.querySelector('[data-zone="info"]')),
+              strip: rect(proof.querySelector('[data-ink-strip]')),
+            },
+            strip: [...proof.querySelectorAll('[data-ink-strip] li')].map((item) => item.textContent.trim()),
+            copy: proof.textContent,
+          };
+        });
+
+        assert.ok(poster.height > poster.width, `#${plate} poster is a portrait sheet`);
+        assert.ok(poster.width >= 370 && poster.width <= 388, `#${plate} poster is larger at 1440 (got ${poster.width})`);
+        assert.ok(Math.abs(poster.centered) <= 2, `#${plate} poster is centred in its proofing table`);
+        assert.equal(poster.deskInside, true);
+        assert.equal(poster.variant, variant, `#${plate} uses the ${variant}-colour artwork`);
+        assert.equal(poster.shapes.length >= 4, true);
+        assert.equal(poster.marks >= 2, true, `#${plate} poster has registration marks`);
+        assert.equal(poster.cropMarks, 4, '#${plate} proofing table keeps the four crop marks');
+        assert.equal(poster.frame.border, '2px');
+        assert.notEqual(poster.frame.shadow, 'none');
+
+        for (const key of ['dates', 'headline', 'info', 'stamp']) {
+          assert.ok(poster.zones[key].background !== 'rgba(0, 0, 0, 0)', `${key} sits on a solid fill for #${plate}`);
+          assert.ok(poster.zones[key].text.trim().length > 0);
+        }
+        assert.match(poster.zones.dates.text, /14 to 16 Nov 2026/);
+        assert.match(poster.zones.dates.text, /Old Market Hall, 20 River Street/);
+        assert.match(poster.zones.headline.text, /^The Paper Fair$/);
+        assert.deepEqual(poster.headlineLines, ['The', 'Paper Fair'], 'the default headline is balanced across two lines');
+        assert.match(poster.zones.info.text, /Three days of presses, paper and type\./);
+        assert.match(poster.zones.info.text, /Talks, demonstrations and a Saturday print swap\./);
+        assert.equal(poster.zones.stamp.text, 'Free entry');
+        assert.deepEqual(poster.stampWords, ['Free', 'entry'], 'the stamp splits Free and entry into separate words');
+        assert.ok(poster.stampGap >= 4, `the stamp keeps a visible gap between its words (got ${poster.stampGap}px)`);
+
+        const r = poster.rects;
+        assert.ok(r.dates.bottom <= r.artwork.top + 1, 'dates sit above the arch');
+        assert.ok(r.artwork.bottom <= r.headline.top + 1, 'artwork sits above the headline');
+        assert.ok(r.headline.bottom <= r.info.top + 1, 'headline sits above the info panel');
+        assert.ok(r.info.bottom <= r.strip.top + 1, 'ink strip follows the info panel');
+        assert.ok(
+          r.artwork.right <= r.dates.left || r.artwork.left >= r.dates.right ||
+            r.artwork.bottom <= r.dates.top || r.artwork.top >= r.dates.bottom,
+        );
+        for (const id of ['headline', 'info']) {
+          const zone = r[id];
+          assert.ok(
+            r.artwork.right <= zone.left || r.artwork.left >= zone.right ||
+              r.artwork.bottom <= zone.top || r.artwork.top >= zone.bottom,
+            `artwork stays clear of the ${id} text for #${plate}`,
+          );
+        }
+
+        assert.equal(poster.strip.length, colours, `#${plate} ink strip lists every palette colour`);
+        for (const item of poster.strip) assert.match(item, /#[0-9a-f]{6}/i);
+        signatures.push(JSON.stringify(poster.shapes));
+      });
+    }
+    assert.equal(new Set(signatures).size, 3, 'the 2, 3 and 4 colour palettes each get different artwork');
+  });
+
+  it('shows the whole poster, its controls and result side by side at 1440x900', async () => {
+    for (const plate of [1, 139, 241]) {
+      for (const mode of ['light', 'dark']) {
+        await withPage({ width: 1440, height: 900, path: `#plate=${plate}&mode=${mode}` }, async (page) => {
+          await openProofRoom(page);
+          await selectProofScene(page, 'Poster');
+          const layout = await page.evaluate(() => {
+            const dialog = document.querySelector('dialog');
+            const room = dialog.querySelector('section[aria-label="Proof Room"]');
+            const rect = (el) => {
+              const r = el.getBoundingClientRect();
+              return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+            };
+            const input = room.querySelector('input[aria-describedby]');
+            const helperId = input.getAttribute('aria-describedby').split(' ')[0];
+            const helper = room.querySelector(`[id="${CSS.escape(helperId)}"]`);
+            const slipHeading = [...room.querySelectorAll('h4')].find((heading) => heading.textContent.trim() === 'Proof slip');
+            const slip = slipHeading.parentElement.parentElement.parentElement;
+            return {
+              scrollTop: dialog.scrollTop,
+              overflowX: dialog.scrollWidth - dialog.clientWidth,
+              overflowY: dialog.scrollHeight - dialog.clientHeight,
+              pageOverflowX: document.documentElement.scrollWidth - window.innerWidth,
+              dialog: rect(dialog),
+              input: rect(input),
+              helper: { ...rect(helper), position: getComputedStyle(helper).position },
+              scene: rect(room.querySelector('[role="group"][aria-label="Proof scene"]')),
+              sheet: rect(room.querySelector('[data-proof="poster"]')),
+              slip: rect(slip),
+              status: rect(room.querySelector('[role="status"]')),
+              toggle: [...room.querySelectorAll('[role="group"][aria-label="Text colour"] button')].map(rect),
+            };
+          });
+          assert.equal(layout.scrollTop, 0, `no scrolling needed to see the poster for #${plate} ${mode}`);
+          assert.ok(layout.overflowX <= 1 && layout.pageOverflowX <= 1);
+          assert.ok(layout.overflowY <= 1, `the poster room fits without scrolling for #${plate} ${mode} (overflow ${layout.overflowY})`);
+          assert.ok(layout.helper.width > 50 && layout.helper.position !== 'absolute', 'the full headline helper shows from 640px up');
+          assert.ok(layout.sheet.left >= layout.dialog.left && layout.sheet.right <= layout.dialog.right);
+          assert.ok(
+            layout.sheet.top >= layout.dialog.top && layout.sheet.bottom <= layout.dialog.bottom,
+            `whole portrait sheet visible for #${plate} ${mode}`,
+          );
+          assert.ok(layout.sheet.height > layout.sheet.width && layout.sheet.width >= 360, `poster is larger at 1440 for #${plate} ${mode}`);
+          for (const [name, panel] of [['headline', layout.input], ['scene switch', layout.scene], ['proof slip', layout.slip]]) {
+            assert.ok(panel.left >= layout.sheet.right + 8, `${name} sits beside the poster on its right for #${plate} ${mode}`);
+            assert.ok(
+              panel.left >= layout.dialog.left && panel.right <= layout.dialog.right &&
+                panel.top >= layout.dialog.top && panel.bottom <= layout.dialog.bottom,
+              `${name} is fully visible beside the poster for #${plate} ${mode}`,
+            );
+          }
+          assert.ok(layout.scene.bottom <= layout.slip.top + 1, 'the proof slip sits below the scene switch');
+          assert.ok(
+            layout.status.left >= layout.slip.left && layout.status.right <= layout.slip.right + 1 &&
+              layout.status.top >= layout.slip.top && layout.status.bottom <= layout.slip.bottom + 1,
+            'the result sits inside the proof slip beside the poster',
+          );
+          if (plate === 241) {
+            assert.equal(layout.toggle.length, 2);
+            for (const button of layout.toggle) {
+              assert.ok(
+                button.left >= layout.dialog.left && button.right <= layout.dialog.right &&
+                  button.top >= layout.dialog.top && button.bottom <= layout.dialog.bottom,
+                'Readable and Palette only stay visible above the fold',
+              );
+            }
+          }
+        });
+      }
+    }
+  });
+
+  it('keeps the larger poster beside its controls from 1024px wide', () =>
+    withPage({ width: 1024, height: 900, path: '#plate=139&mode=light' }, async (page) => {
+      await openProofRoom(page);
+      await selectProofScene(page, 'Poster');
+      const layout = await page.evaluate(() => {
+        const dialog = document.querySelector('dialog');
+        const room = dialog.querySelector('section[aria-label="Proof Room"]');
+        const rect = (el) => {
+          const r = el.getBoundingClientRect();
+          return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+        };
+        const input = room.querySelector('input[aria-describedby]');
+        const helperId = input.getAttribute('aria-describedby').split(' ')[0];
+        const slipHeading = [...room.querySelectorAll('h4')].find((heading) => heading.textContent.trim() === 'Proof slip');
+        return {
+          overflowX: dialog.scrollWidth - dialog.clientWidth,
+          pageOverflowX: document.documentElement.scrollWidth - window.innerWidth,
+          dialog: rect(dialog),
+          input: rect(input),
+          helper: rect(room.querySelector(`[id="${CSS.escape(helperId)}"]`)),
+          scene: rect(room.querySelector('[role="group"][aria-label="Proof scene"]')),
+          sheet: rect(room.querySelector('[data-proof="poster"]')),
+          slip: rect(slipHeading.parentElement.parentElement.parentElement),
+        };
+      });
+      assert.ok(layout.overflowX <= 1 && layout.pageOverflowX <= 1);
+      assert.ok(layout.sheet.width >= 360 && layout.sheet.height > layout.sheet.width);
+      assert.ok(layout.sheet.left >= layout.dialog.left && layout.sheet.right <= layout.dialog.right);
+      for (const [name, panel] of [['headline', layout.input], ['scene switch', layout.scene], ['proof slip', layout.slip]]) {
+        assert.ok(panel.left >= layout.sheet.right + 8, `${name} sits to the right of the poster at 1024px`);
+        assert.ok(panel.right <= layout.dialog.right, `${name} stays inside the dialog at 1024px`);
+      }
+      assert.ok(layout.helper.width > 50, 'the headline helper is still visible at 1024px');
+    }));
+
+  it('wraps a long unbroken headline safely on the poster at 1440 and 320', async () => {
+    const long = 'W'.repeat(40);
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 844 }]) {
+      await withPage({ width: viewport.width, height: viewport.height, path: '#plate=139&mode=light' }, async (page) => {
+        if (viewport.width === 320) await page.setViewport({ width: 320, height: 844, hasTouch: true, isMobile: true });
+        await openProofRoom(page);
+        await selectProofScene(page, 'Poster');
+        await typeInto(page, 'dialog input[aria-describedby]', long);
+        await settle(150);
+        const layout = await page.evaluate(() => {
+          const dialog = document.querySelector('dialog');
+          const room = dialog.querySelector('section[aria-label="Proof Room"]');
+          const rect = (el) => {
+            const r = el.getBoundingClientRect();
+            return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+          };
+          const proof = room.querySelector('[data-proof="poster"]');
+          const heading = proof.querySelector('[data-zone="headline"]');
+          const input = room.querySelector('input[aria-describedby]');
+          return {
+            value: input.value,
+            count: [...room.querySelectorAll('span')].find((span) => /^\d+\/40$/.test(span.textContent))?.textContent,
+            headingText: heading.textContent,
+            headingLines: rect(heading).height / parseFloat(getComputedStyle(heading).lineHeight),
+            headingOverflowX: heading.scrollWidth - heading.clientWidth,
+            dialog: rect(dialog),
+            input: rect(input),
+            sheet: rect(proof),
+            heading: rect(heading),
+            info: rect(proof.querySelector('[data-zone="info"]')),
+            dialogOverflowX: dialog.scrollWidth - dialog.clientWidth,
+            pageOverflowX: document.documentElement.scrollWidth - window.innerWidth,
+          };
+        });
+        assert.equal(layout.value, long);
+        assert.equal(layout.count, '40/40');
+        assert.equal(layout.headingText, long);
+        assert.ok(layout.headingLines >= 2, `the long headline wraps onto several lines at ${viewport.width}px`);
+        assert.ok(layout.headingOverflowX <= 1, `the long headline wraps instead of clipping at ${viewport.width}px`);
+        assert.ok(layout.heading.left >= layout.sheet.left - 1 && layout.heading.right <= layout.sheet.right + 1);
+        assert.ok(layout.heading.bottom <= layout.info.top + 1, 'the info panel follows the wrapped headline');
+        assert.ok(layout.info.bottom <= layout.sheet.bottom + 1, 'the poster grows to keep the wrapped headline and info');
+        assert.ok(layout.sheet.left >= layout.dialog.left && layout.sheet.right <= layout.dialog.right);
+        assert.ok(layout.dialogOverflowX <= 1 && layout.pageOverflowX <= 1);
+        if (viewport.width === 1440) {
+          assert.ok(layout.input.left >= layout.sheet.right + 8, 'the headline card stays beside the taller poster');
+        }
+      });
+    }
+  });
+
+  it('keeps the portrait poster readable with no sideways scroll at 320px in both themes', async () => {
+    for (const plate of [1, 139, 241]) {
+      for (const mode of ['light', 'dark']) {
+        await withPage({ width: 320, height: 844, path: `#plate=${plate}&mode=${mode}` }, async (page) => {
+          await page.setViewport({ width: 320, height: 844, hasTouch: true, isMobile: true });
+          await openProofRoom(page);
+          await selectProofScene(page, 'Poster');
+          const layout = await page.evaluate(() => {
+            const dialog = document.querySelector('dialog');
+            const room = dialog.querySelector('section[aria-label="Proof Room"]');
+            const rect = (el) => {
+              const r = el.getBoundingClientRect();
+              return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+            };
+            const proof = room.querySelector('[data-proof="poster"]');
+            const art = rect(proof.querySelector('[data-poster-art] svg'));
+            const overlaps = (a, b) =>
+              !(a.right <= b.left + 0.5 || a.left >= b.right - 0.5 || a.bottom <= b.top + 0.5 || a.top >= b.bottom - 0.5);
+            const luminance = (rgb) => {
+              const channels = rgb.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map((value) => {
+                const v = value / 255;
+                return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+              });
+              return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+            };
+            const zoneIds = ['dates', 'headline', 'info', 'stamp'];
+            const zones = zoneIds.map((id) => {
+              const el = proof.querySelector(`[data-zone="${id}"]`);
+              const style = getComputedStyle(el);
+              return {
+                id,
+                text: el.textContent.trim(),
+                rect: rect(el),
+                background: style.backgroundColor,
+                contrast: (() => {
+                  const a = luminance(style.backgroundColor);
+                  const b = luminance(style.color);
+                  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+                })(),
+              };
+            });
+            const cleanZones = zones.filter((zone) => zone.id !== 'stamp');
+            const input = room.querySelector('input[aria-describedby]');
+            const helperId = input.getAttribute('aria-describedby').split(' ')[0];
+            const helperEl = room.querySelector(`[id="${CSS.escape(helperId)}"]`);
+            const helperStyle = getComputedStyle(helperEl);
+            const sceneGroup = room.querySelector('[role="group"][aria-label="Proof scene"]');
+            const sceneCard = sceneGroup.parentElement;
+            const sceneLabel = sceneGroup.previousElementSibling;
+            const sceneButtons = [...sceneGroup.querySelectorAll('button')].map(rect);
+            const stampEl = proof.querySelector('[data-zone="stamp"]');
+            const headlineEl = proof.querySelector('h4');
+            return {
+              docOverflowX: document.documentElement.scrollWidth - window.innerWidth,
+              dialogOverflowX: dialog.scrollWidth - dialog.clientWidth,
+              dialog: rect(dialog),
+              detailsOpen: room.querySelector('details')?.open === true,
+              sheet: rect(proof),
+              heading: rect(headlineEl),
+              headlineLines: headlineEl.innerText.split('\n').map((line) => line.trim()).filter(Boolean),
+              zones,
+              clearText: cleanZones.every((zone) => !overlaps(art, zone.rect)),
+              zonesInside: cleanZones.every((zone) => zone.rect.left >= rect(proof).left - 1 && zone.rect.right <= rect(proof).right + 1),
+              insideSheet: cleanZones.every((zone) => zone.rect.bottom <= rect(proof).bottom + 1),
+              stripItems: proof.querySelectorAll('[data-ink-strip] li').length,
+              marks: proof.querySelectorAll('[data-registration-mark]').length,
+              sceneButtons,
+              scene: rect(sceneGroup),
+              sceneGroup: rect(sceneGroup),
+              sceneCard: rect(sceneCard),
+              sceneLabel: rect(sceneLabel),
+              describedBy: input.getAttribute('aria-describedby'),
+              helper: {
+                id: helperId,
+                text: helperEl.textContent.trim(),
+                rect: rect(helperEl),
+                position: helperStyle.position,
+                overflow: helperStyle.overflow,
+              },
+              stampText: stampEl.textContent,
+              stampWords: [...stampEl.children].map((word) => word.textContent),
+              stampGap: parseFloat(getComputedStyle(stampEl).columnGap),
+            };
+          });
+          assert.ok(layout.docOverflowX <= 1, `no page overflow for poster #${plate} ${mode}`);
+          assert.ok(layout.dialogOverflowX <= 1, `no dialog overflow for poster #${plate} ${mode}`);
+          assert.equal(layout.detailsOpen, false, `Adjust colours stays collapsed for poster #${plate} ${mode}`);
+          assert.ok(layout.sheet.height > layout.sheet.width, 'poster stays portrait on a phone');
+          assert.ok(layout.sheet.left >= layout.dialog.left && layout.sheet.right <= layout.dialog.right);
+          assert.equal(layout.clearText, true, `artwork stays clear of dates, headline and info for #${plate} ${mode}`);
+          assert.equal(layout.zonesInside, true, `text stays inside the poster for #${plate} ${mode}`);
+          assert.equal(layout.insideSheet, true);
+          for (const zone of layout.zones) {
+            assert.ok(zone.contrast >= 4.5, `${zone.id} passes AA on #{plate} ${mode} (got ${zone.contrast.toFixed(2)}:1)`);
+            assert.ok(zone.background !== 'rgba(0, 0, 0, 0)', `${zone.id} has a solid fill on #${plate} ${mode}`);
+            assert.ok(zone.text.length > 0);
+          }
+          assert.ok(layout.stripItems > 0 && layout.marks >= 2);
+          assert.deepEqual(layout.headlineLines, ['The', 'Paper Fair'], `default poster headline is balanced for #${plate} ${mode}`);
+          assert.equal(layout.stampText, 'Free entry');
+          assert.deepEqual(layout.stampWords, ['Free', 'entry']);
+          assert.ok(layout.stampGap >= 4, `the stamp keeps a visible gap between its words at 320px (got ${layout.stampGap}px)`);
+          assert.equal(layout.sceneButtons.length, 2);
+          assert.ok(layout.scene.bottom <= layout.sheet.top + 1, 'scene switch sits above the poster on a phone');
+          assert.ok(layout.sceneCard.bottom <= layout.sheet.top + 1);
+          assert.ok(layout.sceneCard.height <= 52, `scene switch fits one compact row at 320px (got ${layout.sceneCard.height})`);
+          const labelCenter = (layout.sceneLabel.top + layout.sceneLabel.bottom) / 2;
+          const groupCenter = (layout.sceneGroup.top + layout.sceneGroup.bottom) / 2;
+          assert.ok(Math.abs(labelCenter - groupCenter) <= 2, 'scene label and buttons share one row');
+          assert.ok(layout.sceneLabel.right <= layout.sceneGroup.left + 1, 'scene label sits before the buttons on the same row');
+          assert.ok(layout.sceneGroup.right <= layout.sceneCard.right && layout.sceneGroup.left >= layout.sceneCard.left);
+          assert.ok(Math.abs(layout.sceneButtons[0].top - layout.sceneButtons[1].top) <= 1, 'Website and Poster buttons share one row');
+          assert.ok(layout.sceneButtons[1].left >= layout.sceneButtons[0].right, 'Website and Poster buttons sit side by side');
+          assert.ok(layout.describedBy.split(' ').includes(layout.helper.id), 'the hidden helper stays referenced by the headline input');
+          assert.match(layout.helper.text, /^Up to 40 characters/);
+          assert.equal(layout.helper.position, 'absolute', 'the headline helper is visually hidden below 640px');
+          assert.ok(layout.helper.rect.width <= 1 && layout.helper.rect.height <= 1, 'the hidden helper takes no visual space at 320px');
+          assert.equal(layout.helper.overflow, 'hidden');
+          for (const button of layout.sceneButtons) {
+            assert.ok(button.width > 20 && button.height > 20, 'scene buttons stay tappable at 320px');
+            assert.ok(
+              button.left >= layout.dialog.left && button.right <= layout.dialog.right &&
+                button.top >= layout.dialog.top && button.bottom <= layout.dialog.bottom,
+              'scene buttons stay inside the dialog at 320px',
+            );
+          }
+          assert.ok(layout.heading.width > 0 && layout.heading.height > 0);
         });
       }
     }
