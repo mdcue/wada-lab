@@ -370,8 +370,12 @@ export default function DetailDialog({
   return (
     <dialog
       ref={dialog}
-      onClose={onClose}
+      // Nested dialogs (the enlarged proof) fire close events here too; only the palette's own close counts.
+      onClose={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
       onCancel={(event) => {
+        if (event.target !== event.currentTarget) return;
         event.preventDefault();
         requestClose();
       }}

@@ -3089,6 +3089,260 @@ describe('proof room', () => {
       }
     }
   });
+
+  it('opens the enlarged website proof in a centred native modal with focus on Close', () =>
+    withPage({ path: '#plate=241&mode=light' }, async (page) => {
+      await openProofRoom(page);
+      await pressButton(page, 'Enlarge', { within: 'dialog' });
+      await page.waitForSelector('dialog[data-proof-dialog][open]');
+      await settle(150);
+      const view = await page.evaluate(() => {
+        const outer = document.querySelector('dialog');
+        const inner = outer.querySelector('dialog[data-proof-dialog]');
+        const rect = (el) => {
+          const r = el.getBoundingClientRect();
+          return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+        };
+        const scene = inner.querySelector('[data-proof="website"]');
+        const sceneBox = scene.parentElement;
+        const buttons = [...inner.querySelectorAll('button')].map((button) => button.textContent.trim());
+        const outerStatus = outer.querySelector('section[aria-label="Proof Room"] [role="status"]');
+        const resultParagraph = [...inner.querySelectorAll('p')].find((p) => /^(Website|Poster) scene\./.test(p.textContent));
+        return {
+          outerOpen: outer.open,
+          innerOpen: inner.open,
+          modal: inner.matches(':modal'),
+          rect: rect(inner),
+          innerWidth: document.body.clientWidth,
+          innerHeight: window.innerHeight,
+          title: inner.querySelector('h2').textContent.trim(),
+          activeInInner: inner.contains(document.activeElement),
+          activeText: document.activeElement?.textContent?.trim() ?? '',
+          sceneExists: Boolean(scene),
+          sceneWidth: rect(scene).width,
+          innerClientWidth: inner.clientWidth,
+          sceneMaxHeight: parseFloat(getComputedStyle(sceneBox).maxHeight),
+          sceneOverflowY: getComputedStyle(sceneBox).overflowY,
+          hasInput: Boolean(inner.querySelector('input, textarea, select')),
+          hasSceneSwitch: Boolean(inner.querySelector('[role="group"][aria-label="Proof scene"]')),
+          hasTextChoice: Boolean(inner.querySelector('[role="group"][aria-label="Text colour"]')),
+          buttons,
+          inks: [...inner.querySelectorAll('p')].find((p) => p.textContent.startsWith('Inks:'))?.textContent ?? '',
+          outerInks: [...outer.querySelectorAll('p')].find((p) => p.textContent.startsWith('Inks:'))?.textContent ?? '',
+          result: resultParagraph?.textContent ?? '',
+          outerResult: outerStatus?.textContent ?? '',
+        };
+      });
+      assert.equal(view.outerOpen, true);
+      assert.equal(view.innerOpen, true);
+      assert.equal(view.modal, true, 'the enlarged view is a native modal in the top layer');
+      assert.equal(view.title, 'Website hero');
+      assert.equal(view.activeInInner, true, 'focus moves into the enlarged view');
+      assert.equal(view.activeText, 'Close', 'focus lands on Close');
+      assert.ok(
+        Math.abs((view.rect.left + view.rect.right) / 2 - view.innerWidth / 2) <= 1 &&
+          Math.abs((view.rect.top + view.rect.bottom) / 2 - view.innerHeight / 2) <= 1,
+        `the enlarged view is centred (${JSON.stringify(view.rect)})`,
+      );
+      assert.equal(view.sceneExists, true);
+      assert.ok(view.sceneWidth >= view.innerClientWidth - 4, 'the website scene fills the modal width');
+      assert.ok(view.sceneMaxHeight <= view.innerHeight * 0.78 + 1, 'the scene is capped at 78dvh');
+      assert.equal(view.sceneOverflowY, 'auto', 'the scene scrolls inside its own area');
+      assert.equal(view.hasInput, false, 'the enlarged view has no editing controls');
+      assert.equal(view.hasSceneSwitch, false);
+      assert.equal(view.hasTextChoice, false, 'the text-colour toggle is left out of the enlarged view');
+      for (const label of ['Shuffle colours', 'Reset colours', 'Readable', 'Palette only', 'Website', 'Poster']) {
+        assert.ok(!view.buttons.includes(label), `no ${label} button inside the enlarged view`);
+      }
+      assert.ok(view.buttons.includes('Close'));
+      assert.equal(view.inks, view.outerInks, 'the proof slip ink line matches');
+      assert.equal(view.result, view.outerResult, 'the proof result matches the palette view');
+      assert.match(view.result, /Readable\. 1 of 4 text areas uses studio black/);
+    }));
+
+  it('enlarges the poster under its own title with the poster result and no text toggle', () =>
+    withPage({ path: '#plate=241&mode=light' }, async (page) => {
+      await openProofRoom(page);
+      await selectProofScene(page, 'Poster');
+      await pressButton(page, 'Enlarge', { within: 'dialog' });
+      await page.waitForSelector('dialog[data-proof-dialog][open]');
+      await settle(150);
+      const view = await page.evaluate(() => {
+        const outer = document.querySelector('dialog');
+        const inner = outer.querySelector('dialog[data-proof-dialog]');
+        const sheet = inner.querySelector('[data-proof="poster"]');
+        const r = sheet.getBoundingClientRect();
+        const outerStatus = outer.querySelector('section[aria-label="Proof Room"] [role="status"]');
+        const resultParagraph = [...inner.querySelectorAll('p')].find((p) => /^Poster scene\./.test(p.textContent));
+        return {
+          title: inner.querySelector('h2').textContent.trim(),
+          hasPoster: Boolean(sheet),
+          hasWebsite: Boolean(inner.querySelector('[data-proof="website"]')),
+          width: r.width,
+          height: r.height,
+          result: resultParagraph?.textContent ?? '',
+          outerResult: outerStatus?.textContent ?? '',
+          hasTextChoice: Boolean(inner.querySelector('[role="group"][aria-label="Text colour"]')),
+          activeText: document.activeElement?.textContent?.trim() ?? '',
+        };
+      });
+      assert.equal(view.title, 'Editorial poster');
+      assert.equal(view.hasPoster, true);
+      assert.equal(view.hasWebsite, false);
+      assert.ok(view.height > view.width, 'the poster stays portrait when enlarged');
+      assert.equal(view.hasTextChoice, false);
+      assert.equal(view.activeText, 'Close');
+      assert.equal(view.result, view.outerResult);
+      assert.match(view.result, /Readable\. 2 of 4 text areas use studio black/);
+    }));
+
+  it('closes the enlarged view only by Close or Escape and returns focus to Enlarge', () =>
+    withPage({ path: '#plate=241&mode=light' }, async (page) => {
+      await openProofRoom(page);
+      await pressButton(page, 'Enlarge', { within: 'dialog' });
+      await page.waitForSelector('dialog[data-proof-dialog][open]');
+      await settle(100);
+      await page.mouse.click(10, 10);
+      await settle(100);
+      assert.ok(await page.$('dialog[data-proof-dialog][open]'), 'a backdrop click does not close the enlarged view');
+      assert.ok(await page.$('dialog[open]'), 'the palette dialog stays open');
+
+      await pressButton(page, 'Close', { within: 'dialog[data-proof-dialog]' });
+      await page.waitForFunction(() => !document.querySelector('dialog[data-proof-dialog]'), { timeout: 1000 });
+      const afterClose = await page.evaluate(() => ({
+        outerOpen: document.querySelector('dialog')?.open ?? false,
+        activeText: document.activeElement?.textContent?.trim() ?? '',
+        activeInRoom: Boolean(document.activeElement?.closest('section[aria-label="Proof Room"]')),
+      }));
+      assert.equal(afterClose.outerOpen, true, 'Close leaves the palette dialog open');
+      assert.equal(afterClose.activeText, 'Enlarge', 'focus returns to Enlarge');
+      assert.equal(afterClose.activeInRoom, true);
+    }));
+
+  it('keeps Tab inside the enlarged view, and Escape closes it before the palette dialog', () =>
+    withPage({ path: '#tab=combinations' }, async (page) => {
+      await openFirstPlate(page);
+      await openProofRoom(page);
+      await pressButton(page, 'Enlarge', { within: 'dialog' });
+      await page.waitForSelector('dialog[data-proof-dialog][open]');
+      await settle(100);
+      for (let i = 0; i < 4; i++) {
+        await page.keyboard.press('Tab');
+        await settle(30);
+        const inside = await page.evaluate(() => Boolean(document.activeElement?.closest('dialog[data-proof-dialog]')));
+        assert.equal(inside, true, `Tab ${i + 1} stays inside the enlarged view`);
+      }
+      await page.keyboard.down('Shift');
+      await page.keyboard.press('Tab');
+      await page.keyboard.up('Shift');
+      await settle(30);
+      assert.equal(
+        await page.evaluate(() => Boolean(document.activeElement?.closest('dialog[data-proof-dialog]'))),
+        true,
+        'Shift+Tab stays inside the enlarged view',
+      );
+      // The focused Hint shows its tooltip, which takes the first Escape; go back to Close.
+      await page.keyboard.press('Tab');
+      assert.equal(
+        await page.evaluate(() => document.activeElement?.textContent?.trim()),
+        'Close',
+        'Tab cycles back to Close inside the enlarged view',
+      );
+
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !document.querySelector('dialog[data-proof-dialog]'), { timeout: 1000 });
+      await settle(60);
+      const firstEscape = await page.evaluate(() => ({
+        outerOpen: document.querySelector('dialog')?.open ?? false,
+        closing: document.querySelector('dialog')?.classList.contains('wada-dialog-closing') ?? false,
+        activeText: document.activeElement?.textContent?.trim() ?? '',
+        activeInRoom: Boolean(document.activeElement?.closest('section[aria-label="Proof Room"]')),
+      }));
+      assert.equal(firstEscape.outerOpen, true, 'the first Escape only closes the enlarged view');
+      assert.equal(firstEscape.closing, false, 'the palette dialog does not start closing');
+      assert.equal(firstEscape.activeText, 'Enlarge', 'focus returns to Enlarge after Escape');
+      assert.equal(firstEscape.activeInRoom, true);
+
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !document.querySelector('dialog'), { timeout: 1500 });
+      assert.equal(await page.$('dialog'), null, 'the second Escape closes the palette dialog');
+      assert.ok(await page.evaluate(() => document.activeElement?.closest('article') !== null), 'focus returns to the plate');
+    }));
+
+  it('keeps both enlarged scenes inside a 320px screen with no sideways scroll', async () => {
+    for (const scene of ['Website', 'Poster']) {
+      for (const plate of [1, 139, 241]) {
+        await withPage({ width: 320, height: 844, path: `#plate=${plate}&mode=light` }, async (page) => {
+          await page.setViewport({ width: 320, height: 844, hasTouch: true, isMobile: true });
+          await openProofRoom(page);
+          if (scene === 'Poster') await selectProofScene(page, 'Poster');
+          await pressButton(page, 'Enlarge', { within: 'dialog' });
+          await page.waitForSelector('dialog[data-proof-dialog][open]');
+          await settle(150);
+          const layout = await page.evaluate(() => {
+            const outer = document.querySelector('dialog');
+            const inner = outer.querySelector('dialog[data-proof-dialog]');
+            const rect = (el) => {
+              const r = el.getBoundingClientRect();
+              return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+            };
+            const header = inner.querySelector('h2').parentElement;
+            const sheet = inner.querySelector('[data-proof]');
+            const sceneBox = sheet.parentElement;
+            const status = [...inner.querySelectorAll('p')].find((p) => p.textContent.includes('Lowest contrast'));
+            const close = [...inner.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Close');
+            const slipHeading = [...inner.querySelectorAll('h4')].find((heading) => heading.textContent.trim() === 'Proof slip');
+            inner.scrollTop = inner.scrollHeight;
+            const slip = slipHeading.parentElement.parentElement.parentElement;
+            return {
+              docOverflowX: document.documentElement.scrollWidth - window.innerWidth,
+              dialogOverflowX: inner.scrollWidth - inner.clientWidth,
+              overflowY: getComputedStyle(inner).overflowY,
+              dialog: rect(inner),
+              header: { ...rect(header), position: getComputedStyle(header).position },
+              sheet: rect(sheet),
+              sceneBox: rect(sceneBox),
+              sceneMaxHeight: parseFloat(getComputedStyle(sceneBox).maxHeight),
+              close: rect(close),
+              slip: rect(slip),
+              status: rect(status),
+              title: inner.querySelector('h2').textContent.trim(),
+              viewport: { width: window.innerWidth, height: window.innerHeight },
+              hasTextChoice: Boolean(inner.querySelector('[role="group"][aria-label="Text colour"]')),
+              headingBottomAtScrollEnd: rect(inner.querySelector('h2')).top,
+            };
+          });
+          assert.ok(layout.docOverflowX <= 1, `no page overflow for ${scene} #${plate}`);
+          assert.ok(layout.dialogOverflowX <= 1, `no sideways scroll inside the enlarged ${scene} #${plate}`);
+          assert.equal(layout.hasTextChoice, false);
+          assert.equal(layout.title, scene === 'Website' ? 'Website hero' : 'Editorial poster');
+          assert.ok(
+            layout.dialog.left >= 0 && layout.dialog.right <= layout.viewport.width &&
+              layout.dialog.top >= 0 && layout.dialog.bottom <= layout.viewport.height,
+            `the enlarged ${scene} dialog fits the 320px screen (${JSON.stringify(layout.dialog)})`,
+          );
+          assert.equal(layout.overflowY, 'auto', 'the dialog itself scrolls when content is taller than the screen');
+          assert.equal(layout.header.position, 'sticky');
+          assert.ok(layout.header.top <= layout.dialog.top + 4, 'the sticky header stays at the top after scrolling');
+          assert.ok(layout.header.top >= layout.dialog.top - 1);
+          assert.ok(layout.close.left >= layout.dialog.left && layout.close.right <= layout.dialog.right);
+          assert.ok(layout.close.height >= 40 && layout.close.width >= 40, 'Close stays tappable');
+          assert.ok(layout.close.right <= layout.header.right && layout.close.left >= layout.header.left);
+          assert.ok(layout.sheet.left >= layout.dialog.left && layout.sheet.right <= layout.dialog.right);
+          assert.ok(layout.sceneBox.top >= layout.header.bottom - 1, 'the scene sits beneath the header');
+          assert.ok(layout.sceneMaxHeight <= layout.viewport.height * 0.78 + 1, 'the scene area stays within 78dvh');
+          assert.ok(layout.slip.top >= layout.sceneBox.bottom - 1, 'the proof slip follows the scene');
+          assert.ok(layout.status.bottom <= layout.dialog.bottom + 1, 'scrolling the dialog reveals the whole result');
+          assert.ok(layout.status.left >= layout.dialog.left && layout.status.right <= layout.dialog.right);
+          if (scene === 'Website') {
+            assert.ok(layout.sheet.width >= layout.dialog.width - 10, 'the website scene uses the available width');
+          } else {
+            assert.ok(layout.sheet.height > layout.sheet.width, 'the poster stays portrait on a phone');
+          }
+        });
+      }
+    }
+  });
 });
 
 describe('hint tooltips', () => {

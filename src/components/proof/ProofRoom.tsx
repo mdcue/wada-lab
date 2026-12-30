@@ -1,15 +1,12 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import type { RoleName, Roles } from '../../lib/color';
 import {
   evaluateProof,
   HEADLINE_MAX,
-  PROOF_AA_RATIO,
   PROOF_HEADLINES,
   PROOF_SCENE_IDS,
   PROOF_SCENES,
   proofHeadline,
-  proofInksLine,
-  proofResultMessage,
   shuffleRoles,
   type ProofScene,
   type ProofTextMode,
@@ -17,19 +14,14 @@ import {
 import { Hint } from '../Hint';
 import { Icon } from '../Icon';
 import PosterScene from './PosterScene';
+import ProofRoomDialog from './ProofRoomDialog';
+import { ProofSlip, segmentClass } from './ProofParts';
 import WebsiteScene from './WebsiteScene';
 
 const roleNames: RoleName[] = ['background', 'surface', 'text', 'accent'];
 
 const actionClass =
   'inline-flex items-center justify-center gap-gutter-xs min-h-10 px-gutter-sm py-gutter-xs rounded font-label text-label-sm border border-light-on-surface dark:border-dark-outline bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-light-surface-container-lowest dark:disabled:hover:bg-dark-surface-container';
-
-const segmentClass = (active: boolean) =>
-  `min-h-10 px-gutter-sm py-gutter-xs rounded font-label text-label-sm border transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary ${
-    active
-      ? 'bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary border-light-primary dark:border-dark-primary'
-      : 'bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant border-light-outline-variant dark:border-dark-outline-variant hover:text-light-on-surface dark:hover:text-dark-on-surface'
-  }`;
 
 export default function ProofRoom({
   roles,
@@ -49,6 +41,9 @@ export default function ProofRoom({
   const [scene, setScene] = useState<ProofScene>('website');
   const [drafts, setDrafts] = useState<Record<ProofScene, string>>({ website: '', poster: '' });
   const [textMode, setTextMode] = useState<ProofTextMode>('readable');
+  const [enlarged, setEnlarged] = useState(false);
+  const enlargeButton = useRef<HTMLButtonElement>(null);
+  const wasEnlarged = useRef(false);
   const headlineId = useId();
   const helperId = useId();
   const countId = useId();
@@ -58,12 +53,16 @@ export default function ProofRoom({
     setTextMode('readable');
   }, [resetSeq]);
 
+  useEffect(() => {
+    if (wasEnlarged.current && !enlarged) enlargeButton.current?.focus({ preventScroll: true });
+    wasEnlarged.current = enlarged;
+  }, [enlarged]);
+
   const draft = drafts[scene];
   const headline = proofHeadline(draft, scene);
   const result = evaluateProof(scene, roles, textMode);
   const shuffled = shuffleRoles(roles);
   const canShuffle = roleNames.some((name) => shuffled[name].hex !== roles[name].hex);
-  const hasPaletteFailure = result.zones.some((zone) => zone.paletteRatio < PROOF_AA_RATIO);
 
   return (
     <section aria-label="Proof Room" className="flex min-w-0 flex-col gap-gutter-xs">
@@ -83,6 +82,9 @@ export default function ProofRoom({
             </p>
           </div>
           <div role="group" aria-label="Proof actions" className="flex flex-wrap gap-gutter-sm">
+            <button ref={enlargeButton} type="button" className={actionClass} aria-haspopup="dialog" onClick={() => setEnlarged(true)}>
+              <span>Enlarge</span>
+            </button>
             <button type="button" className={actionClass} disabled={!canShuffle} onClick={() => onApplyRoles(shuffled)}>
               <Icon name="shuffle" size={18} />
               <span>Shuffle colours</span>
@@ -179,54 +181,13 @@ export default function ProofRoom({
         </div>
       </div>
 
-      <div className={`flex min-w-0 flex-col gap-gutter-xs rounded-sm border border-light-outline bg-light-surface-container-lowest p-gutter-sm shadow-[3px_3px_0px_0px_#EDE7DD] dark:border-dark-outline dark:bg-dark-surface-container-low dark:shadow-[3px_3px_0px_0px_#1C2022] ${
-        scene === 'poster' ? 'lg:col-start-2 lg:row-start-2' : ''
-      }`}>
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-gutter-md gap-y-gutter-xs">
-          <div className="flex min-w-0 flex-wrap items-baseline gap-x-gutter-sm gap-y-0.5">
-            <h4 className="shrink-0 font-headline text-title-md font-bold text-light-on-surface dark:text-dark-on-surface">Proof slip</h4>
-            <p className="min-w-0 font-mono text-mono-sm text-light-on-surface-variant [overflow-wrap:anywhere] dark:text-dark-on-surface-variant">
-              {proofInksLine(result)}
-            </p>
-          </div>
-          {hasPaletteFailure && (
-            <div className="flex flex-wrap items-center gap-x-gutter-sm gap-y-gutter-xs">
-              <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Text colour
-              </span>
-              <div role="group" aria-label="Text colour" className="flex flex-wrap gap-gutter-xs">
-                <button type="button" aria-pressed={textMode === 'readable'} className={segmentClass(textMode === 'readable')} onClick={() => setTextMode('readable')}>
-                  Readable
-                </button>
-                <button type="button" aria-pressed={textMode === 'palette'} className={segmentClass(textMode === 'palette')} onClick={() => setTextMode('palette')}>
-                  Palette only
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-        <div className="border-t border-dashed border-light-outline-variant dark:border-dark-outline-variant" />
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-gutter-xs gap-y-0.5">
-          <div className="flex shrink-0 items-baseline gap-gutter-xs">
-            <h5 className="font-title text-label-lg font-semibold text-light-on-surface dark:text-dark-on-surface">
-              In this scene
-            </h5>
-            <Hint
-              text="Every visible text area in this scene is checked for AA contrast at 4.5:1. When a palette colour is too faint, studio black #000000 or studio white #FFFFFF is used for text. They are studio inks, not Wada colours."
-              label="About the proof result"
-            />
-          </div>
-          <p
-            role="status"
-            aria-live="polite"
-            aria-atomic="true"
-            className="min-w-0 flex-1 basis-[24rem] font-body text-body-sm text-light-on-surface [overflow-wrap:anywhere] dark:text-dark-on-surface"
-          >
-            <span className="sr-only">{PROOF_SCENES[scene].name} scene. </span>
-            {proofResultMessage(result)}
-          </p>
-        </div>
-      </div>
+      <ProofSlip
+        scene={scene}
+        result={result}
+        textMode={textMode}
+        onTextModeChange={setTextMode}
+        className={scene === 'poster' ? 'lg:col-start-2 lg:row-start-2' : ''}
+      />
       </div>
 
       <details className="group min-w-0 rounded border border-light-outline-variant bg-light-surface-container-lowest dark:border-dark-outline-variant dark:bg-dark-surface-container-low">
@@ -240,6 +201,17 @@ export default function ProofRoom({
           {children}
         </div>
       </details>
+
+      {enlarged && (
+        <ProofRoomDialog
+          scene={scene}
+          roles={roles}
+          colors={colors}
+          headline={headline}
+          result={result}
+          onClose={() => setEnlarged(false)}
+        />
+      )}
     </section>
   );
 }
