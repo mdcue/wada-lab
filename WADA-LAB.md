@@ -21,7 +21,7 @@
 Wada Lab closes that gap in three verbs:
 
 1. **Browse.** All 348 combinations in a fast, filterable grid.
-2. **Test.** Open one and see it applied to a real UI (card, button, form field) in light and dark, with WCAG contrast ratings for every colour pair.
+2. **Test.** Open one and see it printed as a sample website and poster in a Proof Room, plus a reading test of its own text colour on its surface, with WCAG contrast ratings for every colour pair.
 3. **Export.** Copy it as CSS variables, a Tailwind config or JSON tokens.
 
 The point is not to repeat a swatch gallery. It is a small tool that answers the question designers and developers actually have: *"This looks beautiful, but can I ship it?"*
@@ -34,7 +34,7 @@ The point is not to repeat a swatch gallery. It is a small tool that answers the
 
 | Who | Situation | What they do in Wada Lab | They walk away with |
 |---|---|---|---|
-| **UI designer** | Needs a distinctive palette that is not another default blue | Filters to three colours, warm, light. Opens a few, previews them in the card and form, reads the contrast matrix | A palette already checked in context, not just admired as swatches |
+| **UI designer** | Needs a distinctive palette that is not another default blue | Filters to three colours, warm, light. Opens a few, tries them on the sample website and poster, reads the reading test and contrast matrix | A palette already checked in context, not just admired as swatches |
 | **Front-end developer** | Needs theme tokens in ten minutes | Picks a combination, switches light and dark, copies CSS variables or a Tailwind snippet | Paste-ready tokens, with roles (background, surface, text, accent) already assigned |
 | **Illustrator, graphic or textile designer** | Wants colour inspiration for a poster or pattern | Browses by colour count and tone, saves favourites, copies hex values | A shortlist of combinations with exact values |
 | **Design student or teacher** | Learning how harmony and accessibility pull against each other | Compares how two, three and four colour sets behave, reads the contrast numbers | A concrete feel for why beautiful palettes often fail as UI themes |
@@ -51,9 +51,9 @@ The point is not to repeat a swatch gallery. It is a small tool that answers the
 | **Must** | Contrast badge on every grid card (AAA, AA, Large, None), based on the best pair in the set | Lets people spot usable palettes without opening each one |
 | **Must** | Filters: number of colours (2, 3, 4), derived tone tags, contrast tier. Several filters combine by the rules in section 4.9 | Turns 348 items into a handful in two clicks |
 | **Must** | Search by palette number, hex or colour name, with the rules in section 4.10 | Quick lookup that behaves predictably |
-| **Must** | Detail dialog over the grid: swatches with names and hex, roles (swappable), share link, and an Export tokens button | Where a combination becomes useful |
-| **Must** | Live preview with a Light and Dark switch and two layouts: a 60 / 30 / 10 UI specimen (heading, body text, button) and equal bands | Shows real behaviour instead of flat squares |
-| **Must** | Contrast matrix: every colour pair with ratio and AA / AAA status | The accessibility story, and the differentiator |
+| **Must** | Detail dialog over the grid: swatches with names, hex and CMYK, tabs for Colours, Proof Room preview, Readability and Export, Save, Copy share link and Export tokens | Where a combination becomes useful |
+| **Must** | Proof Room in the dialog: every two, three or four colour palette on a sample website and poster in Light or Dark. Edit the headline (up to 40 characters), switch Website or Poster, shuffle or reset the roles, and enlarge the scene. The proof slip checks every text area at 4.5:1 and labels any studio black or white text as not Wada colours (section 4.12) | Shows real behaviour and how the palette reads as copy, not just as flat squares |
+| **Must** | Reading test and contrast matrix: the palette's own text colour on its surface with the real ratio and a fix hint, plus every colour pair with ratio and AA / AAA status | The accessibility story, and the differentiator |
 | **Must** | Saved & Export desk: export a saved palette or custom mix as CSS variables, Tailwind config (v3), `@theme` block (v4) and JSON, with a live specimen (section 4.12) | The "ship it" step |
 | **Should** | Wada's colour names and CMYK values shown in the detail view (for example "Burnt Sienna") | The data already has them. Print designers get a reference, and it makes the tool feel like the book |
 | **Should** | Colours index: all 159 colours, and clicking one lists every combination it appears in | A second way to browse, built from the data's reverse index, at almost no cost |
@@ -70,7 +70,7 @@ The point is not to repeat a swatch gallery. It is a small tool that answers the
 | **Should** | Colour wheel studio: pick any colour on a wheel, see the closest Wada ink and how close it is, and filter the grid to the palettes that contain it, with an honest "nothing close in the book" state (section 4.7) | People rarely know hex codes. "I have a colour, what goes with it?" is the most common starting point |
 | **Should** | Custom Builder: compose your own 2 to 4 colour palette from the wheel, harmony rules or Wada inks, lock favourites, check contrast and save it (section 4.11) | Turns the tool from a viewer into a workshop |
 | **Should** | Colour-vision preview (Normal, Protan, Deutan, Mono) in the dialog and the builder (section 4.13) | A strong accessibility signal, and cheap once the colour maths exists |
-| **Could** | Preview templates: switch the live preview between Card and form, Landing hero and Dashboard snippet | A palette that works on a card can fail in a hero or next to a chart, so test it in context |
+| **Could** | More Proof Room scenes beyond the sample website and poster, such as a landing hero or dashboard snippet | A palette that works on a site and poster can still fail next to a chart, so test it in more contexts |
 | **Could** | Compare two combinations side by side | Useful for teaching and decisions |
 | **Could** | Export a combination as a PNG swatch card | Presenters and illustrators can drop it straight into slides or mood boards |
 | **Could** | Print view: a print-friendly swatch card with CMYK values, using a print stylesheet and the browser's print dialog | Print and textile designers get the ink recipe on paper, with no extra dependency |
@@ -90,7 +90,7 @@ flowchart LR
   C --> D[enrich: contrast pairs and tier]
   D --> E[combos.json]
   E --> F[Grid and filters]
-  F --> G[Detail and live preview]
+  F --> G[Detail, Proof Room and export]
   E --> G
   G --> H[Export: CSS / Tailwind / JSON]
 ```
@@ -362,9 +362,15 @@ A full-page workshop for composing a palette of 2 to 4 colours.
 
 ### 4.12 Saved & Export desk, storage and links
 
-**The desk.** Lists saved items with a filter: All, 1933 palettes, Custom mixes. Selecting one opens the inspector: kind, tier and ratio, title, colour names, one row per role with a copy button, a Swap roles button (cycles which colour takes which role), a live specimen, and the export code with tabs CSS, Tailwind v3, Tailwind v4 and JSON, and a Copy code button that announces "Copied" in a live region.
+**The desk.** Lists saved items with a filter: All, 1933 palettes, Custom mixes. Selecting one opens the inspector with tabs for Colours, Readability and Export. Colours shows kind, tier and ratio, title and colour names. Readability has the four role selects with a Copy button for each colour and a Swap roles button (swaps background with text and surface with accent in the active Light or Dark mode), a live specimen and the contrast matrix. Export has the export code in CSS, Tailwind v3, Tailwind v4 and JSON formats and a Copy code button that announces "Copied" in a live region.
 
-**The specimen shows the truth.** It uses the palette's own text colour on its own background and shows the real ratio. The first draft of the design silently swapped in near-black or white when the text failed AA, which hides exactly what this tool exists to show. Instead, show "Text fails AA (3.1 : 1)" and the fix hint (later, Rescue).
+**The specimen shows the truth.** The desk's live specimen and the dialog's Reading test use the palette's own text colour on its surface and show the real ratio. When it fails AA they say so and name whether white or dark label text would pass, without swapping the palette text colour. For example, palette #241 has a best pair of 4.6:1 but its Reading test shows `Text on surface: 1.2:1`. Its primary action uses a dark label so the button passes, and the reading test notes that the palette's own text colour was not swapped.
+
+**The Proof Room.** The detail dialog's Preview tab holds the Proof Room, loaded on demand as its own chunk. It prints the palette on two sample scenes: a website (top bar, hero headline, primary button and visit line) and a poster (dates and venue, headline, information block and Free entry stamp). Both scenes work for two, three and four colour palettes. The headline field takes up to 40 characters, uses `dir="auto"`, and falls back to the scene's sample headline when empty; each scene keeps its own draft. The poster art arch changes with the number of colours in the palette.
+
+The Proof Room never changes a Wada colour. Shuffle colours moves the palette to the next distinct role arrangement, and Reset colours clears the role overrides in both modes and returns the proof to Readable. In the Adjust colours panel, role changes are stored explicitly for the active Light or Dark mode, so toggling the preview mode keeps each mode's own arrangement and changing palette clears it. Exports show the chosen roles for each mode. Share links carry only the palette, preview mode and theme, so role overrides, the scene, headline drafts and the Readable or Palette only choice stay with the open dialog.
+
+The proof slip checks every visible text area in the scene at 4.5:1, including headings, and reports the lowest on-screen contrast from truncated ratios. In Readable mode, when a palette colour is too faint, the proof uses studio black `#000000` or studio white `#FFFFFF`, whichever contrasts more with the fill. The status message, inks line and proof slip call these studio inks and say they are not Wada colours. Palette only turns the substitution off so the failures show with the palette's own colours. For example, palette #241 in Light rescues one of four website text areas with studio black because the palette's own colours only reach 2.2:1 there, giving a lowest contrast of 4.6:1.
 
 **Export content.** Variable names come from the roles in section 4.5 (`--bg`, `--surface`, `--text`, `--accent`), with a dark block as in 4.5, and a comment line naming the palette and its colours. Colour names are text, never code:
 
@@ -390,7 +396,7 @@ On load, parse inside `try/catch` and validate every item: palette ids are whole
 
 ### 4.13 Colour-vision simulation
 
-Modes: Normal, Protan, Deutan, Mono. Simulated colours are for preview only. Copied hex values and exports always stay the original.
+Modes: Normal, Protan, Deutan, Mono. Simulated colours are for preview only. Copied hex values, the contrast matrix, exports and the Proof Room always stay on the original colours. In the dialog's Readability tab, the swatches and reading test show the simulated colours, and the note says the simulation is approximate.
 
 - **Protan and Deutan:** convert sRGB to linear light, multiply by the Machado, Oliveira and Fernandes (2009) matrices at full severity, clamp to 0 to 1, convert back.
   - Protan: `[[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]]`
@@ -429,13 +435,14 @@ The visual source of truth is **`design/stitch/code.html`**. Open it in a browse
 
 - It opens centred. The header can be dragged to move it, the bottom-right corner resizes it, it stays on screen, and only a click on the dimmed backdrop (not its padding or resize corner) closes it. Moving and resizing are pointer extras; everything works without them.
 - Title `Palette #014` with the tier and best-pair ratio.
-- Swatches with name, hex and CMYK, each copyable, labelled with their role, plus Swap roles.
-- Controls: Light or Dark; 60 / 30 / 10 UI specimen or Equal bands; Normal, Protan, Deutan, Mono.
-- The specimen: a sample card using the roles. If the text fails AA, the fix hint appears (Rescue replaces it later).
-- A compact contrast matrix with every pair.
-- Actions: Copy share link, Export tokens (saves the palette and opens it in the Saved & Export desk), and Lock & tweak in Builder.
+- Tabs: Colours, Preview, Readability and Export. The section buttons sit in a labelled group and use `aria-pressed`.
+- Colours: swatches with name, hex and CMYK, each copyable and labelled with its role. A note says copy buttons use the original hex, not a simulation, and two-colour sets reuse the text colour for accents.
+- Preview: the Proof Room. It shows a sample website or poster with a headline field (up to 40 characters), Light or Dark, Enlarge, Shuffle colours and Reset colours. The Adjust colours panel holds Light/Dark, Swap roles and four role selects; its hint says the Proof Room and export code update to match. The proof slip shows the inks line and the result for the scene, and offers Readable or Palette only when a palette colour is below 4.5:1. Enlarge opens the scene in a nested top-layer dialog with the scene title and Close. Escape closes the enlarged view first, then the palette dialog; a backdrop click does not close the enlarged view.
+- Readability: Colour vision with Normal, Protan, Deutan and Mono; the Reading test with the palette's own text colour on its surface, the `Text on surface` ratio and a fix hint when it fails AA; and the Contrast matrix with every pair. The note says the reading test and swatches use simulated colours while original ratios, exports and the Proof Room stay unchanged.
+- Export: CSS, Tailwind v3, Tailwind v4 and JSON with role changes included. A note says Wada colours only, showing the roles currently chosen, and the CSS export has a "Dark theme as prefers-color-scheme media query" checkbox.
+- Actions: Save or Saved, Copy share link, Export tokens (switches to the Export tab in the same dialog without saving or opening the desk), and Lock & tweak in Builder.
 
-**Rescue panel** (inside the detail view; example values)
+**Rescue panel** (planned signature feature; example values, not built yet)
 
 ```
 +--------------------------------------------------------------+
@@ -490,6 +497,8 @@ The design file sets its smallest text at 12 px. Once the legacy stylesheet that
 
 **Colour in the interface.** The teal and amber chrome can change how a palette reads. Use it on controls only, put swatches on cream, white or dark cards, and never put chrome colour directly behind a palette. The dot grid and the Tone slider track are the only gradients.
 
+**Proof Room.** In the dialog's Preview tab, the palette leaves the chrome and becomes printed matter. The selected Website or Poster scene sits as a sheet on a dot-grid proofing desk using the `wada-desk-bg` token, with four crop marks at its corners and a hard offset shadow. The website sheet has a top bar, an eyebrow, a headline, body copy, a primary button, a text link, a visit line and an ink strip with each palette name and hex. The poster has dates, venue, an art arch that varies with the number of palette colours, headline, information block, a rotated Free entry stamp and its own ink strip. Registration marks and artwork are decorative. The proof slip below reads as a printed docket, with inks, ratios, the readable-text result and, when needed, the Readable and Palette only choice. Paper and Ink themes change the desk surface and chrome around the sheet. The scene carries only Wada palette colours, except for studio black `#000000` or studio white `#FFFFFF` text when Readable mode rescues contrast, and the slip always labels those as not Wada colours. Enlarged view shows the same sheet in a top-layer dialog.
+
 **Avoid:** emoji as icons, glows and blurred shadows, and any movement that changes how a colour is seen.
 
 ---
@@ -504,7 +513,7 @@ Calm, print-studio motion: short, deliberate transitions that never block input,
 - `--ease-drawer` `cubic-bezier(0.32, 0.72, 0, 1)` for the palette dialog open, close and backdrop
 - `--ease-hover` `ease` for colour and hover changes
 
-Durations are `--motion-duration-*` tokens: 140 ms press, 150 ms hover/state, 200 ms wheel content and palette band reveal, 220 ms card settle, 240 ms bookmark stamp, 260 ms panel, 280 ms card hover, 300 ms tab, wheel and dialog close, 320 ms swatch hover, 420 ms dialog open, 480 ms theme reveal, and 180 ms reduced fade. Palette bands are staggered 40 ms apart (`--motion-duration-band-stagger`). Animate `transform`, `scale`, `opacity`, `clip-path`, colours and the measured height of the wheel accordion; avoid `transition: all` and springs softer or bouncier than `--ease-spring`.
+Durations are `--motion-duration-*` tokens: 140 ms press, 150 ms hover/state and Proof Room mount, 180 ms Proof Room scene switch and reduced fade, 140 ms light-motion scene switch, 200 ms wheel content and Welcome palette band reveal, 220 ms card settle and enlarged proof dialog open, 150 ms enlarged proof dialog close, 240 ms bookmark stamp, 260 ms panel, 280 ms card hover, 300 ms tab, wheel and dialog close, 320 ms swatch hover, 420 ms dialog open, and 480 ms theme reveal. Animate `transform`, `scale`, `opacity`, `clip-path`, colours and the measured height of the wheel accordion; avoid `transition: all` and springs softer or bouncier than `--ease-spring`.
 
 | Where | Motion | Reduced motion |
 |---|---|---|
@@ -514,7 +523,10 @@ Durations are `--motion-duration-*` tokens: 140 ms press, 150 ms hover/state, 20
 | Tab indicator and panels | One pill glides between tabs in 300 ms ease-in-out. Only the incoming panel animates: a 6 px directional slide and fade in 260 ms ease-out; the old panel is hidden immediately, so two panels never stack. Arrow keys, Home/End and keyboard activation switch tabs instantly without panel or pill motion | Instant switch |
 | Filter changes | After a filter chip, Clear all or wheel filter changes (not search typing or first load), cards within 80 px of the viewport fade and rise 6 px over 220 ms ease-out with a non-uniform stagger capped at 125 ms. Pointer events stay live throughout | Cards near the viewport fade over 180 ms with no stagger or movement |
 | Dialog open and close | Grows from the clicked card (clamped scale, 420 ms `--ease-drawer`). Escape, the backdrop and the close button share the reverse close into the card, 300 ms `--ease-drawer`; a deep link opens and closes from the centre with a 0.96 scale and fade. The backdrop fades its opacity from 0 to 1 on open and back to 0 on close with the same duration and curve as the palette, resuming from its current opacity when a close is interrupted. Clicking another card mid-close opens that palette, cancels the close and moves focus into the new palette; closing then returns focus to that palette's card. Dragging and resizing during the open animation carry on without snapping and leave no transform or clip-path behind | Plain 180 ms opacity fade for palette and backdrop; no scale or travel |
-| Palette colour bands | When a palette opens, its three layout-preview bands (background, surface and accent) wipe in from the left in sequence, 40 ms apart, each revealed by `clip-path` over 200 ms `--ease-drawer`. All three finish within 280 ms, under the 400 ms cap. The reveal runs alongside the palette and never blocks input; switching 60 / 30 / 10 and Equal bands stays live throughout | Bands appear instantly, no clip-path motion |
+| Proof Room open | The Proof Room fades in over 150 ms `--ease-out` when its chunk loads in the Preview tab | Appears instantly |
+| Proof Room scene switch | Website and Poster cross the desk with a 6 px rise and fade over 180 ms ease-out. On touch or narrow screens under 768 px, only the opacity fades, over 140 ms | Instant switch, no travel or fade |
+| Enlarged proof dialog | The top-layer dialog opens with a fade and scale from 0.97 over 220 ms ease-out and closes with a 150 ms fade out. Closing starts from the current opacity if interrupted | Opens with a 150 ms opacity fade, closes in 150 ms with no scale |
+| Proof roles and text controls | Shuffle colours, Reset colours, Readable, Palette only, role selects and headline typing update the scene immediately, with no scene tween. Buttons keep the shared 150 ms state change for their own colours | Same, instant content change |
 | Welcome "Pull another" | Pointer activation wipes the new featured palette's bands in from the left over 200 ms `--motion-duration-band` with `--ease-drawer`. Keyboard activation snaps without WAAPI; there is no auto-rotation | Instant swap, no WAAPI |
 | Colour wheel accordion | Height accordion 300 ms ease-in-out with a 200 ms opacity fade on the content. Only one state is rendered at a time, so there are no duplicate controls; focus moves from Collapse to Expand and back, and the canvas repaints on expand | Instant, with the canvas still repainting |
 | Paper and Ink toggle | The theme applies at once, then a circular `clip-path` View Transition reveal grows on `::view-transition-new(root)` from the theme button over 480 ms ease-out. Per-element transitions are muted with `.theme-switching` while the reveal runs, and any running transition is skipped before starting another. Clicks work again as soon as the reveal finishes. Falls back to an instant swap where View Transitions, WAAPI or motion are unavailable | Instant, no reveal |
@@ -523,7 +535,7 @@ Durations are `--motion-duration-*` tokens: 140 ms press, 150 ms hover/state, 20
 | Wheel cursor | None while dragging | None |
 | Rescue before and after (when built) | Colour crossfade using the state token, 150 ms | Instant swap |
 
-The global reduced-motion rule in `theme.css` (all CSS durations set to 0.01 ms, hover lift, swatch growth and button press scale removed) stays. Reduced motion is gentler, not always zero: short opacity fades remain where they help comprehension (including the palette and backdrop 180 ms fade), while travel, scaling, lift, stagger, band clip reveal and the theme reveal are removed. WAAPI animations check `prefers-reduced-motion` themselves because CSS media rules do not affect them; the button press scale is disabled in CSS as well.
+The global reduced-motion rule in `theme.css` (all CSS durations set to 0.01 ms, hover lift, swatch growth and button press scale removed) stays. Reduced motion is gentler, not always zero: short opacity fades remain where they help comprehension (the palette and backdrop 180 ms fade, and the enlarged proof dialog 150 ms fade on open and close), while travel, scaling, lift, stagger, band clip reveal and the theme reveal are removed. WAAPI animations check `prefers-reduced-motion` themselves because CSS media rules do not affect them; the button press scale is disabled in CSS as well. In the Proof Room, mount and scene switch become instant under reduced motion.
 
 Do **not** add: scroll hijacking, auto-playing loops, parallax, or anything that runs without a user action.
 
@@ -533,7 +545,13 @@ Do **not** add: scroll hijacking, auto-playing loops, parallax, or anything that
 
 - Every control works from the keyboard, with a visible `:focus-visible` outline (sliders included)
 - Tabs follow the ARIA tab pattern: arrow keys move between tabs, Home and End jump, only the active tab is in the tab order
-- The detail dialog is a native `<dialog>`: focus moves in, Escape closes it, focus returns to the card that opened it, and the page behind does not scroll
+- The detail dialog is a native `<dialog>`: focus moves in, Escape closes it when no enlarged Proof Room view is open, focus returns to the card that opened it, and the page behind does not scroll
+- The Proof Room scene switch, text colour switch, palette sections and vision modes are button groups with `aria-pressed` and visible `:focus-visible` outlines. Primary Proof Room buttons have at least 40 px height targets
+- The Proof Room headline has a visible label, a 40 character limit, `dir="auto"`, helper text and a live character count linked with `aria-describedby`; the scene headline is a real heading. The helper text is screen-reader-only below 640 px and visible from 640 px
+- Decorative crop marks, registration marks and scene artwork are `aria-hidden`. The scene ink strip lists every palette colour name and hex in text
+- The proof slip result is a polite live region (`role="status"`, `aria-atomic="true"`) that reads the scene name first. Typing in the headline field does not trigger an announcement. Enlarged view shows the same result without the live region
+- The enlarged proof view is a nested native `<dialog>` opened with `showModal()`: focus moves to Close, Tab stays inside, a backdrop click does not close it, Escape closes only the enlarged view first, and focus returns to Enlarge. A second Escape closes the palette dialog
+- Ratios and status messages use the truncated ratio format, never rounded up. When studio black or white is used for rescued text, the status message, inks line and proof slip label it as a studio ink and not a Wada colour
 - A palette card is an article with one "Open palette" button and separate copy buttons for its swatches. Never a button inside a button
 - The colour wheel works by keyboard (section 4.7) and has a hex field; the live region announces the closest ink
 - Colour is never the only signal: hex values, tiers and ratios are always text, and the saved bookmark has a text label
@@ -542,7 +560,7 @@ Do **not** add: scroll hijacking, auto-playing loops, parallax, or anything that
 - `prefers-reduced-motion` is honoured everywhere (section 6)
 - Contrast of the app's own interface passes AA in both themes
 - Touch targets are at least 40 by 40 px where there is room
-- Vision modes change the preview only, never copied values
+- Vision modes change the swatch and reading-test preview only, never copied values, original ratios, exports or the Proof Room
 - Hex fields select their contents on focus and click, so typing replaces the code instead of being blocked by it
 
 ### 7.1 Security checklist
@@ -853,7 +871,7 @@ MOAS: write the README (what it is, a screenshot, how to run it, the ADRs) and a
 - [ ] Contrast maths matches the known values in section 4.2 (tested)
 - [ ] Filters and search combine by the rules in section 4.9: warm plus light shows exactly the combinations that are both (tested), and opposite tone tags cannot both be active
 - [ ] Paper is the default theme (whatever the system says), and the app's own text and controls pass AA in both themes
-- [ ] The detail dialog shows roles with Swap roles, a live preview with a Light and Dark switch, 60 / 30 / 10 and equal bands, vision modes and the full contrast matrix; Escape closes it and focus returns to the card
+- [ ] The detail dialog has tabs for Colours, Preview, Readability and Export. Preview holds the Proof Room with a sample website and poster, a headline up to 40 characters, Light and Dark roles, Shuffle colours, Reset colours and an enlarged view, and labels studio black or white text as not Wada colours. Readability has vision modes, the reading test and the full contrast matrix. Escape closes an enlarged proof first, then the dialog, and focus returns to the card
 - [ ] The Saved & Export desk produces valid CSS, Tailwind v3, Tailwind v4 and JSON, and hostile colour names cannot break them (tested)
 - [ ] Share link restores the same palette and theme, and a malformed hash is ignored (tested)
 - [ ] Keyboard-only use works end to end; focus is always visible
@@ -870,6 +888,7 @@ MOAS: write the README (what it is, a screenshot, how to run it, the ADRs) and a
 **Studio port (section 5.1):**
 
 - [ ] The four tabs work by keyboard with arrow keys, and the theme button shows the current theme
+- [ ] The Proof Room renders two, three and four colour palettes in both themes at desktop and phone widths without sideways scroll
 - [ ] The Custom Builder saves a palette that appears in Saved & Export and not in the 348 grid
 - [ ] Saved data survives a reload, and corrupted `localStorage` does not break the app (tested)
 - [ ] The checks in section 7.1 pass: no `innerHTML`, a valid CSP in the production build, and `npm audit --omit=dev` reports nothing

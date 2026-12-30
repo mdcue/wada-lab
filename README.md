@@ -6,18 +6,19 @@ Explore Sanzo Wada's 348 colour combinations, check whether they work on screen,
 
 ![Welcome to Wada Lab: featured palette, three starting paths and a quick guide](docs/screenshots/home-paper.png)
 
-Wada's 1933 book *A Dictionary of Color Combinations* holds 159 inks and 348 combinations of two to four colours. The hex values are screen approximations of printed ink. Wada Lab gives each combination a WCAG contrast check, a live preview, colour-vision simulation and paste-ready tokens. It runs as one static page with no backend or tracking.
+Wada's 1933 book *A Dictionary of Color Combinations* holds 159 inks and 348 combinations of two to four colours. The hex values are screen approximations of printed ink. Wada Lab gives each combination a WCAG contrast check, a Proof Room that prints it as a sample website and poster, colour-vision simulation and paste-ready tokens. It runs as one static page with no backend or tracking.
 
 ## What it does
 
 - Browse and filter all 348 palettes by colour count, tone, best-pair contrast, the six swatch collections and saved status. Search by plate number, hex or ink name, and browse all 159 inks with the palettes each one appears in.
-- Check readability with a contrast badge on every card, a full pairwise matrix in the palette dialog, and a live specimen in Light and Dark with background, surface, text and accent roles you can swap or override. Simulate protanopia, deuteranopia and monochrome.
+- Check readability with a contrast badge on every card, a full pairwise matrix in the palette dialog, and a reading test that shows the palette's own text colour on its surface with the real ratio. Simulate protanopia, deuteranopia and monochrome.
+- Use the Proof Room in the palette dialog to see every palette on a sample website and poster in Light or Dark, including two, three and four colour sets. Swap the background, surface, text and accent roles, shuffle or reset them, and edit the headline. Each scene checks every text area at 4.5:1, and when a palette colour is too faint the proof slip labels any studio black or white used for text as not a Wada colour.
 - Pick on the wheel to find the closest Wada ink with CIEDE2000, including an honest label when the book has nothing near your colour.
 - Build and export your own two to four colour mix with harmony rules and lockable slots. Export separate light and dark tokens as CSS variables, a Tailwind v3 config, a Tailwind v4 `@theme` block or JSON, or share a palette by link.
 
 | | |
 |---|---|
-| ![Palette preview with roles, 60 / 30 / 10 layout and contrast](docs/screenshots/plate-preview.png) | ![Custom builder with colour wheel, harmony and Wada ink tray](docs/screenshots/custom-builder.png) |
+| ![Palette dialog open on the Proof Room website scene with a readable studio black text note](docs/screenshots/plate-preview.png) | ![Custom builder with colour wheel, harmony and Wada ink tray](docs/screenshots/custom-builder.png) |
 
 ## Run and test
 
