@@ -10,6 +10,7 @@ import {
   type Roles,
   type WadaColor,
 } from '../lib/color';
+import { COPY_FAILED_MESSAGE } from '../lib/copy';
 import type { ExportMeta } from '../lib/export';
 import { motionDuration, motionEasing, prefersReducedMotion } from '../lib/motion';
 import { noOverrides, resolveRoles, roleOverridesFor, ROLE_NAMES, swapRoles, tokensFor, type RoleOverrides } from '../lib/roles';
@@ -236,7 +237,7 @@ export default function PaletteStudio({
       await navigator.clipboard.writeText(hex);
       setCopied(`Copied ${hex} · ${name}`);
     } catch {
-      setCopied('');
+      setCopied(COPY_FAILED_MESSAGE);
     }
   };
 
@@ -273,7 +274,17 @@ export default function PaletteStudio({
         <div className="flex flex-wrap gap-gutter-sm">{actions}</div>
       </div>
 
-      <p role="status" aria-live="polite" className="sr-only">{copied}</p>
+      <p
+        role="status"
+        aria-live="polite"
+        className={
+          copied === COPY_FAILED_MESSAGE
+            ? 'font-body text-body-sm text-light-error dark:text-dark-error'
+            : 'sr-only'
+        }
+      >
+        {copied}
+      </p>
 
       <div role="group" aria-label="Palette sections" className="flex flex-wrap gap-gutter-xs">
         {sections.map((item) => (
@@ -378,7 +389,7 @@ export default function PaletteStudio({
             <span className="font-label text-label-sm">Badge · {tierLabel(combo?.tier ?? 'none')}</span>
             <h4 className="font-headline text-headline-md mt-gutter-xs">Heading in a real interface</h4>
             <p className="font-body text-body-md mt-gutter-xs">Body text shows how the palette behaves when it carries more than a few words.</p>
-            <button type="button" className="min-h-10 mt-gutter-sm px-gutter-md rounded font-label text-label-sm border" style={{ backgroundColor: accentHex, color: buttonText }}>Primary action</button>
+            <span data-specimen-action="" className="mt-gutter-sm inline-flex min-h-10 items-center rounded border px-gutter-md font-label text-label-sm" style={{ backgroundColor: accentHex, color: buttonText }}>Primary action</span>
           </div>
         </div>
         <p className="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface">Text on surface: {formatRatio(textRatio)}</p>

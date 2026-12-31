@@ -1931,21 +1931,31 @@ describe('layout and type', () => {
 
   it('uses only the four design fonts and nothing smaller than 12px', () =>
     withPage({ path: '#tab=combinations' }, async (page) => {
+      const check = async (where) => {
+        const offenders = await page.evaluate(() => {
+          const allowed = ['Spline Sans', 'Syne', 'Space Mono', 'Edu VIC WA NT Hand'];
+          const bad = new Set();
+          for (const el of document.querySelectorAll('body *')) {
+            const text = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).length;
+            if (!text || !(el.offsetParent || getComputedStyle(el).position === 'fixed')) continue;
+            const cs = getComputedStyle(el);
+            const family = cs.fontFamily.split(',')[0].replace(/["']/g, '').trim();
+            const size = parseFloat(cs.fontSize);
+            if (!allowed.includes(family) || size < 12) bad.add(`${el.tagName.toLowerCase()} ${family} ${size}px "${el.textContent.trim().slice(0, 24)}"`);
+          }
+          return [...bad].slice(0, 8);
+        });
+        assert.deepEqual(offenders, [], `${where} keeps allowed fonts at 12px or larger`);
+      };
       await openFirstPlate(page);
-      const offenders = await page.evaluate(() => {
-        const allowed = ['Spline Sans', 'Syne', 'Space Mono', 'Edu VIC WA NT Hand'];
-        const bad = new Set();
-        for (const el of document.querySelectorAll('body *')) {
-          const text = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).length;
-          if (!text || !(el.offsetParent || getComputedStyle(el).position === 'fixed')) continue;
-          const cs = getComputedStyle(el);
-          const family = cs.fontFamily.split(',')[0].replace(/["']/g, '').trim();
-          const size = parseFloat(cs.fontSize);
-          if (!allowed.includes(family) || size < 12) bad.add(`${el.tagName.toLowerCase()} ${family} ${size}px "${el.textContent.trim().slice(0, 24)}"`);
-        }
-        return [...bad].slice(0, 8);
-      });
-      assert.deepEqual(offenders, []);
+      await check('the palette dialog');
+      await openProofRoom(page);
+      await selectProofScene(page, 'Website');
+      await settle(150);
+      await check('the Proof Room website scene');
+      await selectProofScene(page, 'Poster');
+      await settle(150);
+      await check('the Proof Room poster scene');
     }));
 
   it('shows a quiet by mdcue credit beside the 1933 badge, including on phones', () =>
@@ -2032,9 +2042,13 @@ describe('live specimen', () => {
             window.location.hash = `#plate=${id}&mode=${mode}`;
             await new Promise((resolve) => setTimeout(resolve, 16));
             const title = document.getElementById('plate-dialog-title')?.textContent ?? '';
-            let button = [...document.querySelectorAll('dialog button')].find((b) => b.textContent.trim() === 'Primary action');
+            const button = document.querySelector('dialog [data-specimen-action]');
             if (!button || !title.includes(`#${String(id).padStart(3, '0')}`)) {
-              bad.push({ id, mode, reason: 'button missing' });
+              bad.push({ id, mode, reason: 'specimen action missing' });
+              continue;
+            }
+            if (button.matches('button, a[href], input, select, textarea, [tabindex]') && button.tabIndex >= 0) {
+              bad.push({ id, mode, reason: 'specimen action is focusable' });
               continue;
             }
             // Wait for the committed inline style to reach the computed style (reduced motion makes it instant).
@@ -2056,6 +2070,77 @@ describe('live specimen', () => {
     }));
 });
  
+
+describe('copy feedback', () => {
+  const message = "Couldn't copy. Select the value and copy it manually.";
+  const failClipboard = (page) =>
+    page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: () => Promise.reject(new Error('clipboard blocked')) },
+      });
+    });
+  const expectFailure = async (page) => {
+    await settle(150);
+    const states = await page.evaluate((expected) => {
+      return [...document.querySelectorAll('[role="status"][aria-live="polite"]')]
+        .filter((el) => el.textContent.trim() === expected)
+        .map((el) => {
+          const rect = el.getBoundingClientRect();
+          const style = getComputedStyle(el);
+          return {
+            visible: rect.width > 1 && rect.height > 1 && style.display !== 'none' && style.visibility !== 'hidden',
+          };
+        });
+    }, message);
+    assert.ok(states.length > 0, 'the copy failure is announced in a polite status region');
+    assert.ok(states.some((state) => state.visible), 'the copy failure is shown visibly');
+  };
+
+  it('shows and announces the exact message when a landing swatch cannot be copied', () =>
+    withPage({ path: '' }, async (page) => {
+      await failClipboard(page);
+      const swatch = await page.$('article[aria-label^="Featured palette"] button[title^="Copy "]');
+      assert.ok(swatch, 'the featured palette has a copy swatch');
+      await swatch.click();
+      await expectFailure(page);
+    }));
+
+  it('shows and announces the exact message when a grid swatch cannot be copied', () =>
+    withPage({ path: '#tab=combinations' }, async (page) => {
+      await failClipboard(page);
+      await page.click('article[data-combo-id] button[title^="Copy "]');
+      await expectFailure(page);
+    }));
+
+  it('shows and announces the exact message when a studio swatch cannot be copied', () =>
+    withPage({ path: '#plate=139&mode=light' }, async (page) => {
+      await page.waitForSelector('dialog[open]');
+      await settle(440);
+      await failClipboard(page);
+      await page.click('dialog button[aria-label^="Copy "]');
+      await expectFailure(page);
+    }));
+
+  it('shows and announces the exact message when exported code cannot be copied', () =>
+    withPage({ path: '#plate=139&mode=light' }, async (page) => {
+      await page.waitForSelector('dialog[open]');
+      await settle(440);
+      await failClipboard(page);
+      await selectPaletteSection(page, 'Export');
+      await pressButton(page, 'Copy code', { within: 'dialog' });
+      await expectFailure(page);
+    }));
+
+  it('shows and announces the exact message when the share link cannot be copied', () =>
+    withPage({ path: '#plate=139&mode=light' }, async (page) => {
+      await page.waitForSelector('dialog[open]');
+      await settle(440);
+      await failClipboard(page);
+      await pressButton(page, 'Copy share link', { within: 'dialog' });
+      await expectFailure(page);
+    }));
+});
 
 describe('proof room', () => {
   it('only loads the Proof Room chunk when Preview opens', () =>
@@ -2627,6 +2712,52 @@ describe('proof room', () => {
         },
         'closing the palette discards both drafts and resets the scene',
       );
+    }));
+
+  it('counts whole emoji sequences in the headline and never splits them', () =>
+    withPage({ path: '#plate=139&mode=light' }, async (page) => {
+      await openProofRoom(page);
+      await selectProofScene(page, 'Poster');
+      const family = '👨‍👩‍👧‍👦';
+      const setHeadline = (value) =>
+        page.$eval(
+          'dialog input[aria-describedby]',
+          (input, next) => {
+            const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+            setter.call(input, next);
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+          },
+          value,
+        );
+      const state = () =>
+        page.evaluate(() => {
+          const room = document.querySelector('dialog section[aria-label="Proof Room"]');
+          const input = room.querySelector('input[aria-describedby]');
+          return {
+            value: input.value,
+            maxLength: input.getAttribute('maxlength'),
+            count: [...room.querySelectorAll('span')].find((span) => /^\d+\/40$/.test(span.textContent))?.textContent,
+            heading: room.querySelector('[data-proof] h4')?.textContent,
+          };
+        });
+      const fits = `${'A'.repeat(39)}${family}`;
+      await setHeadline(fits + 'tail');
+      await settle(100);
+      assert.deepEqual(await state(), {
+        value: fits,
+        maxLength: null,
+        count: '40/40',
+        heading: fits,
+      });
+      const emoji = family.repeat(40);
+      await setHeadline(emoji + '🇬🇧');
+      await settle(100);
+      assert.deepEqual(await state(), {
+        value: emoji,
+        maxLength: null,
+        count: '40/40',
+        heading: emoji,
+      });
     }));
 
   it('rescues 1 website text area for #241 but 2 on its poster, and Reset turns Readable back on', () =>

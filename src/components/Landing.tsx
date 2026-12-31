@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { combos } from '../lib/data';
 import { formatRatio } from '../lib/color';
+import { COPY_FAILED_MESSAGE } from '../lib/copy';
 import { motionDuration, motionEasing, prefersReducedMotion } from '../lib/motion';
 import { Icon } from './Icon';
 import { tierClass, tierLabel } from './tier';
@@ -88,7 +89,7 @@ export default function Landing({
       await navigator.clipboard.writeText(hex);
       setCopied(`Copied ${hex} · ${name}`);
     } catch {
-      setCopied('');
+      setCopied(COPY_FAILED_MESSAGE);
     }
   };
 
@@ -151,7 +152,17 @@ export default function Landing({
               <Icon name="arrowForward" size={18} className="max-sm:hidden" />
             </button>
           </div>
-          <p role="status" aria-live="polite" className="sr-only">{copied}</p>
+          <p
+            role="status"
+            aria-live="polite"
+            className={
+              copied === COPY_FAILED_MESSAGE
+                ? 'font-body text-body-sm text-light-error dark:text-dark-error'
+                : 'sr-only'
+            }
+          >
+            {copied}
+          </p>
         </article>
       </div>
 

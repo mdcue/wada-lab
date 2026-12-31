@@ -458,9 +458,9 @@ The visual source of truth is **`design/stitch/code.html`**. Open it in a browse
 
 **Printshop studio.** A warm paper desk and an ink-dark counterpart, with a teal and amber interface, the language of a print shop ("palette", "ink", "specimen"), and a handwritten wordmark. This is the user's own design, and it replaces the earlier neubrutalist and specimen-book directions.
 
-**Where the values live.** `design/stitch/code.html` is the visual truth. `design/theme.css` holds its tokens and component CSS, converted to Tailwind v4 and compiled at build time. Where the two differ, the design file wins for looks and this document wins for behaviour and data.
+**Where the values live.** `design/stitch/code.html` is the visual truth. `design/theme.css` is the original token and component CSS source; the app uses its live copy at `src/styles/theme.css`, converted to Tailwind v4 and compiled at build time. Where the two differ, the design file wins for looks and this document wins for behaviour and data.
 
-**Colour tokens (starting points; the full list is in `theme.css`).**
+**Colour tokens (starting points; the full list is in `src/styles/theme.css`).**
 
 | Role | Paper (light) | Ink (dark) |
 |---|---|---|
@@ -483,7 +483,7 @@ A contrast audit of the design found every text pairing it uses passes AA in bot
 | Body and labels | Spline Sans, 400 to 700 (body 15 px, labels 13 to 14 px) | `@fontsource-variable/spline-sans` |
 | Hex values and ratios | Space Mono, 400 and 700 | `@fontsource/space-mono` |
 
-The design file sets its smallest text at 12 px. Once the legacy stylesheet that overrode it was removed (section 13), that text finally rendered at its true size and was too small to read comfortably, so the smallest tokens were raised by 1 px (`body-md` 15, `body-sm` 13, `label-lg` 14, `label-sm` 13, `mono-sm` 13, `title-md` 16). To go back to the design's exact sizes, change those six tokens in `theme.css`; nothing else needs to change.
+The design file sets its smallest text at 12 px. Once the legacy stylesheet that overrode it was removed (section 13), that text finally rendered at its true size and was too small to read comfortably, so the smallest tokens were raised by 1 px (`body-md` 15, `body-sm` 13, `label-lg` 14, `label-sm` 13, `mono-sm` 13, `title-md` 16). To go back to the design's exact sizes, change those six tokens in `src/styles/theme.css`; nothing else needs to change.
 
 **Icons.** Inline SVG from `design/Icon.tsx` (Material Symbols, Apache 2.0). No icon font and no network request.
 
@@ -505,7 +505,7 @@ The design file sets its smallest text at 12 px. Once the legacy stylesheet that
 
 ## 6. Motion plan
 
-Calm, print-studio motion: short, deliberate transitions that never block input, built from CSS and the Web Animations API. No animation library; GSAP is not used. The curves live in `theme.css` and are read by components and WAAPI helpers (`src/lib/motion.ts`):
+Calm, print-studio motion: short, deliberate transitions that never block input, built from CSS and the Web Animations API. No animation library; GSAP is not used. The curves live in `src/styles/theme.css` and are read by components and WAAPI helpers (`src/lib/motion.ts`):
 
 - `--ease-out` `cubic-bezier(0.23, 1, 0.32, 1)` for entering, settling and the theme reveal
 - `--ease-in-out` `cubic-bezier(0.77, 0, 0.175, 1)` for movement on screen (the tab pill and the wheel accordion)
@@ -535,7 +535,7 @@ Durations are `--motion-duration-*` tokens: 140 ms press, 150 ms hover/state and
 | Wheel cursor | None while dragging | None |
 | Rescue before and after (when built) | Colour crossfade using the state token, 150 ms | Instant swap |
 
-The global reduced-motion rule in `theme.css` (all CSS durations set to 0.01 ms, hover lift, swatch growth and button press scale removed) stays. Reduced motion is gentler, not always zero: short opacity fades remain where they help comprehension (the palette and backdrop 180 ms fade, and the enlarged proof dialog 150 ms fade on open and close), while travel, scaling, lift, stagger, band clip reveal and the theme reveal are removed. WAAPI animations check `prefers-reduced-motion` themselves because CSS media rules do not affect them; the button press scale is disabled in CSS as well. In the Proof Room, mount and scene switch become instant under reduced motion.
+The global reduced-motion rule in `src/styles/theme.css` (all CSS durations set to 0.01 ms, hover lift, swatch growth and button press scale removed) stays. Reduced motion is gentler, not always zero: short opacity fades remain where they help comprehension (the palette and backdrop 180 ms fade, and the enlarged proof dialog 150 ms fade on open and close), while travel, scaling, lift, stagger, band clip reveal and the theme reveal are removed. WAAPI animations check `prefers-reduced-motion` themselves because CSS media rules do not affect them; the button press scale is disabled in CSS as well. In the Proof Room, mount and scene switch become instant under reduced motion.
 
 Do **not** add: scroll hijacking, auto-playing loops, parallax, or anything that runs without a user action.
 
@@ -653,7 +653,10 @@ Skills load one phase at a time, but a loaded skill stays in context, so a singl
 wada-lab/
   src/
     data/combos.json        # built by scripts/build-data.mjs from data/raw/
-    lib/color.ts            # hex to rgb, luminance, contrast, roles, tags
+    lib/color.ts            # hex/rgb, luminance, contrast, tiers, role assignment, tone tags
+    lib/roles.ts            # per-mode role resolution and export tokens
+    lib/copy.ts             # shared copy-failure message
+    lib/data.ts             # loaded combinations and collection/tier labels
     lib/color.test.ts
     lib/data.test.ts        # 348 combinations, 159 colours, two files agree
     lib/export.ts           # css, tailwind, json formatters (names sanitised)
@@ -664,24 +667,43 @@ wada-lab/
     lib/vision.ts           # colour-vision simulation, section 4.13
     lib/harmony.ts          # builder harmony offsets, section 4.11
     lib/lab.ts              # Lab (D50) both ways, tested on the 159 real colours
-    lib/rescue.ts           # smallest lightness change that reaches 4.5 : 1
+    lib/rescue.ts           # planned, not built: smallest lightness change that reaches 4.5 : 1
     lib/match.ts            # nearest Wada colours to an input colour (CIEDE2000)
-    components/             # includes Icon.tsx (inline SVG icons)
+    lib/builder.ts          # custom palette slots, names and validation
+    lib/floating.ts         # dialog placement, drag and resize helpers
+    lib/motion.ts           # motion helpers and reduced-motion checks
+    lib/proof.ts            # Proof Room scenes, results and whole-character headline rules
+    lib/security.ts         # content-security and source checks
+    lib/theme.ts            # Paper/Ink theme persistence
+    components/             # app UI; includes Icon.tsx (inline SVG icons)
+    components/proof/       # Proof Room, website/poster scenes, proof slip and ink strip
     styles/theme.css        # tokens and component CSS, copied from design/theme.css
     App.tsx
     main.tsx
+  e2e/
+    app.e2e.mjs             # real-browser checks, run by npm run e2e
+    helpers.mjs
   scripts/build-data.mjs    # join, validate and enrich (tier, best contrast)
   data/raw/colors.json      # untouched copies of the two source files
   data/raw/color_combos.json
   design/
     stitch/code.html        # the design, reference only, never imported
-    theme.css               # tokens, copied to src/styles/theme.css
+    theme.css               # source tokens, copied to src/styles/theme.css
     Icon.tsx                # inline SVG icons, copied to src/components/Icon.tsx
-  public/favicon.svg
-  docs/adr/
+  public/
+    favicon.svg
+    theme-init.js           # applies the saved Paper/Ink theme before paint
+  docs/
+    adr/                    # seven decision records
+    proof-room-plan.md
+    screenshots/
+  .github/workflows/deploy.yml
   AGENTS.md
+  LICENSE
   README.md
+  SECURITY.md
   THIRD_PARTY_NOTICES.md
+  WADA-LAB.md
 ```
 
 ---
@@ -936,7 +958,7 @@ After the six-step Studio port, the app was checked in a real browser (Chromium 
 | The dark block of every export was a copy of the light block | Role overrides were filled from the current preview mode and then used for both modes | `src/lib/roles.ts` works out each mode separately; overrides are per mode |
 | `#plate=14&mode=dark` did not look dark | `mode` only changed the preview inside the palette; the app theme was a separate switch | Links carry `theme` too; `mode=dark` alone opens everything dark; the preview follows the app theme |
 | Theme switch was delayed and laggy | Hundreds of elements animated their own colours, and the theme class sat on a wrapper | One class on `<html>`, a pre-paint script, and one crossfade with per-element transitions muted |
-| Fonts and text were inconsistent | An old unlayered `button, input, select { font: inherit }` rule beat the design's type classes, so 769 elements rendered at 16px instead of their token | Deleted the legacy stylesheet; base rules moved into `theme.css`; a test checks every element renders the size its class asks for |
+| Fonts and text were inconsistent | An old unlayered `button, input, select { font: inherit }` rule beat the design's type classes, so 769 elements rendered at 16px instead of their token | Deleted the legacy stylesheet; base rules moved into `src/styles/theme.css`; a test checks every element renders the size its class asks for |
 | Each builder row's hex and colour inputs edited the active slot, and the hex field could not be typed into | The handlers edited `active`, and the field only accepted a full valid code | `editSlot(index)` and a `HexField` with a draft value |
 | Two pills for one wheel filter | The wheel card and the results row both showed one | One pill, owned by the search; the button toggles |
 | Duplicate title and duplicate `id` in the dialog | The dialog and the studio both rendered the palette title with the same id | One title, one id |

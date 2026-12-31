@@ -109,14 +109,28 @@ export function shuffleRoles(roles: Roles): Roles {
   return next;
 }
 
-function clipHeadline(text: string): string {
-  if (text.length <= HEADLINE_MAX) return text;
-  const last = text.charCodeAt(HEADLINE_MAX - 1);
-  const cut = last >= 0xd800 && last <= 0xdbff ? HEADLINE_MAX - 1 : HEADLINE_MAX;
-  return text.slice(0, cut);
+const headlineSegmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+
+/** Number of whole characters (grapheme clusters) in a headline. */
+export function headlineLength(text: string): number {
+  let count = 0;
+  for (const _ of headlineSegmenter.segment(text)) count += 1;
+  return count;
 }
 
-/** Typed headline, trimmed and capped at 40 units; empty or whitespace falls back to the scene sample. */
+/** Keep at most 40 whole characters; emoji sequences and combining marks are never split. */
+export function clipHeadline(text: string): string {
+  let clipped = '';
+  let count = 0;
+  for (const { segment } of headlineSegmenter.segment(text)) {
+    if (count === HEADLINE_MAX) break;
+    clipped += segment;
+    count += 1;
+  }
+  return clipped;
+}
+
+/** Typed headline, trimmed and capped at 40 whole characters; empty or whitespace falls back to the scene sample. */
 export function proofHeadline(draft: string, scene: ProofScene): string {
   const text = clipHeadline(draft.trim());
   return text || PROOF_HEADLINES[scene];

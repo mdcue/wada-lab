@@ -31,7 +31,7 @@ export default function PosterScene({
       className="relative mx-auto w-full min-w-0 max-w-[17.5rem] overflow-hidden rounded-sm border-2 border-light-on-surface shadow-[5px_5px_0px_0px_#181C1E] dark:border-dark-outline dark:shadow-[5px_5px_0px_0px_#0B0F10] lg:max-w-[24rem]"
       style={{ backgroundColor: dates.fill, color: dates.ink }}
     >
-      <div className="flex min-w-0 flex-col px-3.5 pt-2 pb-1.5 lg:px-5 lg:pt-3 lg:pb-2">
+      <div className="flex min-w-0 flex-col px-3.5 pt-2 pb-1.5 lg:px-5 lg:pt-2 lg:pb-1">
         <div
           data-zone="dates"
           className="flex min-w-0 items-start justify-between gap-3 lg:gap-4"
@@ -41,14 +41,14 @@ export default function PosterScene({
             <p className="font-headline text-[0.92rem] font-bold leading-[1.15] tracking-[-0.02em] [overflow-wrap:anywhere] lg:text-[1.26rem]">
               14 to 16 Nov 2026
             </p>
-            <p className="mt-0.5 font-body text-[0.7rem] leading-[1.3] [overflow-wrap:anywhere] lg:mt-1 lg:text-[0.96rem]">
+            <p className="mt-0.5 font-body text-label-sm [overflow-wrap:anywhere] lg:mt-0.5 lg:text-title-md">
               Old Market Hall, 20 River Street
             </p>
           </div>
-          <span className="shrink-0 pt-0.5 font-label text-[0.6rem] font-medium leading-none lg:pt-1 lg:text-[0.82rem]">Halftone Press</span>
+          <span className="shrink-0 pt-0.5 font-label text-label-sm font-medium leading-none lg:pt-1 lg:text-label-lg">Halftone Press</span>
         </div>
 
-        <div data-poster-art="" data-art-variant={variant} className="relative mx-auto mt-0.5 w-full max-w-[12rem] lg:mt-1 lg:max-w-[16.5rem]">
+        <div data-poster-art="" data-art-variant={variant} className="relative mx-auto mt-0.5 w-full max-w-[12rem] lg:mt-0.5 lg:max-w-[14.5rem]">
           <div className="relative">
             <svg aria-hidden="true" focusable="false" viewBox="0 0 320 190" className="block h-auto w-full">
               {variant === 'two' && (
@@ -126,7 +126,7 @@ export default function PosterScene({
         <h4
           dir="auto"
           data-zone="headline"
-          className="mt-1.5 min-w-0 font-headline text-[1.95rem] font-extrabold leading-[0.88] tracking-[-0.05em] [overflow-wrap:anywhere] lg:mt-2 lg:text-[2.7rem]"
+          className="mt-1.5 min-w-0 font-headline text-[1.95rem] font-extrabold leading-[0.88] tracking-[-0.05em] [overflow-wrap:anywhere] lg:mt-1 lg:text-[2.5rem] lg:leading-[0.86]"
           style={{ backgroundColor: head.fill, color: head.ink }}
         >
           {headline === PROOF_HEADLINES.poster ? (
@@ -142,7 +142,7 @@ export default function PosterScene({
 
         <div
           data-zone="info"
-          className="mt-1.5 flex min-w-0 flex-col gap-0.5 rounded-[2px] border-2 px-2.5 py-1 lg:mt-2 lg:gap-1 lg:px-3.5 lg:py-1.5"
+          className="mt-1.5 flex min-w-0 flex-col gap-0.5 rounded-[2px] border-2 px-2.5 py-1 lg:mt-1 lg:gap-0.5 lg:px-3.5 lg:py-0.5"
           style={{
             backgroundColor: info.fill,
             color: info.ink,
@@ -150,10 +150,10 @@ export default function PosterScene({
             boxShadow: `2px 2px 0px 0px ${info.ink}`,
           }}
         >
-          <p className="font-title text-[0.72rem] font-semibold leading-[1.25] [overflow-wrap:anywhere] lg:text-[1rem]">
+          <p className="font-title text-label-lg font-semibold [overflow-wrap:anywhere] lg:text-title-md lg:leading-5">
             Three days of presses, paper and type.
           </p>
-          <p className="font-body text-[0.66rem] leading-[1.35] [overflow-wrap:anywhere] lg:text-[0.9rem]">
+          <p className="font-body text-label-sm [overflow-wrap:anywhere] lg:text-body-md lg:leading-5">
             Talks, demonstrations and a Saturday print swap.
           </p>
         </div>

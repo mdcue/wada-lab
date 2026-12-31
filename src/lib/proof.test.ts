@@ -10,9 +10,11 @@ import {
 import { comboById, combos } from './data';
 import {
   artColours,
+  clipHeadline,
   evaluateProof,
   foregroundChain,
   HEADLINE_MAX,
+  headlineLength,
   paletteForeground,
   PROOF_AA_RATIO,
   PROOF_HEADLINES,
@@ -157,14 +159,15 @@ describe('headline rules', () => {
     expect(proofHeadline('   \t  ', 'poster')).toBe('The Paper Fair');
   });
 
-  it('trims and caps at 40 units', () => {
+  it('trims and caps at 40 whole characters', () => {
     expect(HEADLINE_MAX).toBe(40);
     expect(proofHeadline('  Autumn press fair  ', 'website')).toBe('Autumn press fair');
     const exactly = 'A'.repeat(40);
     expect(proofHeadline(exactly, 'website')).toBe(exactly);
     expect(proofHeadline('B'.repeat(60), 'poster')).toBe('B'.repeat(40));
     expect(proofHeadline(`${'C'.repeat(40)}tail`, 'website')).toBe('C'.repeat(40));
-    expect(proofHeadline('x'.repeat(500), 'poster').length).toBe(40);
+    expect(proofHeadline('x'.repeat(500), 'poster')).toBe('x'.repeat(40));
+    expect(headlineLength('x'.repeat(500))).toBe(500);
   });
 
   it('keeps literal special characters, RTL text and whole emoji', () => {
@@ -175,9 +178,33 @@ describe('headline rules', () => {
     const whole = `${'A'.repeat(38)}😀`;
     expect(whole.length).toBe(40);
     expect(proofHeadline(whole, 'website')).toBe(whole);
-    const split = proofHeadline(`${'A'.repeat(39)}😀`, 'website');
-    expect(split).toBe('A'.repeat(39));
-    expect(split.length).toBeLessThanOrEqual(HEADLINE_MAX);
+    const forty = `${'A'.repeat(39)}😀`;
+    expect(proofHeadline(forty, 'website')).toBe(forty);
+  });
+
+  it('counts and clips emoji clusters as one character without splitting them', () => {
+    const clusters = [`👨‍👩‍👧‍👦`, '🇬🇧', '👍🏽', 'e\u0301', '😀'];
+    for (const cluster of clusters) {
+      expect(headlineLength(cluster)).toBe(1);
+      expect(clipHeadline(cluster)).toBe(cluster);
+      expect(proofHeadline(`${'A'.repeat(39)}${cluster}`, 'poster')).toBe(`${'A'.repeat(39)}${cluster}`);
+      expect(proofHeadline(`${'A'.repeat(40)}${cluster}`, 'poster')).toBe('A'.repeat(40));
+      expect(clipHeadline(`${'A'.repeat(50)}${cluster}`)).toBe('A'.repeat(40));
+    }
+    const family = '👨‍👩‍👧‍👦';
+    expect(family.length).toBeGreaterThan(1);
+    const clipped = clipHeadline('A'.repeat(38) + family.repeat(3));
+    expect(headlineLength(clipped)).toBe(40);
+    expect(clipped.endsWith(family)).toBe(true);
+    expect(clipped).toBe('A'.repeat(38) + family.repeat(2));
+    expect(proofHeadline(' ', 'website')).toBe('Print worth keeping.');
+  });
+
+  it('handles a full 40-character headline made only of emoji clusters', () => {
+    const forty = '👨‍👩‍👧‍👦'.repeat(40);
+    expect(headlineLength(forty)).toBe(40);
+    expect(clipHeadline(forty + '🇬🇧')).toBe(forty);
+    expect(proofHeadline(forty + '🇬🇧', 'poster')).toBe(forty);
   });
 });
 

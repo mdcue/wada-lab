@@ -154,14 +154,14 @@ export function InkStrip({
     <div
       data-ink-strip=""
       className={`flex min-w-0 flex-wrap items-center gap-x-gutter-xs gap-y-1 border-t-2 ${
-        compact ? 'px-3 py-1 lg:px-5 lg:py-1.5' : 'px-gutter-sm py-1 sm:px-gutter-md'
+        compact ? 'px-3 py-1 lg:px-5 lg:py-0.5' : 'px-gutter-sm py-1 sm:px-gutter-md'
       }`}
       style={{ backgroundColor: fill, color: ink, borderColor: ink }}
     >
       <ul
         className={
           compact
-            ? 'grid w-full min-w-0 grid-cols-2 gap-x-1.5 gap-y-0.5 lg:gap-x-2.5 lg:gap-y-1'
+            ? 'grid w-full min-w-0 grid-cols-1 gap-y-0.5 lg:grid-cols-2 lg:gap-x-2.5 lg:gap-y-0.5'
             : 'flex min-w-0 flex-wrap items-center gap-x-gutter-xs gap-y-1'
         }
       >
@@ -173,16 +173,12 @@ export function InkStrip({
               style={{ backgroundColor: color.hex, borderColor: ink }}
             />
             <span
-              className={`min-w-0 font-label [overflow-wrap:anywhere] ${
-                compact ? 'text-[0.5625rem] leading-[1.15] lg:text-[0.68rem]' : 'text-label-sm leading-4'
-              }`}
+              className="min-w-0 font-label text-label-sm leading-4 [overflow-wrap:anywhere]"
             >
               {color.name}
             </span>
             <span
-              className={`whitespace-nowrap font-mono ${
-                compact ? 'text-[0.5625rem] leading-[1.15] lg:text-[0.68rem]' : 'text-mono-sm leading-4'
-              }`}
+              className="whitespace-nowrap font-mono text-mono-sm leading-4"
             >
               {color.hex}
             </span>

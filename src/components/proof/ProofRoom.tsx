@@ -2,8 +2,10 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } f
 import type { RoleName, Roles } from '../../lib/color';
 import { motionDuration, motionEasing, prefersLightMotion, prefersReducedMotion } from '../../lib/motion';
 import {
+  clipHeadline,
   evaluateProof,
   HEADLINE_MAX,
+  headlineLength,
   PROOF_HEADLINES,
   PROOF_SCENE_IDS,
   PROOF_SCENES,
@@ -168,12 +170,11 @@ export default function ProofRoom({
                   id={headlineId}
                   type="text"
                   value={draft}
-                  maxLength={HEADLINE_MAX}
                   dir="auto"
                   placeholder={PROOF_HEADLINES[scene]}
                   aria-describedby={`${helperId} ${countId}`}
                   onChange={(event) =>
-                    setDrafts((current) => ({ ...current, [scene]: event.target.value.slice(0, HEADLINE_MAX) }))
+                    setDrafts((current) => ({ ...current, [scene]: clipHeadline(event.target.value) }))
                   }
                   className="min-h-10 w-full min-w-0 rounded-sm border border-light-outline bg-transparent py-gutter-xs pl-gutter-sm pr-14 font-headline text-title-md font-bold text-light-on-surface placeholder:text-light-on-surface-variant/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:border-dark-outline dark:text-dark-on-surface dark:placeholder:text-dark-on-surface-variant/60 dark:focus-visible:outline-dark-primary"
                 />
@@ -181,7 +182,7 @@ export default function ProofRoom({
                   id={countId}
                   className="pointer-events-none absolute right-gutter-sm top-1/2 -translate-y-1/2 font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
                 >
-                  {draft.length}/{HEADLINE_MAX}
+                  {headlineLength(draft)}/{HEADLINE_MAX}
                 </span>
               </div>
             </div>

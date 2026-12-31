@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { formatRatio, type Combo, type Mode } from '../lib/color';
+import { COPY_FAILED_MESSAGE } from '../lib/copy';
 import { motionDuration, motionEasing, prefersReducedMotion, type MotionOrigin } from '../lib/motion';
 import { Icon } from './Icon';
 import PaletteStudio, { type PaletteSection } from './PaletteStudio';
@@ -54,6 +55,7 @@ export default function DetailDialog({
   isSaved,
   onToggleSave,
   onShare,
+  shareError = false,
   onBuilderStub,
   origin,
   openSeq,
@@ -66,6 +68,7 @@ export default function DetailDialog({
   isSaved: boolean;
   onToggleSave: () => void;
   onShare: () => void;
+  shareError?: boolean;
   onBuilderStub: () => void;
   origin?: MotionOrigin | null;
   openSeq: number;
@@ -432,6 +435,17 @@ export default function DetailDialog({
             <button type="button" className={actionClass} onClick={onShare}>Copy share link</button>
             <button type="button" className={actionClass} onClick={() => setSection('export')}>Export tokens</button>
             <button type="button" className={actionClass} onClick={onBuilderStub}>Lock &amp; tweak in Builder</button>
+            <p
+              role="status"
+              aria-live="polite"
+              className={
+                shareError
+                  ? 'col-span-2 w-full font-body text-body-sm text-light-error dark:text-dark-error'
+                  : 'sr-only'
+              }
+            >
+              {shareError ? COPY_FAILED_MESSAGE : ''}
+            </p>
           </div>
         }
       />

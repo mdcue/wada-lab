@@ -119,6 +119,7 @@ export default function App() {
   const [builderPick, setBuilderPick] = useState<string | null>(null);
   const [selectedColor, setSelectedColor] = useState<string | null>(null);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [shareError, setShareError] = useState(false);
   const [settleKey, setSettleKey] = useState(0);
   const [dialogOpenSeq, setDialogOpenSeq] = useState(0);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -392,6 +393,7 @@ export default function App() {
   const openCombo = (id: number, origin?: MotionOrigin | null) => {
     setTab('combinations');
     setDialogId(id);
+    setShareError(false);
     dialogOrigin.current = origin ?? null;
     setDialogOpenSeq((sequence) => sequence + 1);
   };
@@ -404,11 +406,13 @@ export default function App() {
   const share = async () => {
     if (dialogId === null) return;
     const url = `${window.location.origin}${window.location.pathname}${window.location.search}${buildHash({ tab: 'combinations', plate: dialogId, mode, theme: chrome })}`;
+    setShareError(false);
     try {
       await navigator.clipboard.writeText(url);
       setLinkCopied(true);
     } catch {
       setLinkCopied(false);
+      setShareError(true);
     }
   };
 
@@ -731,10 +735,14 @@ export default function App() {
           combo={selectedCombo}
           mode={mode}
           onModeChange={setMode}
-          onClose={() => setDialogId(null)}
+          onClose={() => {
+            setDialogId(null);
+            setShareError(false);
+          }}
           isSaved={favourites.includes(selectedCombo.id)}
           onToggleSave={toggleFavourite}
           onShare={() => void share()}
+          shareError={shareError}
           onBuilderStub={lockInBuilder}
           origin={dialogOrigin.current}
           openSeq={dialogOpenSeq}

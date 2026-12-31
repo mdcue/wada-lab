@@ -1,6 +1,7 @@
 import { tierClass, tierLabel } from './tier';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { formatRatio, type Combo } from '../lib/color';
+import { COPY_FAILED_MESSAGE } from '../lib/copy';
 import { motionDuration, motionEasing, prefersReducedMotion, type MotionOrigin } from '../lib/motion';
 import { Icon } from './Icon';
 
@@ -80,13 +81,23 @@ export default function Grid({
       await navigator.clipboard.writeText(hex);
       setCopied(`Copied ${hex} · ${name}`);
     } catch {
-      setCopied('');
+      setCopied(COPY_FAILED_MESSAGE);
     }
   };
 
   return (
     <>
-      <p role="status" aria-live="polite" className="sr-only">{copied}</p>
+      <p
+        role="status"
+        aria-live="polite"
+        className={
+          copied === COPY_FAILED_MESSAGE
+            ? 'mb-gutter-sm font-body text-body-sm text-light-error dark:text-dark-error'
+            : 'sr-only'
+        }
+      >
+        {copied}
+      </p>
       <div ref={gridRef} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-md items-stretch" role="list" aria-label="Colour palettes">
         {items.map((combo) => (
         <article
